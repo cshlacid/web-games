@@ -15,12 +15,10 @@ const SIZE_KEY = 'web-games.queens.size';
 const SIZE2_KEY = 'web-games.queens.size2';
 const STARS_KEY = 'web-games.queens.stars';
 const BEST_KEY = 'web-games.queens.best';
-const CHECK_KEY = 'web-games.queens.autocheck';
 
 const el = {
   sizes: document.getElementById('sizes'),
   stars: document.getElementById('stars'),
-  autoCheck: document.getElementById('auto-check'),
   best: document.getElementById('best'),
   timer: document.getElementById('timer'),
   board: document.getElementById('board'),
@@ -44,7 +42,6 @@ const el = {
 const game = {
   stars: loadStars(),
   size: 0,
-  autoCheck: loadCheck(),
   puzzle: null,
   board: null,
   state: null,
@@ -83,10 +80,6 @@ function loadSize() {
 // 최고 기록의 열쇠. 하나인 판은 예전처럼 크기만 쓴다 — 이미 쌓인 기록을 그대로 읽는다.
 function bestKey() {
   return game.stars === 2 ? `${game.size}x2` : String(game.size);
-}
-
-function loadCheck() {
-  try { return localStorage.getItem(CHECK_KEY) !== 'off'; } catch { return true; }
 }
 
 function loadBest() {
@@ -215,7 +208,7 @@ function buildBoard() {
 
 function paint() {
   const marks = game.state.marks;
-  const bad = new Set(game.autoCheck ? R.conflicts(game.board, game.state) : []);
+  const bad = new Set(R.conflicts(game.board, game.state));
 
   game.cells.forEach((node, cell) => {
     node.classList.toggle('marked', marks[cell] === R.MARK);
@@ -270,8 +263,7 @@ function touch(cell) {
   clearLit();
 
   if (next === R.CROWN) {
-    const clashing = game.autoCheck
-      && R.conflicts(game.board, game.state).includes(cell);
+    const clashing = R.conflicts(game.board, game.state).includes(cell);
     Sound.play(clashing ? 'clash' : 'crown');
   } else {
     Sound.play(next === R.MARK ? 'mark' : 'erase');
@@ -546,14 +538,6 @@ el.stars.addEventListener('click', () => {
   newGame();
 });
 
-el.autoCheck.setAttribute('aria-pressed', String(game.autoCheck));
-el.autoCheck.addEventListener('click', () => {
-  game.autoCheck = !game.autoCheck;
-  try { localStorage.setItem(CHECK_KEY, game.autoCheck ? 'on' : 'off'); } catch { /* 무시 */ }
-  el.autoCheck.setAttribute('aria-pressed', String(game.autoCheck));
-  Sound.play('click');
-  if (game.board) paint();
-});
 
 window.SharedSheet.bind({ sheet: el.help, opener: el.helpOpen, closer: el.helpClose });
 

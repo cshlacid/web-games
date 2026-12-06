@@ -149,9 +149,6 @@ h1 {
 .stars { display: inline-flex; align-items: center; padding: 3px 8px; }
 .stars .ico { display: block; width: 15px; height: 15px; }
 
-/* 자동 체크는 크기 고르기와 성격이 달라 같은 줄에 있어도 한 칸 떼어 둔다. */
-.check { margin-inline-start: 4px; }
-
 .best {
   font-size: 12px;
   font-weight: 600;
