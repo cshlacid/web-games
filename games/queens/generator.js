@@ -17,13 +17,17 @@ const S = (typeof require !== 'undefined') ? require('./solver.js') : window.Que
 // 정답은 자기 칸을 건드리지 않았으므로 그대로 남는다. 이 방법으로 9×9 한 판이
 // 만 번의 재시도에서 백 밀리초 수준으로 내려왔다.
 
-const SIZES = [7, 8, 9];
+const SIZES = [7, 8, 9, 10];
+
+// 이 크기는 그 자리에서 만들지 않고 구워 둔 판(`singles.js`)에서 고른다. 10×10은 PC에서도
+// 판 하나에 가운데값 0.7초, 열에 하나는 3초를 넘어 폰에서 기다리게 할 수 없다.
+const BAKED_SIZES = [10];
 
 // 영역 하나가 가질 수 있는 최대 칸 수. 상한이 없으면 한 영역이 판의 절반을
 // 차지하는 판이 흔히 나온다 — 보기에도 나쁘고 제약도 약하다. 반대로 너무 조이면
 // 해가 여럿인 판만 나와 생성이 급격히 느려진다(9×9 기준 1.5배에서 판당 0.8초,
 // 1.8배에서 0.1초). 평균 칸 수의 1.8배가 그 사이다.
-const MAX_REGION = { 7: 13, 8: 14, 9: 16 };
+const MAX_REGION = { 7: 13, 8: 14, 9: 16, 10: 18 };
 
 // 대안해를 깨는 시도 횟수. 이보다 오래 걸리는 판은 붙들고 있느니 새 배치에서
 // 다시 시작하는 편이 빠르다.
@@ -287,18 +291,37 @@ function decodeDouble(size, code) {
   return { size, stars: 2, regions, solution, order };
 }
 
+// 왕관이 하나인 판도 같은 줄로 굽는다. 정답은 행마다 열 번호 하나다.
+function decodeSingle(size, code) {
+  const { regions, order } = decodeDouble(size, code);
+  const solution = new Array(size);
+  for (const cell of order) solution[Math.floor(cell / size)] = cell % size;
+  return { size, regions, solution, order };
+}
+
 // 구워 둔 판 하나. 방금 푼 판은 건너뛴다.
-function pickDouble(size, skip, rng = Math.random) {
-  const D = typeof require !== 'undefined' ? require('./doubles.js') : window.QueensDoubles;
-  const list = D.DOUBLES[size];
+function pickFrom(list, skip, rng) {
   let id = Math.floor(rng() * list.length);
   if (id === skip && list.length > 1) id = (id + 1) % list.length;
-  return { id, ...decodeDouble(size, list[id]) };
+  return id;
+}
+
+function pickDouble(size, skip, rng = Math.random) {
+  const D = typeof require !== 'undefined' ? require('./doubles.js') : window.QueensDoubles;
+  const id = pickFrom(D.DOUBLES[size], skip, rng);
+  return { id, ...decodeDouble(size, D.DOUBLES[size][id]) };
+}
+
+function pickSingle(size, skip, rng = Math.random) {
+  const D = typeof require !== 'undefined' ? require('./singles.js') : window.QueensSingles;
+  const id = pickFrom(D.SINGLES[size], skip, rng);
+  return { id, ...decodeSingle(size, D.SINGLES[size][id]) };
 }
 
 const Generator = {
-  SIZES, MAX_REGION, REFINE_ROUNDS, ATTEMPTS, generate, mulberry32, grow, refine,
+  SIZES, BAKED_SIZES, MAX_REGION, REFINE_ROUNDS, ATTEMPTS, generate, mulberry32, grow, refine,
   DOUBLE_SIZES, DOUBLE_CAP, growPairs, generateDouble, encodeDouble, decodeDouble, pickDouble,
+  decodeSingle, pickSingle,
 };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Generator;

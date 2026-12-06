@@ -21,7 +21,7 @@ function check(name, actual, expected) {
 
 // 크기마다 몇 판씩 뽑아 생성기가 약속한 것을 전부 확인한다. 판 하나가 밀리초
 // 단위라 이 정도는 매번 돌려도 부담이 없다.
-const ROUNDS = { 7: 12, 8: 8, 9: 5 };
+const ROUNDS = { 7: 12, 8: 8, 9: 5, 10: 3 };
 
 const problems = {
   shape: 0, uncovered: 0, oversized: 0, notUnique: 0,
@@ -115,6 +115,33 @@ check('지원하지 않는 크기는 거절한다', (() => {
 
   const first = G.pickDouble(9, -1, () => 0);
   check('방금 푼 판은 건너뛴다', G.pickDouble(9, first.id, () => 0).id !== first.id, true);
+}
+
+// 하나인 판도 구워 둔 크기(10×10)는 자료가 온전한지 본다.
+{
+  const D = require('./singles.js').SINGLES;
+  const bad = { count: 0, shape: 0, oversized: 0, notUnique: 0, solution: 0, order: 0, logic: 0 };
+  for (const size of G.BAKED_SIZES) {
+    if (!D[size] || D[size].length !== 180) bad.count++;
+    D[size].forEach((code, id) => {
+      const puzzle = G.decodeSingle(size, code);
+      if (!R.wellFormed(puzzle)) bad.shape++;
+      const counts = new Array(size).fill(0);
+      for (const g of puzzle.regions) counts[g]++;
+      if (counts.some((c) => c > G.MAX_REGION[size])) bad.oversized++;
+      if (S.solve(puzzle, { limit: 2 }).count !== 1) bad.notUnique++;
+      if (!R.validate(puzzle, puzzle.solution.map((c, r) => r * size + c)).done) bad.solution++;
+      if (puzzle.order.length !== size) bad.order++;
+      if (id < 5 && !S.logicSolve(puzzle).solved) bad.logic++;
+    });
+  }
+  check('하나인 판 자료: 구워 둔 크기마다 180판', bad.count, 0);
+  check('하나인 판 자료: 영역 모양이 온전하다', bad.shape, 0);
+  check('하나인 판 자료: 영역 크기가 상한을 넘지 않는다', bad.oversized, 0);
+  check('하나인 판 자료: 모두 유일해다', bad.notUnique, 0);
+  check('하나인 판 자료: 정답이 실제로 답이다', bad.solution, 0);
+  check('하나인 판 자료: 힌트 순서에 왕관이 다 있다', bad.order, 0);
+  check('하나인 판 자료: 찍지 않고 풀린다(앞의 다섯 판)', bad.logic, 0);
 }
 
 console.log(`\n${passed}개 통과, ${failed}개 실패`);

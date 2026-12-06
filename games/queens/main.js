@@ -395,10 +395,14 @@ function newGame() {
   // 뒤로 미룬다 — 바로 만들면 화면이 멈춘 채로 아무 표시가 없다.
   requestAnimationFrame(() => setTimeout(() => {
     // 왕관이 둘인 판은 구워 둔 것에서 고른다(generator.js의 "왕관이 둘인 판").
-    const last = game.puzzle && game.puzzle.stars === 2 && game.puzzle.size === game.size ? game.puzzle.id : -1;
+    // 하나인 판도 10×10은 구워 둔 것에서 고른다(generator.js의 BAKED_SIZES).
+    const same = game.puzzle && (game.puzzle.stars || 1) === game.stars && game.puzzle.size === game.size;
+    const last = same && game.puzzle.id !== undefined ? game.puzzle.id : -1;
     const puzzle = game.stars === 2
       ? G.pickDouble(game.size, last)
-      : G.generate(game.size) || G.generate(game.size);
+      : G.BAKED_SIZES.includes(game.size)
+        ? G.pickSingle(game.size, last)
+        : G.generate(game.size) || G.generate(game.size);
     if (!puzzle) {
       el.veil.hidden = true;
       toast(t('record.genFail'));
