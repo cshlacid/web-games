@@ -19,9 +19,10 @@ const S = (typeof require !== 'undefined') ? require('./solver.js') : window.Que
 
 const SIZES = [7, 8, 9, 10];
 
-// 이 크기는 그 자리에서 만들지 않고 구워 둔 판(`singles.js`)에서 고른다. 10×10은 PC에서도
-// 판 하나에 가운데값 0.7초, 열에 하나는 3초를 넘어 폰에서 기다리게 할 수 없다.
-const BAKED_SIZES = [10];
+// 이 크기는 그 자리에서 만들지 않고 구워 둔 판(`singles.js`)에서 고른다. 한 칸짜리 영역을
+// 막은 뒤로 PC에서도 9×9가 열에 하나는 0.7초, 10×10은 가운데값 5초가 넘어 폰에서 기다리게
+// 할 수 없다.
+const BAKED_SIZES = [9, 10];
 
 // 영역 하나가 가질 수 있는 최대 칸 수. 상한이 없으면 한 영역이 판의 절반을
 // 차지하는 판이 흔히 나온다 — 보기에도 나쁘고 제약도 약하다. 반대로 너무 조이면
@@ -118,7 +119,9 @@ function refine(size, grown, solution, rng, cap, stars = 1) {
       // 같은 색 덩어리가 둘로 보여 판이 잘못된 것처럼 읽힌다.
       const rest = [];
       for (let i = 0; i < size * size; i++) if (regions[i] === id && i !== cell) rest.push(i);
-      if (!rest.length || !R.connected(size, rest)) continue;
+      // 한 칸만 남기지도 않는다(generate의 한 칸짜리 영역). 둘씩 판은 영역마다 옮기지 않는
+      // 정답 칸이 둘이라 여기에 걸리지 않는다.
+      if (rest.length < 2 || !R.connected(size, rest)) continue;
 
       const options = shuffle([...new Set(neighbors(size, cell)
         .map((other2) => regions[other2])
@@ -147,6 +150,9 @@ function generate(size, options = {}) {
 
     const grown = grow(size, solution.map((c, r) => r * size + c), rng, cap);
     if (!grown) continue;
+    // 한 칸짜리 영역은 그 칸이 곧 왕관이라 풀이의 첫 수가 공짜로 주어진다. 고치는 쪽(refine)도
+    // 한 칸을 남기지 않으므로 키운 자리에서 한 번만 본다.
+    if (grown.counts.some((count) => count < 2)) continue;
     if (!refine(size, grown, solution, rng, cap)) continue;
 
     const puzzle = { size, regions: Array.from(grown.regions), solution };

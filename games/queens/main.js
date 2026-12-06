@@ -391,7 +391,7 @@ function newGame() {
   el.result.hidden = true;
   el.veil.hidden = false;
   toast('');
-  // 9×9는 만드는 데 0.5초가 걸리기도 한다. 가림막이 먼저 그려지도록 한 프레임
+  // 8×8도 만드는 데 0.2초가 걸리기도 한다. 가림막이 먼저 그려지도록 한 프레임
   // 뒤로 미룬다 — 바로 만들면 화면이 멈춘 채로 아무 표시가 없다.
   requestAnimationFrame(() => setTimeout(() => {
     // 왕관이 둘인 판은 구워 둔 것에서 고른다(generator.js의 "왕관이 둘인 판").
