@@ -3,7 +3,6 @@
   SharedI18n.add({
     ko: {
       'meta.desc': '행·열·색 영역마다 왕관을 하나씩, 서로 닿지 않게 놓는 퍼즐',
-      'queens.autoCheck': '자동 체크',
       'queens.double': '왕관 둘씩',
       'queens.noteDouble': '{size}×{size}, 영역 {count}개, 왕관 둘씩.',
       'queens.rule10': '왕관 두 개 단추를 누르면 <b>행·열·영역마다 왕관을 둘씩</b> 놓는 판이 나옵니다. 닿으면 안 되는 것은 같습니다. 큰 판에는 "여기에 놓으면 어떻게 되나"를 따져 봐야 하는 자리가 있지만, 한두 걸음이면 막히는 것이 보입니다.',
@@ -26,14 +25,12 @@
       'queens.rule3': '대각은 <b>바로 옆 한 칸만</b> 막힙니다. 한 칸 건너 비스듬한 자리는 괜찮습니다 — 체스의 퀸과 다른 점입니다.',
       'queens.rule4': '칸을 누르면 <b>빈칸 → X → 왕관</b> 순서로 바뀝니다. X는 스스로 남기는 메모라 정답 판정에 쓰이지 않습니다.',
       'queens.rule5': '빈칸에서 <b>누른 채 끌면</b> 지나간 칸에 X가 이어서 찍힙니다. 왕관 위에서 시작해 끌면 반대로 지워집니다.',
-      'queens.rule6': '<b>자동 체크</b>를 켜 두면 규칙을 어긴 왕관이 곧바로 붉게 표시됩니다. 스스로 찾고 싶으면 꺼 두세요.',
       'queens.rule7': '<b>이 게임의 모든 판은 답이 하나뿐이고, 찍지 않고 논리만으로 풀립니다.</b> 마지막에 두 자리를 놓고 고민하게 되는 판은 나오지 않습니다.',
       'queens.rule8': '<b>힌트</b>는 어긋난 표시를 걷어 내거나, 지금 판에서 한 걸음 알아낼 수 있는 것을 까닭과 함께 짚어 줍니다 — 왕관이 정해지면 놓고, 아니면 X를 찍습니다. 힌트를 쓴 판은 최고 기록으로 남기지 않습니다.',
       'queens.rule9': '키보드: <b>방향키</b>로 칸을 옮기고, <b>스페이스</b>로 바꾸고, <b>Backspace</b>로 되돌립니다.'
     },
     en: {
       'meta.desc': 'Place one crown in every row, column and colored region, none of them touching',
-      'queens.autoCheck': 'Auto-check',
       'queens.double': 'Two crowns each',
       'queens.noteDouble': '{size}×{size}, {count} regions, two crowns each.',
       'queens.rule10': 'Press the two-crown button for boards with <b>two crowns in every row, column and region</b>. Crowns still may not touch. Bigger boards have spots where you ask “what if a crown went here?”, but the dead end always shows within a step or two.',
@@ -56,14 +53,12 @@
       'queens.rule3': 'Only the <b>immediately adjacent</b> diagonal is blocked. A diagonal one cell further away is fine — unlike a chess queen.',
       'queens.rule4': 'Tapping a cell cycles <b>empty → X → crown</b>. The X is your own note and never counts toward the solution.',
       'queens.rule5': '<b>Press and drag</b> from an empty cell to stamp X along the way. Start on a crown and drag to erase instead.',
-      'queens.rule6': 'With <b>Auto-check</b> on, any crown that breaks a rule turns red at once. Turn it off to find them yourself.',
       'queens.rule7': '<b>Every board here has exactly one solution and is solvable by logic alone.</b> You will never be left choosing between two spots at the end.',
       'queens.rule8': 'A <b>Hint</b> removes wrong marks, or shows the next single step you can work out from the board with its reason — placing a crown when one is settled, or an X otherwise. Boards solved with hints are not recorded.',
       'queens.rule9': 'Keyboard: <b>arrow keys</b> to move, <b>Space</b> to cycle, <b>Backspace</b> to undo.'
     },
     ja: {
       'meta.desc': '行・列・色の領域ごとにクイーンをひとつずつ、互いに触れないように置くパズル',
-      'queens.autoCheck': '自動チェック',
       'queens.double': '王冠2つずつ',
       'queens.noteDouble': '{size}×{size}、領域{count}個、王冠2つずつ。',
       'queens.rule10': '王冠2つのボタンを押すと、<b>行・列・領域ごとに王冠を2つずつ</b>置く盤になります。触れ合ってはいけないのは同じです。大きな盤には「ここに置いたらどうなるか」を考える場所がありますが、一、二手で行き詰まりが見えます。',
@@ -86,14 +81,12 @@
       'queens.rule3': '斜めは<b>すぐ隣の一マスだけ</b>が禁止です。一マス離れた斜めなら構いません — チェスのクイーンとの違いです。',
       'queens.rule4': 'マスを押すと<b>空 → X → クイーン</b>の順に変わります。Xは自分用のメモで、正解の判定には使いません。',
       'queens.rule5': '空マスから<b>押したまま引く</b>と、通ったマスに続けてXが付きます。クイーンの上から引くと逆に消えます。',
-      'queens.rule6': '<b>自動チェック</b>を入れておくと、ルール違反のクイーンがすぐ赤くなります。自分で探したいときは切ってください。',
       'queens.rule7': '<b>この盤はすべて答えがひとつだけで、当てずっぽう抜きに論理だけで解けます。</b>最後に二択で悩む盤は出ません。',
       'queens.rule8': '<b>ヒント</b>ずれた印を取り除くか、いまの盤から一歩で分かることを理由とともに示します。クイーンが決まれば置き、そうでなければ×を付けます。ヒントを使った盤はベスト記録に残しません。',
       'queens.rule9': 'キーボード：<b>矢印キー</b>で移動、<b>スペース</b>で切替、<b>Backspace</b>で戻します。'
     },
     'zh-CN': {
       'meta.desc': '每行、每列、每个颜色区域各放一个皇冠，且彼此不相邻',
-      'queens.autoCheck': '自动检查',
       'queens.double': '每处两个皇冠',
       'queens.noteDouble': '{size}×{size}，{count} 个区域，每处两个皇冠。',
       'queens.rule10': '按下双皇冠按钮，会出现<b>每行、每列、每个区域各放两个皇冠</b>的盘面。皇冠依然不能相邻。大盘面里有需要想想“如果放在这里会怎样”的地方，但一两步之内就能看出行不通。',
@@ -116,14 +109,12 @@
       'queens.rule3': '只有<b>紧挨着的</b>斜角受限。隔一格的斜向位置没问题 —— 这和国际象棋的皇后不同。',
       'queens.rule4': '点一格会按<b>空 → X → 皇冠</b>循环。X 只是自己的标记，不参与判定。',
       'queens.rule5': '从空格<b>按住拖动</b>会一路打上 X。从皇冠上开始拖则相反，是擦掉。',
-      'queens.rule6': '打开<b>自动检查</b>，违规的皇冠会立刻变红。想自己找就关掉它。',
       'queens.rule7': '<b>这里的每一盘都只有一个答案，而且只靠推理就能解开。</b>不会出现最后在两个位置之间犹豫的盘面。',
       'queens.rule8': '<b>提示</b>会移走放错的标记，或者根据当前盘面指出下一步能推出的内容并说明理由：能确定皇冠就放上，否则打×。用过提示的盘面不计入最好成绩。',
       'queens.rule9': '键盘：<b>方向键</b>移动，<b>空格</b>切换，<b>Backspace</b> 撤销。'
     },
     'zh-TW': {
       'meta.desc': '每行、每列、每個顏色區域各放一個皇冠，且彼此不相鄰',
-      'queens.autoCheck': '自動檢查',
       'queens.double': '每處兩個皇冠',
       'queens.noteDouble': '{size}×{size}，{count} 個區域，每處兩個皇冠。',
       'queens.rule10': '按下雙皇冠按鈕，會出現<b>每行、每列、每個區域各放兩個皇冠</b>的盤面。皇冠依然不能相鄰。大盤面裡有需要想想「如果放在這裡會怎樣」的地方，但一兩步之內就能看出行不通。',
@@ -146,14 +137,12 @@
       'queens.rule3': '只有<b>緊鄰的</b>斜角受限。隔一格的斜向位置沒問題 —— 這和西洋棋的皇后不同。',
       'queens.rule4': '點一格會按<b>空 → X → 皇冠</b>循環。X 只是自己的標記，不參與判定。',
       'queens.rule5': '從空格<b>按住拖曳</b>會一路打上 X。從皇冠上開始拖則相反，是擦掉。',
-      'queens.rule6': '打開<b>自動檢查</b>，違規的皇冠會立刻變紅。想自己找就關掉它。',
       'queens.rule7': '<b>這裡的每一盤都只有一個答案，而且只靠推理就能解開。</b>不會出現最後在兩個位置之間猶豫的盤面。',
       'queens.rule8': '<b>提示</b>會移走放錯的標記，或者根據目前盤面指出下一步能推出的內容並說明理由：能確定皇冠就放上，否則打×。用過提示的盤面不計入最佳成績。',
       'queens.rule9': '鍵盤：<b>方向鍵</b>移動，<b>空白鍵</b>切換，<b>Backspace</b> 復原。'
     },
     es: {
       'meta.desc': 'Coloca una corona en cada fila, columna y región de color, sin que se toquen',
-      'queens.autoCheck': 'Comprobación automática',
       'queens.double': 'Dos coronas por zona',
       'queens.noteDouble': '{size}×{size}, {count} regiones, dos coronas en cada una.',
       'queens.rule10': 'Pulsa el botón de dos coronas para tableros con <b>dos coronas en cada fila, columna y región</b>. Siguen sin poder tocarse. Los tableros grandes tienen sitios donde hay que pensar «¿y si pongo una corona aquí?», pero el callejón sin salida se ve en uno o dos pasos.',
@@ -176,7 +165,6 @@
       'queens.rule3': 'Solo se bloquea la diagonal <b>inmediatamente contigua</b>. Una diagonal a dos casillas vale — aquí está la diferencia con la dama del ajedrez.',
       'queens.rule4': 'Al tocar una casilla alterna <b>vacía → X → corona</b>. La X es una nota tuya y no cuenta para la solución.',
       'queens.rule5': '<b>Mantén pulsado y arrastra</b> desde una casilla vacía para marcar X por el camino. Si empiezas sobre una corona, borras.',
-      'queens.rule6': 'Con la <b>comprobación automática</b> activada, cualquier corona que rompa una regla se pone roja al instante. Apágala si prefieres buscarlas tú.',
       'queens.rule7': '<b>Todos los tableros tienen una única solución y salen solo con lógica.</b> Nunca acabarás dudando entre dos casillas.',
       'queens.rule8': 'Una <b>Pista</b> retira las marcas incorrectas o señala el siguiente paso que se deduce del tablero, con su motivo: coloca una corona si ya está fijada y, si no, una X. Los tableros con pistas no cuentan para el récord.',
       'queens.rule9': 'Teclado: <b>flechas</b> para moverte, <b>Espacio</b> para alternar, <b>Retroceso</b> para deshacer.'
