@@ -10,9 +10,15 @@
 
 const PER_DAY = 3;
 
-// 한 게임이 쉬움·보통·어려움(tier 1~3)을 하나 이상씩 들고 있어야 한다. 하루 세
-// 미션은 서로 다른 게임 셋에서 tier를 하나씩 받는다 — 같은 게임이 둘 나오면
-// 그 게임 한 판으로 둘이 한꺼번에 끝나 "여러 게임"이 무너진다.
+// 하루 세 미션은 서로 다른 게임 셋에서 쉬움·보통·어려움(tier 1~3)을 하나씩 받는다 —
+// 같은 게임이 둘 나오면 그 게임 한 판으로 둘이 한꺼번에 끝나 "여러 게임"이 무너진다.
+// 모든 게임이 세 tier를 다 들 필요는 없다. 어려움 자리에 낼 만한 목표가 없는 게임
+// (어려운 AI를 이기기, 2000점대 체스 문제처럼 하루 숙제로는 너무 무거운 것밖에 없는
+// 게임)은 그 tier를 비워 두고, 그 자리에는 다른 게임이 나온다.
+//
+// 빼는 미션은 지우지 않고 `retired`로 남긴다. 그날의 셋은 처음 본 순간 기록에
+// 박히므로, 지워 버리면 이미 그 미션이 박힌 날에 문구 대신 열쇠가 보이고 영영
+// 끝나지 않는다. `retired`는 새로 고르지만 않을 뿐 판정과 문구는 그대로 돈다.
 //
 // 문구는 사전의 `daily.<text>`(없으면 `daily.<id>`)에 있고 `vars`를 끼운다. 판 크기와
 // 힌트처럼 여러 게임에 되풀이되는 조건은 공통 틀(`any`, `sizeUpClean` 같은)을 같이 쓴다 —
@@ -84,7 +90,7 @@ const MISSIONS = [
   { id: '2048.tile256', game: '2048', tier: 1, text: 'tile', vars: { tile: 256 }, test: (r) => r.tile >= 256 },
   { id: '2048.tile512', game: '2048', tier: 2, text: 'tile', vars: { tile: 512 }, test: (r) => r.tile >= 512 },
   { id: '2048.tile1024', game: '2048', tier: 3, text: 'tile', vars: { tile: 1024 }, test: (r) => r.tile >= 1024 },
-  { id: '2048.tile2048', game: '2048', tier: 3, text: 'tile', vars: { tile: 1024 }, test: (r) => r.tile >= 1024 },
+  { id: '2048.tile2048', game: '2048', tier: 3, retired: true, text: 'tile', vars: { tile: 1024 }, test: (r) => r.tile >= 1024 },
 
   // 연습 판도 센다. 오늘의 꼬들을 미션이 나오기 전에 이미 했으면 그날은 영영 못 끝낸다.
   { id: 'kkodle.win', game: 'kkodle', tier: 1, text: 'kkodle.win', test: (r) => r.won },
@@ -92,33 +98,33 @@ const MISSIONS = [
   { id: 'kkodle.tries5', game: 'kkodle', tier: 2, text: 'kkodle.tries', vars: { n: 5 }, test: (r) => r.won && r.tries <= 5 },
 
   { id: 'chess.any', game: 'chess-puzzle', tier: 1, text: 'any', test: () => true },
-  { id: 'chess.medium', game: 'chess-puzzle', tier: 2, text: 'medium', test: (r) => r.level === 'medium' || r.level === 'hard' },
+  { id: 'chess.medium', game: 'chess-puzzle', tier: 3, text: 'medium', test: (r) => r.level === 'medium' || r.level === 'hard' },
   { id: 'chess.flawless', game: 'chess-puzzle', tier: 2, text: 'flawless', test: (r) => r.mistakes === 0 && r.hints === 0 },
-  { id: 'chess.hard', game: 'chess-puzzle', tier: 3, text: 'hard', test: (r) => r.level === 'hard' },
-  { id: 'chess.hardFlawless', game: 'chess-puzzle', tier: 3, text: 'hardFlawless',
+  { id: 'chess.hard', game: 'chess-puzzle', tier: 3, retired: true, text: 'hard', test: (r) => r.level === 'hard' },
+  { id: 'chess.hardFlawless', game: 'chess-puzzle', tier: 3, retired: true, text: 'hardFlawless',
     test: (r) => r.level === 'hard' && r.mistakes === 0 && r.hints === 0 },
 
   { id: 'conquest.win', game: 'conquest', tier: 1, text: 'win', test: (r) => r.win },
   { id: 'conquest.medium', game: 'conquest', tier: 2, text: 'winMedium',
     test: (r) => r.win && (r.level === 'normal' || r.level === 'hard') },
-  { id: 'conquest.hard', game: 'conquest', tier: 3, text: 'winHard', test: (r) => r.win && r.level === 'hard' },
+  { id: 'conquest.hard', game: 'conquest', tier: 3, retired: true, text: 'winHard', test: (r) => r.win && r.level === 'hard' },
 
   { id: 'dicewars.win', game: 'dicewars', tier: 1, text: 'win', test: (r) => r.win },
   { id: 'dicewars.medium', game: 'dicewars', tier: 2, text: 'winMedium',
     test: (r) => r.win && (r.level === 'normal' || r.level === 'hard') },
   { id: 'dicewars.crowd', game: 'dicewars', tier: 2, text: 'winPlayers', vars: { n: 4 }, test: (r) => r.win && r.players >= 4 },
-  { id: 'dicewars.hard', game: 'dicewars', tier: 3, text: 'winHard', test: (r) => r.win && r.level === 'hard' },
+  { id: 'dicewars.hard', game: 'dicewars', tier: 3, retired: true, text: 'winHard', test: (r) => r.win && r.level === 'hard' },
 
   { id: 'yacht.finish', game: 'yacht', tier: 1, text: 'yacht.finish', test: () => true },
   { id: 'yacht.win', game: 'yacht', tier: 2, text: 'win', test: (r) => r.win },
-  { id: 'yacht.score', game: 'yacht', tier: 3, text: 'score', vars: { score: 250 }, test: (r) => r.score >= 250 },
+  { id: 'yacht.score', game: 'yacht', tier: 3, text: 'score', vars: { score: 200 }, test: (r) => r.score >= 200 },
 
   // 최소 이동은 이 게임이 이미 가리는 "힌트 없이 최단 수 이하"를 그대로 쓴다.
   { id: 'rushhour.any', game: 'rushhour', tier: 1, text: 'any', test: () => true },
   { id: 'rushhour.medium', game: 'rushhour', tier: 2, text: 'medium', test: (r) => r.level === 'normal' || r.level === 'hard' },
   { id: 'rushhour.optimal', game: 'rushhour', tier: 2, text: 'optimal', test: (r) => r.optimal },
   { id: 'rushhour.hard', game: 'rushhour', tier: 3, text: 'hard', test: (r) => r.level === 'hard' },
-  { id: 'rushhour.hardOptimal', game: 'rushhour', tier: 3, text: 'hardOptimal', test: (r) => r.level === 'hard' && r.optimal },
+  { id: 'rushhour.hardOptimal', game: 'rushhour', tier: 3, retired: true, text: 'hardOptimal', test: (r) => r.level === 'hard' && r.optimal },
 
   // 단계가 순서대로 어려워지고 사람마다 와 있는 자리가 달라, 단계 번호 대신 "처음 푸는
   // 단계"와 "기록 줄이기"로 가린다. 최단 수 자료가 없어 비교할 것은 제 기록뿐이다.
@@ -203,16 +209,24 @@ function mulberry32(seed) {
 
 function pick(key, missions = MISSIONS) {
   const random = mulberry32(hash('daily:' + key));
+  const live = missions.filter((m) => !m.retired);
   const games = [];
-  for (const m of missions) if (!games.includes(m.game)) games.push(m.game);
+  for (const m of live) if (!games.includes(m.game)) games.push(m.game);
   for (let i = games.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
     [games[i], games[j]] = [games[j], games[i]];
   }
-  return games.slice(0, PER_DAY).map((game, i) => {
-    const pool = missions.filter((m) => m.game === game && m.tier === i + 1);
-    return pool[Math.floor(random() * pool.length)].id;
-  });
+  // 어려움 자리부터 채운다. 그 자리를 채울 수 있는 게임이 가장 적어서, 쉬운 자리가
+  // 먼저 가져가면 남은 게임 중에 어려움을 든 것이 없을 수 있다.
+  const picked = [];
+  const used = new Set();
+  for (let tier = PER_DAY; tier >= 1; tier--) {
+    const game = games.find((g) => !used.has(g) && live.some((m) => m.game === g && m.tier === tier));
+    used.add(game);
+    const pool = live.filter((m) => m.game === game && m.tier === tier);
+    picked[tier - 1] = pool[Math.floor(random() * pool.length)].id;
+  }
+  return picked;
 }
 
 function create() {
