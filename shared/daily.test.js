@@ -28,10 +28,11 @@ check('달 넘김 거꾸로', D.shiftKey('2026-10-01', -1), '2026-09-30');
 
 const games = [...new Set(D.MISSIONS.map((m) => m.game))];
 check('게임 수가 하루 미션 수 이상', games.length >= D.PER_DAY, true);
-for (const game of games) {
-  for (let tier = 1; tier <= D.PER_DAY; tier++) {
-    check(`${game} tier ${tier} 있음`, D.MISSIONS.some((m) => m.game === game && m.tier === tier), true);
-  }
+// 어려움 자리부터 채우므로, tier마다 그 자리를 받을 게임이 하루 미션 수만큼은 있어야
+// 어느 날에도 셋이 다른 게임으로 찬다.
+for (let tier = 1; tier <= D.PER_DAY; tier++) {
+  const live = new Set(D.MISSIONS.filter((m) => !m.retired && m.tier === tier).map((m) => m.game));
+  check(`tier ${tier}을 든 게임 수`, live.size >= D.PER_DAY, true);
 }
 {
   // 사전을 브라우저 없이 읽는다. 없는 문구 열쇠나 빈 틀 값이 있으면 화면에 열쇠가 그대로 나온다.
@@ -68,6 +69,7 @@ for (let i = 0; i < 365; i++) {
   if (ms.some((m) => !m)) check(`${key} 없는 미션`, q, 'ok');
   check(`${key} 게임이 서로 다름`, new Set(ms.map((m) => m.game)).size, D.PER_DAY);
   check(`${key} tier 1·2·3`, ms.map((m) => m.tier), [1, 2, 3]);
+  check(`${key} 은퇴한 미션 없음`, ms.some((m) => m.retired), false);
   if (prev && JSON.stringify(prev) !== JSON.stringify(q)) differ++;
   prev = q;
   key = D.shiftKey(key, 1);
