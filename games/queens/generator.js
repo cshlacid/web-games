@@ -167,10 +167,10 @@ function generate(size, options = {}) {
 // 10×10도 수십 밀리초지만, 찍지 않고 풀리는지 보는 논리 풀이가 판 하나에 1초 가까이
 // 걸리고 절반쯤은 떨어진다 — 폰에서 새 판마다 몇 초씩 기다리게 된다.
 
-const DOUBLE_SIZES = [8, 9, 10];
+const DOUBLE_SIZES = [8, 9, 10, 11];
 
 // 영역 칸 수의 상한. 평균(판 한 변)의 두 배다.
-const DOUBLE_CAP = { 8: 16, 9: 18, 10: 20 };
+const DOUBLE_CAP = { 8: 16, 9: 18, 10: 20, 11: 22 };
 
 function growPairs(size, stars, rng, cap) {
   const n = size * size;
@@ -261,17 +261,26 @@ function generateDouble(size, options = {}) {
   return null;
 }
 
-// 구워 둔 판 한 줄: 칸마다 영역 번호(0~9) + ':' + 논리 풀이가 왕관을 놓은 순서(칸 번호
-// 두 자리씩). 정답은 그 순서에서 다시 얻는다.
+// 구워 둔 판 한 줄: 칸마다 영역 번호(36진 한 글자) + ':' + 논리 풀이가 왕관을 놓은 순서(칸
+// 번호를 같은 자릿수씩). 정답은 그 순서에서 다시 얻는다. 11×11은 영역이 열하나, 칸이
+// 121이라 영역은 'a'까지, 칸은 세 자리로 간다 — 10×10까지는 예전과 같은 줄이 나와 구워 둔
+// 판을 그대로 읽는다.
+function cellDigits(size) {
+  return String(size * size - 1).length;
+}
+
 function encodeDouble(puzzle) {
-  return `${puzzle.regions.join('')}:${puzzle.order.map((cell) => String(cell).padStart(2, '0')).join('')}`;
+  const width = cellDigits(puzzle.size);
+  const regions = puzzle.regions.map((r) => r.toString(36)).join('');
+  return `${regions}:${puzzle.order.map((cell) => String(cell).padStart(width, '0')).join('')}`;
 }
 
 function decodeDouble(size, code) {
   const [regionText, orderText] = code.split(':');
-  const regions = Array.from(regionText, Number);
+  const regions = Array.from(regionText, (ch) => parseInt(ch, 36));
+  const width = cellDigits(size);
   const order = [];
-  for (let i = 0; i < orderText.length; i += 2) order.push(Number(orderText.slice(i, i + 2)));
+  for (let i = 0; i < orderText.length; i += width) order.push(Number(orderText.slice(i, i + width)));
   const solution = Array.from({ length: size }, () => []);
   for (const cell of order) solution[Math.floor(cell / size)].push(cell % size);
   for (const cols of solution) cols.sort((a, b) => a - b);

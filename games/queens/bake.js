@@ -9,13 +9,14 @@
 const G = require('./generator.js');
 const S = require('./solver.js');
 
-const COUNT = 180;
+// 11×11은 굽는 데 오래 걸려(씨앗 열넷에 하나꼴로 남는다) 처음 넣으면서 예순 판만 둔다.
+const COUNT = { 8: 180, 9: 180, 10: 180, 11: 60 };
 
 const out = {};
 const started = Date.now();
 for (const size of G.DOUBLE_SIZES) {
   const list = [];
-  for (let seed = 1; list.length < COUNT; seed++) {
+  for (let seed = 1; list.length < COUNT[size]; seed++) {
     const puzzle = G.generateDouble(size, { seed: size * 10000 + seed });
     if (!puzzle) continue;
     // 긴 가정이 필요한 판은 버린다(solver.js의 SHORT_TRIAL). 10×10은 열에 하나꼴로 남는다.
