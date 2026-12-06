@@ -33,6 +33,7 @@
       'game.pips': '핍스',
       'game.whodunit': '범인 찾기',
       'game.amhaeng': '암행',
+      'game.tickworld': 'Tick World',
 
       'ui.back': '← 목록',
       'ui.bgm': 'BGM',
@@ -133,6 +134,7 @@
       'game.pips': 'Pips',
       'game.whodunit': 'Whodunit',
       'game.amhaeng': 'Amhaeng',
+      'game.tickworld': 'Tick World',
 
       'ui.back': '← All games',
       'ui.bgm': 'Music',
@@ -233,6 +235,7 @@
       'game.pips': 'ピップス',
       'game.whodunit': '犯人探し',
       'game.amhaeng': '暗行',
+      'game.tickworld': 'Tick World',
 
       'ui.back': '← 一覧',
       'ui.bgm': 'BGM',
@@ -333,6 +336,7 @@
       'game.pips': 'Pips',
       'game.whodunit': '找出真凶',
       'game.amhaeng': '暗行',
+      'game.tickworld': 'Tick World',
 
       'ui.back': '← 列表',
       'ui.bgm': '音乐',
@@ -433,6 +437,7 @@
       'game.pips': 'Pips',
       'game.whodunit': '找出真兇',
       'game.amhaeng': '暗行',
+      'game.tickworld': 'Tick World',
 
       'ui.back': '← 列表',
       'ui.bgm': '音樂',
@@ -533,6 +538,7 @@
       'game.pips': 'Pips',
       'game.whodunit': '¿Quién fue?',
       'game.amhaeng': 'Amhaeng',
+      'game.tickworld': 'Tick World',
 
       'ui.back': '← Lista',
       'ui.bgm': 'Música',

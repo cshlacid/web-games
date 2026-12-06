@@ -36,6 +36,7 @@
       'desc.pips': '도미노를 놓아 구역의 조건 맞추기',
       'desc.whodunit': '단서로 스무 명 중 범인 가려내기',
       'desc.amhaeng': '한 줄 길에서 적의 수 읽고 출두하기',
+      'desc.tickworld': '쉬지 않고 흐르는 시간 속을 모험하기',
 
       'daily.title': '오늘의 도전',
       'daily.calendar': '달력',
@@ -80,6 +81,7 @@
       'desc.pips': 'Place dominoes to meet each region’s condition',
       'desc.whodunit': 'Use the clues to unmask the criminals among twenty',
       'desc.amhaeng': 'Read the foes on a single road and strike as the secret inspector',
+      'desc.tickworld': 'Adventure through a world where time never stops',
 
       'daily.title': 'Daily challenge',
       'daily.calendar': 'Calendar',
@@ -124,6 +126,7 @@
       'desc.pips': 'ドミノを置いて領域の条件を満たす',
       'desc.whodunit': '手がかりから二十人の中の犯人を見抜く',
       'desc.amhaeng': '一本道で敵の手を読み、暗行御史として出頭する',
+      'desc.tickworld': '止まらない時間の中を冒険する',
 
       'daily.title': '今日のチャレンジ',
       'daily.calendar': 'カレンダー',
@@ -168,6 +171,7 @@
       'desc.pips': '摆放骨牌，满足每个区域的条件',
       'desc.whodunit': '根据线索从二十人中找出罪犯',
       'desc.amhaeng': '在一条路上看穿敌人招数，以暗行御史之名出击',
+      'desc.tickworld': '在永不停歇的时间中冒险',
 
       'daily.title': '今日挑战',
       'daily.calendar': '日历',
@@ -212,6 +216,7 @@
       'desc.pips': '擺放骨牌，滿足每個區域的條件',
       'desc.whodunit': '根據線索從二十人中找出罪犯',
       'desc.amhaeng': '在一條路上看穿敵人招數，以暗行御史之名出擊',
+      'desc.tickworld': '在永不停歇的時間中冒險',
 
       'daily.title': '今日挑戰',
       'daily.calendar': '日曆',
@@ -256,6 +261,7 @@
       'desc.pips': 'Coloca fichas para cumplir cada región',
       'desc.whodunit': 'Usa las pistas para descubrir a los culpables entre veinte',
       'desc.amhaeng': 'Lee los movimientos enemigos en un solo camino y actúa como inspector secreto',
+      'desc.tickworld': 'Explora un mundo donde el tiempo nunca se detiene',
 
       'daily.title': 'Reto diario',
       'daily.calendar': 'Calendario',
