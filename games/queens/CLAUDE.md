@@ -5,8 +5,8 @@
 
 링크드인의 Queens를 본떴다. 폴더 이름과 식별자, 이름 모두 원작을 따른다.
 원작과 다르게 한 것은 둘이다. 크기 — 원작은 매일
-8·9·10을 주지만 여기서는 7·8·9를 고르게 했다. 10×10은 판 하나 만드는 데 드는
-시간이 눈에 띄게 튀어서 뺐다. 그리고 **왕관을 둘씩 놓는 판**(Star Battle의 규칙)을 단추
+8·9·10을 주지만 여기서는 7·8·9·10을 고르게 했다. 10×10은 판 하나 만드는 데 PC에서도
+가운데값 0.7초, 열에 하나는 3초를 넘어 그 자리에서 만들지 않고 구워 둔다(`singles.js`). 그리고 **왕관을 둘씩 놓는 판**(Star Battle의 규칙)을 단추
 하나로 켤 수 있다. 이름은 Queens로 둔다 — 중심은 여전히 하나씩 놓는 원작이고, 그쪽
 이름이 훨씬 널리 알려져 있다.
 
@@ -18,6 +18,7 @@ node games/queens/solver.test.js     # 완전 탐색 대조·논리 풀이
 node games/queens/generator.test.js  # 생성기·유일해·논리 풀이 가능, 구워 둔 둘씩 판
 
 node games/queens/bake.js > games/queens/doubles.js   # 둘씩 판을 다시 굽는다(세 시간 넘게, 거의 10×10·11×11)
+node games/queens/bake.js singles > games/queens/singles.js   # 하나인 10×10을 다시 굽는다(5분쯤)
 ```
 
 ## 판을 만드는 방향
