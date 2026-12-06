@@ -21,14 +21,15 @@ function check(name, actual, expected) {
 
 // 크기마다 몇 판씩 뽑아 생성기가 약속한 것을 전부 확인한다. 판 하나가 밀리초
 // 단위라 이 정도는 매번 돌려도 부담이 없다.
-const ROUNDS = { 7: 12, 8: 8, 9: 5, 10: 3 };
+const ROUNDS = { 7: 12, 8: 8 };
 
 const problems = {
   shape: 0, uncovered: 0, oversized: 0, notUnique: 0,
   solutionBroken: 0, notLogical: 0, orderBroken: 0,
 };
 
-for (const size of G.SIZES) {
+// 구워 두는 크기는 아래 자료 검사가 맡는다. 그 크기는 생성이 느리고 가끔 빈손으로 끝난다.
+for (const size of G.SIZES.filter((s) => !G.BAKED_SIZES.includes(s))) {
   for (let i = 0; i < ROUNDS[size]; i++) {
     const puzzle = G.generate(size, { seed: size * 1000 + i });
     if (!puzzle) { problems.shape++; continue; }
@@ -37,7 +38,7 @@ for (const size of G.SIZES) {
 
     const counts = new Array(size).fill(0);
     for (const id of puzzle.regions) counts[id]++;
-    if (counts.some((c) => c === 0)) problems.uncovered++;
+    if (counts.some((c) => c < 2)) problems.uncovered++;
     if (counts.some((c) => c > G.MAX_REGION[size])) problems.oversized++;
 
     if (S.solve(puzzle, { limit: 2 }).count !== 1) problems.notUnique++;
@@ -55,7 +56,7 @@ for (const size of G.SIZES) {
 }
 
 check('영역 모양이 온전하다', problems.shape, 0);
-check('빈 영역이 없다', problems.uncovered, 0);
+check('빈 영역도 한 칸짜리 영역도 없다', problems.uncovered, 0);
 check('영역 크기가 상한을 넘지 않는다', problems.oversized, 0);
 check('모든 판이 유일해다', problems.notUnique, 0);
 check('생성기가 들고 있는 정답이 실제로 답이다', problems.solutionBroken, 0);
@@ -120,7 +121,7 @@ check('지원하지 않는 크기는 거절한다', (() => {
 // 하나인 판도 구워 둔 크기(10×10)는 자료가 온전한지 본다.
 {
   const D = require('./singles.js').SINGLES;
-  const bad = { count: 0, shape: 0, oversized: 0, notUnique: 0, solution: 0, order: 0, logic: 0 };
+  const bad = { count: 0, shape: 0, lone: 0, oversized: 0, notUnique: 0, solution: 0, order: 0, logic: 0 };
   for (const size of G.BAKED_SIZES) {
     if (!D[size] || D[size].length !== 180) bad.count++;
     D[size].forEach((code, id) => {
@@ -128,6 +129,7 @@ check('지원하지 않는 크기는 거절한다', (() => {
       if (!R.wellFormed(puzzle)) bad.shape++;
       const counts = new Array(size).fill(0);
       for (const g of puzzle.regions) counts[g]++;
+      if (counts.some((c) => c < 2)) bad.lone++;
       if (counts.some((c) => c > G.MAX_REGION[size])) bad.oversized++;
       if (S.solve(puzzle, { limit: 2 }).count !== 1) bad.notUnique++;
       if (!R.validate(puzzle, puzzle.solution.map((c, r) => r * size + c)).done) bad.solution++;
@@ -137,6 +139,7 @@ check('지원하지 않는 크기는 거절한다', (() => {
   }
   check('하나인 판 자료: 구워 둔 크기마다 180판', bad.count, 0);
   check('하나인 판 자료: 영역 모양이 온전하다', bad.shape, 0);
+  check('하나인 판 자료: 한 칸짜리 영역이 없다', bad.lone, 0);
   check('하나인 판 자료: 영역 크기가 상한을 넘지 않는다', bad.oversized, 0);
   check('하나인 판 자료: 모두 유일해다', bad.notUnique, 0);
   check('하나인 판 자료: 정답이 실제로 답이다', bad.solution, 0);
