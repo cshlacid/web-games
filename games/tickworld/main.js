@@ -57,6 +57,8 @@ let knownMobs = new Set();
 let wasReady = false;
 let toastTimer = null;
 let skillKey = '';
+let reach = new Map();  // 지금 자리에서 한 차례에 갈 수 있는 칸
+let cursor = null;      // 키보드로 고르는 칸
 const motion = M.create(window.TickWorldSprites.face);
 
 try { const s = localStorage.getItem(SPEED_KEY); if (D.SPEEDS[s]) speed = s; } catch { /* 무시 */ }
@@ -131,21 +133,33 @@ function moved() {
 
 // 걷기와 쫓기는 차례가 올 때마다 한 걸음씩 이어 간다. 계획을 세운 것이지 행동을 미리 걸어 둔
 // 것이 아니라서, 새 적이 보이면 걷기는 멈춘다.
+// 이번 차례에 닿는 칸 가운데, 목표로 가는 길 위의 가장 먼 칸.
+function toward(goal, near) {
+  const h = state.hero;
+  const reach = S.reachable(state, world, h);
+  const p = W.path(world, h, goal, { near, blocked: (x, y) => (x !== goal.x || y !== goal.y) && !!S.unitAt(state, x, y) });
+  if (!p) return null;
+  let pick = null;
+  for (const q of p) { if (!reach.has(W.tileId(world, q.x, q.y))) break; pick = q; }
+  return pick;
+}
+
+// 범위 밖을 고르면 차례가 올 때마다 그쪽으로 한 번씩 간다. 계획을 세운 것이지 행동을 미리 걸어
+// 둔 것이 아니라서, 새 적이 보이면 걷기는 멈춘다.
 function drive() {
   if (!plan || !S.canAct(state)) return;
   const h = state.hero;
-  const blocked = (x, y) => !!S.unitAt(state, x, y);
   if (plan.type === 'chase') {
     const m = S.unitById(state, plan.id);
     if (!m || !S.isVisible(state, world, m.x, m.y)) { plan = null; return; }
-    if (S.cheb(h, m) <= 1 && S.move(state, world, m.x - h.x, m.y - h.y)) return;
-    const p = W.path(world, h, m, { near: true, blocked });
-    if (!p || !p.length || !S.move(state, world, p[0].x - h.x, p[0].y - h.y)) plan = null;
+    if (S.cheb(h, m) <= 1) { if (!S.move(state, world, m.x - h.x, m.y - h.y)) plan = null; return; }
+    const q = toward(m, true);
+    if (!q || !S.moveTo(state, world, q.x, q.y)) plan = null;
     return;
   }
   if (h.x === plan.x && h.y === plan.y) { plan = null; return; }
-  const p = W.path(world, h, plan, { blocked });
-  if (!p || !p.length || !S.move(state, world, p[0].x - h.x, p[0].y - h.y)) plan = null;
+  const q = toward(plan, false);
+  if (!q || !S.moveTo(state, world, q.x, q.y)) plan = null;
   else if (h.x === plan.x && h.y === plan.y) plan = null;
 }
 
@@ -179,7 +193,10 @@ function handleEvents() {
   const now = performance.now();
   const land = new Map();
   for (const e of state.events) {
-    if (e.type === 'step') Sound.play('step');
+    if (e.type === 'walk') {
+      M.walk(motion, e.unit, e.path, now);
+      if (e.unit === 0) Sound.play('step');
+    }
     else if (e.type === 'cast') {
       if (e.unit === 0) Sound.play(D.SKILLS[e.skill].pre >= 9 ? 'charge' : 'cast');
     } else if (e.type === 'hit') {
@@ -262,6 +279,11 @@ function paintMarks() {
   let marks = '';
   const list = [state.hero, ...state.mobs.filter((m) => S.isVisible(state, world, m.x, m.y))];
   const picks = aiming ? new Set(S.targets(state, world, aiming).map((m) => m.id)) : null;
+  // 내 차례면 갈 수 있는 칸을 칠한다. 차례 전에도 흐리게 보여 미리 어디로 갈지 정해 둘 수 있게 한다.
+  reach = S.reachable(state, world, state.hero);
+  const ready = S.canAct(state);
+  if (!aiming) for (const r of reach.values()) marks += `<rect class="reach${ready ? ' ready' : ''}" x="${r.x - cam.x}" y="${r.y - cam.y}" width="1" height="1"/>`;
+  if (cursor) marks += `<rect class="cursor" x="${cursor.x - cam.x + 0.06}" y="${cursor.y - cam.y + 0.06}" width="0.88" height="0.88" rx="0.12"/>`;
   for (const u of list) {
     const vx = u.x - cam.x, vy = u.y - cam.y;
     const side = u.id === 0 ? 'hero' : 'foe';
@@ -500,15 +522,40 @@ el.board.addEventListener('click', (e) => {
     return;
   }
   if (u && u.id === 0) { if (S.atInn(state)) el.innOpen.click(); return; }
-  if (u && S.isVisible(state, world, x, y)) plan = { type: 'chase', id: u.id };
-  else if (inWorld(x, y) && (S.isVisible(state, world, x, y) || S.wasSeen(state, world, x, y)) && W.passable(world, x, y)) plan = { type: 'go', x, y };
-  else { Sound.play('nope'); return; }
+  choose(x, y);
+});
+
+// 칸 하나를 골랐을 때. 붙은 적이면 치고, 이번 차례에 닿는 칸이면 가고, 더 멀면 차례마다 그쪽으로 간다.
+//
+// 차례 전에 누르면 그 칸을 짚어 두기만 한다(커서). 저절로 나가게 하면 행동 예약이 되는데, 예약은
+// 보류했다 — 차례가 오면 다시 눌러야 한다.
+function choose(x, y) {
+  const h = state.hero;
+  const u = S.unitAt(state, x, y);
+  if (!S.canAct(state)) { cursor = { x, y }; repaint(); return; }
+  cursor = null;
+  if (u && u.id !== 0 && S.isVisible(state, world, x, y)) {
+    if (S.cheb(h, u) <= 1 && S.canAct(state)) { attemptMove(() => S.move(state, world, x - h.x, y - h.y)); return; }
+    plan = { type: 'chase', id: u.id };
+  } else if (reach.has(W.tileId(world, x, y)) && S.canAct(state)) {
+    plan = null;
+    attemptMove(() => S.moveTo(state, world, x, y));
+    return;
+  } else if (inWorld(x, y) && (S.isVisible(state, world, x, y) || S.wasSeen(state, world, x, y)) && W.passable(world, x, y)) {
+    plan = { type: 'go', x, y };
+  } else { Sound.play('nope'); return; }
+  attemptMove(drive);
+}
+
+function attemptMove(fn) {
   const before = { x: state.hero.x, y: state.hero.y };
-  drive();
+  const ok = fn();
+  if (ok === false) Sound.play('nope');
   handleEvents();
   if (state.hero.x !== before.x || state.hero.y !== before.y) moved();
+  aiming = null;
   repaint();
-});
+}
 
 const KEYS = {
   ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
@@ -518,14 +565,24 @@ const KEYS = {
 window.addEventListener('keydown', (e) => {
   if (paused || e.ctrlKey || e.metaKey || e.altKey) return;
   const dir = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  // 방향키는 칸을 고르는 커서를 옮기고, 엔터·스페이스로 그 칸을 고른다. 차례 전에도 커서는
+  // 움직이므로 미리 갈 곳을 짚어 두고 차례가 오면 누르기만 하면 된다.
   if (dir) {
     e.preventDefault();
-    plan = null; aiming = null;
-    if (!S.canAct(state)) return;
-    const before = { x: state.hero.x, y: state.hero.y };
-    act(S.move(state, world, dir[0], dir[1]));
-    handleEvents();
-    if (state.hero.x !== before.x || state.hero.y !== before.y) moved();
+    aiming = null;
+    const h = state.hero;
+    const c = cursor || { x: h.x, y: h.y };
+    const nx = Math.max(h.x - CX, Math.min(h.x + CX, c.x + dir[0]));
+    const ny = Math.max(h.y - CY, Math.min(h.y + CY, c.y + dir[1]));
+    cursor = { x: nx, y: ny };
+    repaint();
+    return;
+  }
+  if ((e.key === 'Enter' || e.key === ' ') && cursor) {
+    e.preventDefault();
+    if (cursor.x === state.hero.x && cursor.y === state.hero.y) { cursor = null; repaint(); return; }
+    if (!S.canAct(state)) { Sound.play('nope'); return; }
+    choose(cursor.x, cursor.y);
     return;
   }
   const digit = /^Digit([1-3])$/.exec(e.code);
@@ -535,7 +592,7 @@ window.addEventListener('keydown', (e) => {
     if (id) pressSkill(id);
     return;
   }
-  if (e.key === 'Escape' && aiming) { aiming = null; repaint(); }
+  if (e.key === 'Escape' && (aiming || cursor)) { aiming = null; cursor = null; repaint(); }
 });
 
 // --- 시간 속도 ---

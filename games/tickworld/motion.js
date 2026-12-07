@@ -47,10 +47,34 @@ function sync(m, list, now) {
   for (const id of [...m.units.keys()]) if (!alive.has(id)) m.units.delete(id);
 }
 
+// 한 차례에 여러 칸을 가면 규칙은 도착한 칸에 바로 세우고, 여기서 지나온 길을 한 칸씩 걷는다.
+function walk(m, id, path, now) {
+  const r = m.units.get(id);
+  if (!r || !path.length) return;
+  const cur = pos(m, id, now);
+  r.path = [{ x: cur.x, y: cur.y }, ...path];
+  r.t0 = now;
+  const last = path[path.length - 1];
+  r.x = last.x; r.y = last.y;
+  const turn = path.find((q) => q.x !== cur.x);
+  if (turn) r.face = turn.x > cur.x ? 1 : -1;
+}
+
 // 옮겨 가는 중의 자리. 화면은 사람의 이 자리를 따라간다(공격·떨림은 빼고 — 판 전체가 흔들리면 어지럽다).
 function pos(m, id, now) {
   const r = m.units.get(id);
   if (!r) return null;
+  if (r.path) {
+    const segs = r.path.length - 1;
+    const q = (now - r.t0) / STEP_MS;
+    if (q < segs) {
+      const i = Math.floor(Math.max(0, q)), p = Math.max(0, q) - i;
+      const a = r.path[i], b = r.path[i + 1];
+      return { x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p, hop: Math.sin(Math.PI * p) * HOP };
+    }
+    r.path = null;
+    r.fx0 = r.x; r.fy0 = r.y; r.t0 = -1e9;
+  }
   const p = clamp01((now - r.t0) / STEP_MS);
   const e = ease(p);
   return { x: r.fx0 + (r.x - r.fx0) * e, y: r.fy0 + (r.y - r.fy0) * e, hop: p < 1 ? Math.sin(Math.PI * p) * HOP : 0 };
@@ -122,7 +146,7 @@ function shots(m, now) {
   });
 }
 
-const api = { create, sync, pos, attack, hurt, die, pose, ghosts, shots, STEP_MS, SHOT_MS, LUNGE_MS, DIE_MS };
+const api = { create, sync, walk, pos, attack, hurt, die, pose, ghosts, shots, STEP_MS, SHOT_MS, LUNGE_MS, DIE_MS };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 else window.TickWorldMotion = api;
 

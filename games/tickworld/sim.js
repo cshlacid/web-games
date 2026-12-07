@@ -138,14 +138,60 @@ function canAct(state) {
 
 function spdOf(state, unit) { return unit.id === 0 ? stats(state).spd : D.MOBS[unit.kind].spd; }
 
-function stepUnit(state, world, unit, dx, dy) {
-  if (!W.canStep(world, unit.x, unit.y, dx, dy)) return false;
-  if (unitAt(state, unit.x + dx, unit.y + dy)) return false;
-  if (unit.id !== 0 && W.safe(world, unit.x + dx, unit.y + dy)) return false;
-  unit.x += dx; unit.y += dy;
+function moveOf(state, unit) { return unit.id === 0 ? D.CLASSES[state.active].move : D.MOBS[unit.kind].move; }
+
+// 한 차례에 갈 수 있는 칸. 이동력만큼 8방향으로 넓혀 가고, 다른 유닛은 넘지 못한다. 적은
+// 안전지대에 들지 못한다. 칸 번호 → { x, y, steps, prev }이고 제자리는 들지 않는다.
+function reachable(state, world, unit) {
+  const out = new Map();
+  const start = W.tileId(world, unit.x, unit.y);
+  const seen = new Set([start]);
+  let frontier = [{ x: unit.x, y: unit.y, id: start }];
+  for (let s = 1; s <= moveOf(state, unit); s++) {
+    const next = [];
+    for (const f of frontier) {
+      for (const [dx, dy] of W.DIRS) {
+        const x = f.x + dx, y = f.y + dy;
+        const id = W.tileId(world, x, y);
+        if (seen.has(id) || !W.canStep(world, f.x, f.y, dx, dy) || unitAt(state, x, y)) continue;
+        if (unit.id !== 0 && W.safe(world, x, y)) continue;
+        seen.add(id);
+        out.set(id, { x, y, steps: s, prev: f.id });
+        next.push({ x, y, id });
+      }
+    }
+    frontier = next;
+  }
+  return out;
+}
+
+function walk(state, world, unit, x, y, reach) {
+  const all = reach || reachable(state, world, unit);
+  const r = all.get(W.tileId(world, x, y));
+  if (!r) return false;
+  const path = [];
+  for (let c = r; c; c = all.get(c.prev)) path.unshift({ x: c.x, y: c.y });
+  unit.x = x; unit.y = y;
   unit.from = state.tick;
   unit.ready = state.tick + cost(D.MOVE, spdOf(state, unit));
+  emit(state, { type: 'walk', unit: unit.id, path });
   return true;
+}
+
+// 멀리 있는 목표로 가는 길 위에서, 이번 차례에 닿는 가장 먼 칸으로 간다.
+function walkToward(state, world, unit, goal, opts) {
+  const reach = reachable(state, world, unit);
+  const blocked = (x, y) => (x !== goal.x || y !== goal.y) && (!!unitAt(state, x, y) || (unit.id !== 0 && W.safe(world, x, y)));
+  const p = W.path(world, unit, goal, { near: opts && opts.near, blocked, limit: 400 });
+  if (!p) return false;
+  const stop = opts && opts.stop;
+  let pick = null;
+  for (const q of p) {
+    if (!reach.has(W.tileId(world, q.x, q.y))) break;
+    pick = q;
+    if (stop && stop(q)) break;
+  }
+  return pick ? walk(state, world, unit, pick.x, pick.y, reach) : false;
 }
 
 function startCast(state, world, unit, skillId, target) {
@@ -172,18 +218,21 @@ function targets(state, world, skillId) {
   return state.mobs.filter((m) => isVisible(state, world, m.x, m.y) && inReach(world, state.hero, m, sk));
 }
 
+// 이웃 칸으로 가거나, 그 칸에 적이 있으면 기본 공격.
 function move(state, world, dx, dy) {
   if (!canAct(state)) return false;
   const h = state.hero;
   const other = unitAt(state, h.x + dx, h.y + dy);
   if (other && other !== h) {
-    const basic = D.CLASSES[state.active].skills[0];
     if (!W.canStep(world, h.x, h.y, dx, dy) && dx && dy) return false;
-    startCast(state, world, h, basic, other);
+    startCast(state, world, h, D.CLASSES[state.active].skills[0], other);
     return true;
   }
-  if (!stepUnit(state, world, h, dx, dy)) return false;
-  emit(state, { type: 'step' });
+  return moveTo(state, world, h.x + dx, h.y + dy);
+}
+
+function moveTo(state, world, x, y) {
+  if (!canAct(state) || !walk(state, world, state.hero, x, y)) return false;
   arrive(state, world);
   return true;
 }
@@ -312,25 +361,6 @@ function die(state, world) {
 
 // --- 적의 차례 ---
 
-function stepToward(state, world, mob, goal, away) {
-  const d0 = cheb(mob, goal);
-  const e0 = (mob.x - goal.x) ** 2 + (mob.y - goal.y) ** 2;
-  let best = null, bestScore = 0;
-  for (const [dx, dy] of W.DIRS) {
-    const nx = mob.x + dx, ny = mob.y + dy;
-    if (!W.canStep(world, mob.x, mob.y, dx, dy) || unitAt(state, nx, ny) || W.safe(world, nx, ny)) continue;
-    const d = Math.max(Math.abs(nx - goal.x), Math.abs(ny - goal.y));
-    const e = (nx - goal.x) ** 2 + (ny - goal.y) ** 2;
-    const score = away ? (d - d0) * 100 + (e - e0) : (d0 - d) * 100 + (e0 - e);
-    if (score > bestScore) { bestScore = score; best = [dx, dy]; }
-  }
-  if (!best && !away) {
-    const p = W.path(world, mob, goal, { near: true, limit: 200, blocked: (x, y) => !!unitAt(state, x, y) || W.safe(world, x, y) });
-    if (p && p.length) best = [p[0].x - mob.x, p[0].y - mob.y];
-  }
-  return best ? stepUnit(state, world, mob, best[0], best[1]) : false;
-}
-
 function idle(state, mob) {
   mob.from = state.tick;
   mob.ready = state.tick + cost(D.MOVE, D.MOBS[mob.kind].spd);
@@ -348,18 +378,33 @@ function mobTurn(state, world, mob) {
   else if (mob.aware && (heroSafe || far || d > m.sight + 3)) mob.aware = false;
 
   if (mob.aware) {
-    if (m.keep && d < m.keep && stepToward(state, world, mob, h, true)) return;
+    // 너무 붙었으면 물러서되, 물러선 자리에서도 쏠 수 있는 칸으로.
+    if (m.keep && d < m.keep) {
+      const reach = reachable(state, world, mob);
+      let best = null, score = -Infinity;
+      for (const r of reach.values()) {
+        const dd = cheb(r, h);
+        if (dd < m.keep || dd > sk.range || !W.los(world, r.x, r.y, h.x, h.y)) continue;
+        if (dd * 10 - r.steps > score) { score = dd * 10 - r.steps; best = r; }
+      }
+      if (best && walk(state, world, mob, best.x, best.y, reach)) return;
+    }
     if (inReach(world, mob, h, sk)) { startCast(state, world, mob, m.skill, h); return; }
-    if (!stepToward(state, world, mob, h, false)) idle(state, mob);
+    const stop = sk.range > 1 ? (q) => cheb(q, h) <= sk.range && W.los(world, q.x, q.y, h.x, h.y) : null;
+    if (!walkToward(state, world, mob, h, { near: true, stop })) idle(state, mob);
     return;
   }
   if (cheb(mob, { x: mob.hx, y: mob.hy }) > D.RULES.wander) {
-    if (!stepToward(state, world, mob, { x: mob.hx, y: mob.hy }, false)) idle(state, mob);
+    if (!walkToward(state, world, mob, { x: mob.hx, y: mob.hy })) idle(state, mob);
     return;
   }
   if (rand(state) < 0.35) {
-    const [dx, dy] = W.DIRS[Math.floor(rand(state) * 8)];
-    if (stepUnit(state, world, mob, dx, dy)) return;
+    const near = [...reachable(state, world, mob).values()]
+      .filter((r) => r.steps <= 2 && cheb(r, { x: mob.hx, y: mob.hy }) <= D.RULES.wander);
+    if (near.length) {
+      const r = near[Math.floor(rand(state) * near.length)];
+      if (walk(state, world, mob, r.x, r.y)) return;
+    }
   }
   mob.from = state.tick;
   mob.ready = state.tick + cost(D.MOVE * 2, m.spd);
@@ -448,7 +493,7 @@ function adopt(save) {
 }
 
 const api = {
-  cost, cheb, create, stats, refresh, wasSeen, isVisible, unitAt, unitById, syncSpawns, canAct, move, useSkill, targets,
+  cost, cheb, create, stats, refresh, wasSeen, isVisible, unitAt, unitById, syncSpawns, canAct, move, moveTo, reachable, useSkill, targets,
   atInn, rest, switchTo, allocate, gainExp, step, timeline, areaAt, villageOf, serialize, adopt,
 };
 if (node) module.exports = api;
