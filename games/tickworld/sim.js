@@ -258,10 +258,10 @@ function gainExp(state, n) {
 function strOf(state, unit) { return unit.id === 0 ? stats(state).str : D.MOBS[unit.kind].str; }
 function defOf(state, unit) { return unit.id === 0 ? stats(state).def : D.MOBS[unit.kind].def; }
 
-function hit(state, world, attacker, target, sk) {
+function hit(state, world, attacker, target, sk, skill) {
   const dmg = Math.max(1, Math.round(strOf(state, attacker) * sk.mult) - defOf(state, target));
   target.hp -= dmg;
-  emit(state, { type: 'hit', by: attacker.id, target: target.id, x: target.x, y: target.y, dmg });
+  emit(state, { type: 'hit', by: attacker.id, skill, target: target.id, x: target.x, y: target.y, dmg });
   if (sk.freeze && target.hp > 0) {
     target.ready = Math.max(target.ready, state.tick) + sk.freeze;
     if (target.cast) target.cast.at += sk.freeze;
@@ -284,15 +284,15 @@ function resolve(state, world, unit) {
   if (sk.area) {
     const foes = unit.id === 0 ? state.mobs.slice() : [state.hero];
     let any = false;
-    for (const f of foes) if (cheb(unit, f) <= sk.area && f.hp > 0) { any = true; hit(state, world, unit, f, sk); }
-    if (!any) emit(state, { type: 'miss', x: unit.x, y: unit.y, unit: unit.id });
+    for (const f of foes) if (cheb(unit, f) <= sk.area && f.hp > 0) { any = true; hit(state, world, unit, f, sk, cast.skill); }
+    if (!any) emit(state, { type: 'miss', x: unit.x, y: unit.y, unit: unit.id, skill: cast.skill });
     return;
   }
   const target = unitById(state, cast.target);
   const ok = target && target.hp > 0 && inReach(world, unit, target, sk)
     && !(target.id === 0 && W.safe(world, target.x, target.y));
-  if (!ok) { emit(state, { type: 'miss', unit: unit.id, x: target ? target.x : unit.x, y: target ? target.y : unit.y }); return; }
-  hit(state, world, unit, target, sk);
+  if (!ok) { emit(state, { type: 'miss', unit: unit.id, skill: cast.skill, x: target ? target.x : unit.x, y: target ? target.y : unit.y }); return; }
+  hit(state, world, unit, target, sk, cast.skill);
 }
 
 function die(state, world) {

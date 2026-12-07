@@ -62,7 +62,15 @@ function defs() {
 // 발이 칸 아래쪽에 오도록 올려 앉힌다. 이웃 칸에 조금 걸치는 것은 받아들인다.
 const unit = (kind) => `<use href="#spr-${kind}" x="-0.625" y="-0.82" width="1.25" height="1.25"/>`;
 
-const api = { tile, unit, defs };
+// 날아가는 탄. (x, y)가 탄의 머리이고 angle은 날아가는 방향(도)이다.
+function shot(kind, x, y, angle) {
+  const at = `transform="translate(${x.toFixed(3)} ${y.toFixed(3)}) rotate(${angle.toFixed(1)})"`;
+  if (kind === 'fireball') return `<g ${at}><circle class="shot-fire-tail" cx="-0.14" r="0.12"/><circle class="shot-fire" r="0.16"/></g>`;
+  if (kind === 'frost') return `<g ${at}><path class="shot-frost" d="M0.22 0 L0 0.08 L-0.24 0 L0 -0.08 Z"/></g>`;
+  return `<g ${at}><path class="shot-arrow" d="M-0.3 0 L0.2 0 M0.2 0 L0.1 -0.06 M0.2 0 L0.1 0.06"/></g>`;
+}
+
+const api = { tile, unit, defs, shot };
 window.TickWorldArt = api;
 
 })();
