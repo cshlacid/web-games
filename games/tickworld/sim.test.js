@@ -71,6 +71,30 @@ const types = (state) => state.events.map((e) => e.type);
   check('행동력을 올리면 빨라짐', state.hero.ready === state.tick + 5);
 }
 {
+  // SRPG 이동: 이동력만큼의 칸 어디로든 한 번에 가고, 그것으로 차례를 쓴다.
+  const { world, state, f } = setup();
+  const reach = S.reachable(state, world, state.hero);
+  const far = Math.max(...[...reach.values()].map((r) => r.steps));
+  check('이동력만큼', far === D.CLASSES.warrior.move && reach.has(W.tileId(world, f.x + 3, f.y + 3)) && !reach.has(W.tileId(world, f.x + 5, f.y)));
+  check('제자리는 안 듦', !reach.has(W.tileId(world, f.x, f.y)));
+  addMob(state, 'slime', f.x + 1, f.y);
+  check('유닛 자리는 못 감', !S.reachable(state, world, state.hero).has(W.tileId(world, f.x + 1, f.y)));
+  check('여러 칸을 한 번에', S.moveTo(state, world, f.x - 3, f.y + 2) && state.hero.x === f.x - 3 && state.hero.y === f.y + 2);
+  check('이동이 차례를 씀', state.hero.ready === state.tick + D.MOVE && !S.moveTo(state, world, f.x - 3, f.y + 3));
+  const walkEv = state.events.find((e) => e.type === 'walk');
+  check('지나간 길', walkEv && walkEv.path.length === 3 && walkEv.path[2].x === f.x - 3);
+  run(state, world, D.MOVE);
+  check('범위 밖은 못 감', !S.moveTo(state, world, f.x + 4, f.y + 2));
+}
+{
+  // 적도 한 차례에 여러 칸 다가온다.
+  const { world, state, f } = setup();
+  const wolf = addMob(state, 'wolf', f.x, f.y + 3);
+  wolf.ready = state.tick;
+  run(state, world, 1);
+  check('한 번에 붙음', S.cheb(wolf, state.hero) === 1 && state.events.some((e) => e.type === 'walk' && e.unit === wolf.id));
+}
+{
   // 준비가 긴 공격은 그새 비켜나면 빗나간다. 적의 공격도 마찬가지다.
   const { world, state, f } = setup();
   const slime = addMob(state, 'slime', f.x + 1, f.y);

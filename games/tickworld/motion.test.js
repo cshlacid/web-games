@@ -47,6 +47,17 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
   check('이어 걷기', near(M.pos(m, 1, 150).x, before));
 }
 {
+  // 여러 칸 이동은 지나온 길을 한 칸씩 걷는다. 규칙은 이미 도착해 있어도 sync가 끊지 않는다.
+  const m = M.create();
+  M.sync(m, [{ id: 0, kind: 'warrior', x: 0, y: 0 }], 0);
+  M.walk(m, 0, [{ x: 1, y: 0 }, { x: 2, y: 1 }, { x: 3, y: 1 }], 100);
+  M.sync(m, [{ id: 0, kind: 'warrior', x: 3, y: 1 }], 101);
+  const a = M.pos(m, 0, 100 + M.STEP_MS * 1.5);
+  check('길을 따라감', near(a.x, 1.5) && near(a.y, 0.5) && a.hop > 0);
+  const b = M.pos(m, 0, 100 + M.STEP_MS * 3 + 1);
+  check('도착', near(b.x, 3) && near(b.y, 1) && b.hop === 0);
+}
+{
   // 찌르기는 대상 쪽으로 뻗었다 돌아온다. 맞은 쪽은 닿는 순간부터 깜빡인다.
   const m = M.create();
   M.sync(m, [{ id: 0, kind: 'warrior', x: 5, y: 5 }, { id: 3, kind: 'slime', x: 6, y: 5 }], 0);
