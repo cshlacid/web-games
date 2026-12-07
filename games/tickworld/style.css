@@ -239,17 +239,6 @@ h1 {
 .t-void { fill: var(--void); }
 .t-mem { fill: var(--mem); }
 
-.u-warrior { fill: #3f6fb0; stroke: #fff; stroke-width: 0.06; }
-.u-mage { fill: #7a4fb0; stroke: #fff; stroke-width: 0.06; }
-.u-mage-hat { fill: #4a2e75; }
-.u-mark { fill: none; stroke: #fff; stroke-width: 0.07; stroke-linecap: round; }
-.u-slime { fill: #6bbf59; stroke: #2f5a27; stroke-width: 0.05; }
-.u-wolf { fill: #8d8f96; stroke: #3c3e44; stroke-width: 0.05; }
-.u-archer { fill: #7d8c3a; stroke: #3b431a; stroke-width: 0.05; }
-.u-bow { fill: none; stroke: #6b4a2b; stroke-width: 0.06; }
-.u-ear { fill: #7d8c3a; }
-.u-eye { fill: #1b1b1b; }
-
 .hpbar-bg { fill: rgb(0 0 0 / 0.45); }
 .hpbar { fill: var(--foe); }
 .hero .hpbar { fill: #5fcf7a; }
