@@ -35,6 +35,7 @@ const el = {
 };
 
 el.board.setAttribute('viewBox', `0 0 ${VW} ${VH}`);
+el.board.insertAdjacentHTML('afterbegin', `<defs>${Art.defs()}</defs>`);
 // 누르는 자리는 갈아 끼우지 않는 판 하나로 받는다. 유닛 그림은 틱마다 새로 그리므로
 // 손가락 밑에서 사라져 click이 엉뚱한 곳에 떨어진다.
 const hit = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
@@ -258,7 +259,7 @@ function paintUnits() {
     const side = hero ? 'hero' : 'foe';
     const max = hero ? S.stats(state).maxHp : u.maxHp;
     let g = Art.unit(hero ? state.active : u.kind);
-    if (!hero && u.hp < max) g += `<rect class="hpbar-bg" x="-0.4" y="-0.56" width="0.8" height="0.1"/><rect class="hpbar" x="-0.4" y="-0.56" width="${(0.8 * u.hp / max).toFixed(3)}" height="0.1"/>`;
+    if (!hero && u.hp < max) g += `<rect class="hpbar-bg" x="-0.4" y="-0.84" width="0.8" height="0.1"/><rect class="hpbar" x="-0.4" y="-0.84" width="${(0.8 * u.hp / max).toFixed(3)}" height="0.1"/>`;
     if (u.cast) g += ring(u.cast, side);
     units += `<g class="${side}" transform="translate(${vx + 0.5} ${vy + 0.5})">${g}</g>`;
     if (picks && picks.has(u.id)) marks += `<rect class="pick" x="${vx + 0.04}" y="${vy + 0.04}" width="0.92" height="0.92" rx="0.15"/>`;

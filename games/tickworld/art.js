@@ -1,7 +1,7 @@
 'use strict';
 
 // 그림. 칸은 한 변이 1인 좌표로 그리고, 색은 CSS의 클래스가 정한다(밝은·어두운 테마를 함께 타게).
-// 캐릭터는 시안이 오기 전까지 쓰는 임시 도형이다 — 그림 파일로 바꿀 때 unit()만 갈아 끼운다.
+// 캐릭터만 그림 파일(units.png)이고, 어느 칸이 누구인지는 sprites.js에 있다.
 (function () {
 
 // 칸마다 같은 무늬가 나와야 화면을 옮길 때 풀잎이 춤추지 않는다.
@@ -48,18 +48,21 @@ function tile(ch, wx, wy, x, y) {
   }
 }
 
-// 임시 캐릭터. 중심이 (0, 0)이고 반지름 0.4 안에 든다.
-const UNITS = {
-  warrior: '<circle class="u-warrior" r="0.36"/><path class="u-mark" d="M-0.14 0.16 L0.16 -0.16 M0.05 -0.2 L0.2 -0.05"/>',
-  mage: '<circle class="u-mage" r="0.34" cy="0.04"/><path class="u-mage-hat" d="M-0.3 -0.08 L0 -0.46 L0.3 -0.08 Z"/>',
-  slime: '<path class="u-slime" d="M-0.36 0.3 Q-0.38 -0.3 0 -0.3 Q0.38 -0.3 0.36 0.3 Z"/><circle class="u-eye" cx="-0.1" cy="-0.02" r="0.05"/><circle class="u-eye" cx="0.1" cy="-0.02" r="0.05"/>',
-  wolf: '<path class="u-wolf" d="M-0.36 0.28 L-0.28 -0.3 L-0.1 -0.12 L0.1 -0.12 L0.28 -0.3 L0.36 0.28 Z"/><circle class="u-eye" cx="-0.12" cy="0.04" r="0.05"/><circle class="u-eye" cx="0.12" cy="0.04" r="0.05"/>',
-  archer: '<circle class="u-archer" r="0.3" cy="0.06"/><path class="u-bow" d="M0.2 -0.34 Q0.48 0 0.2 0.34"/><path class="u-ear" d="M-0.28 -0.04 L-0.44 -0.2 L-0.22 -0.16 Z M0.12 -0.18 L0.26 -0.34 L0.24 -0.1 Z"/>',
-};
+// 캐릭터는 시트 한 장을 칸마다 <symbol>로 잘라 두고 <use>로 부른다. 유닛 그림은 틱마다 다시
+// 그리는데, 그때마다 <image>를 새로 만들면 브라우저에 따라 한 번씩 깜빡인다. symbol 안의 image는
+// 처음 한 번만 만들어져 그대로 남는다.
+function defs() {
+  const sp = window.TickWorldSprites;
+  const total = sp.cell * sp.order.length;
+  return sp.order.map((kind, i) => `<symbol id="spr-${kind}" viewBox="${i * sp.cell} 0 ${sp.cell} ${sp.cell}">`
+    + `<image href="${sp.src}" width="${total}" height="${sp.cell}"/></symbol>`).join('');
+}
 
-const unit = (kind) => UNITS[kind] || '<circle r="0.3"/>';
+// 중심이 (0, 0)이다. 한 칸에 맞추면 넓은 늑대에 배율이 묶여 사람이 작아 보여서 1.25칸으로 그리고,
+// 발이 칸 아래쪽에 오도록 올려 앉힌다. 이웃 칸에 조금 걸치는 것은 받아들인다.
+const unit = (kind) => `<use href="#spr-${kind}" x="-0.625" y="-0.82" width="1.25" height="1.25"/>`;
 
-const api = { tile, unit };
+const api = { tile, unit, defs };
 window.TickWorldArt = api;
 
 })();
