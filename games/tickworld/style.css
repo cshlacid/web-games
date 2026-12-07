@@ -365,3 +365,8 @@ h1 {
 .char-list .btn { flex: 0 0 auto; padding: 6px 12px; font-size: 14px; }
 .char-list .here { font-size: 13px; color: var(--muted); }
 .dot[hidden] { display: none; }
+
+.shot-fire { fill: #ffb347; stroke: #e0542a; stroke-width: 0.05; }
+.shot-fire-tail { fill: rgb(255 140 60 / 0.45); }
+.shot-frost { fill: #c9f0ff; stroke: #5bb8e0; stroke-width: 0.04; }
+.shot-arrow { fill: none; stroke: #5a3a22; stroke-width: 0.05; stroke-linecap: round; }

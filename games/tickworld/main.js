@@ -9,6 +9,8 @@ const W = window.TickWorldMap;
 const S = window.TickWorldSim;
 const Art = window.TickWorldArt;
 const Sound = window.TickWorldSound;
+const M = window.TickWorldMotion;
+const SVG = 'http://www.w3.org/2000/svg';
 const t = SharedI18n.t;
 
 const SAVE_KEY = 'web-games.tickworld.save';
@@ -25,7 +27,8 @@ const $ = (id) => document.getElementById(id);
 const el = {
   where: $('where'), lv: $('lv'), hpFill: $('hp-fill'), hpText: $('hp-text'), expFill: $('exp-fill'),
   timeline: $('timeline'), track: $('tl-track'),
-  board: $('board'), tiles: $('layer-tiles'), marks: $('layer-marks'), units: $('layer-units'), fx: $('layer-fx'),
+  board: $('board'), world: $('world'), tiles: $('layer-tiles'), marks: $('layer-marks'), units: $('layer-units'),
+  ghosts: $('layer-ghosts'), shots: $('layer-shots'), fx: $('layer-fx'),
   toast: $('toast'), turn: document.querySelector('.turn'), turnFill: $('turn-fill'), turnText: $('turn-text'),
   skills: $('skills'), statsOpen: $('stats-open'), pointsDot: $('points-dot'), innOpen: $('inn-open'),
   help: $('help'), helpOpen: $('help-open'), helpClose: $('help-close'),
@@ -38,7 +41,7 @@ el.board.setAttribute('viewBox', `0 0 ${VW} ${VH}`);
 el.board.insertAdjacentHTML('afterbegin', `<defs>${Art.defs()}</defs>`);
 // 누르는 자리는 갈아 끼우지 않는 판 하나로 받는다. 유닛 그림은 틱마다 새로 그리므로
 // 손가락 밑에서 사라져 click이 엉뚱한 곳에 떨어진다.
-const hit = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+const hit = document.createElementNS(SVG, 'rect');
 hit.setAttribute('width', VW); hit.setAttribute('height', VH); hit.setAttribute('fill', 'transparent');
 el.board.append(hit);
 
@@ -54,6 +57,7 @@ let knownMobs = new Set();
 let wasReady = false;
 let toastTimer = null;
 let skillKey = '';
+const motion = M.create(window.TickWorldSprites.face);
 
 try { const s = localStorage.getItem(SPEED_KEY); if (D.SPEEDS[s]) speed = s; } catch { /* 무시 */ }
 
@@ -163,23 +167,34 @@ function watchMobs() {
 
 const floats = [];
 
-function float(x, y, text, cls) {
-  floats.push({ x, y, text, cls, until: performance.now() + 800, node: null });
+function float(x, y, text, cls, delay) {
+  const at = performance.now() + (delay || 0);
+  floats.push({ x, y, text, cls, at, until: at + 800, node: null });
 }
 
+const styleOf = (skill) => { const sk = D.SKILLS[skill]; return sk.area ? 'area' : sk.range > 1 ? 'ranged' : 'melee'; };
+
+// 맞는 순간은 찌르기가 뻗거나 탄이 닿을 때다. 숫자와 깜빡임, 쓰러짐을 그때에 맞춘다.
 function handleEvents() {
+  const now = performance.now();
+  const land = new Map();
   for (const e of state.events) {
     if (e.type === 'step') Sound.play('step');
     else if (e.type === 'cast') {
       if (e.unit === 0) Sound.play(D.SKILLS[e.skill].pre >= 9 ? 'charge' : 'cast');
     } else if (e.type === 'hit') {
-      float(e.x, e.y, String(e.dmg), e.target === 0 ? 'foe' : '');
+      const d = M.attack(motion, e.by, e.x, e.y, styleOf(e.skill), e.skill, now);
+      land.set(e.target, d);
+      M.hurt(motion, e.target, now, d);
+      float(e.x, e.y, String(e.dmg), e.target === 0 ? 'foe' : '', d);
       Sound.play(e.target === 0 ? 'hurt' : 'hit');
     } else if (e.type === 'miss') {
-      float(e.x, e.y, t('tw.miss'), 'miss');
+      const d = M.attack(motion, e.unit, e.x, e.y, styleOf(e.skill), e.skill, now);
+      float(e.x, e.y, t('tw.miss'), 'miss', d);
       Sound.play('miss');
     } else if (e.type === 'kill') {
-      float(e.x, e.y, `+${e.exp}`, '');
+      M.die(motion, e.target, e.kind, e.x, e.y, now, land.get(e.target) || 0);
+      float(e.x, e.y, `+${e.exp}`, '', (land.get(e.target) || 0) + 250);
       Sound.play('kill');
       if (plan && plan.type === 'chase' && plan.id === e.target) plan = null;
     } else if (e.type === 'level') {
@@ -226,8 +241,9 @@ function inWorld(x, y) { return x >= 0 && y >= 0 && x < world.width && y < world
 function paintTiles() {
   const cam = camera();
   let s = '', mem = '';
-  for (let vy = 0; vy < VH; vy++) {
-    for (let vx = 0; vx < VW; vx++) {
+  // 한 칸씩 넉넉히 그린다. 걸어가는 동안 판이 반 칸쯤 밀려 있어 가장자리가 비지 않게.
+  for (let vy = -1; vy <= VH; vy++) {
+    for (let vx = -1; vx <= VW; vx++) {
       const wx = cam.x + vx, wy = cam.y + vy;
       const ch = inWorld(wx, wy) ? W.tile(world, wx, wy) : null;
       const vis = ch !== null && S.isVisible(state, world, wx, wy);
@@ -240,59 +256,116 @@ function paintTiles() {
   dirtyTiles = false;
 }
 
-function ring(cast, side) {
-  const span = Math.max(1, cast.at - cast.from);
-  const p = Math.min(1, (state.tick - cast.from) / span);
-  return `<circle class="cast-ring" r="0.46" pathLength="1" stroke-dasharray="${p.toFixed(3)} 1" transform="rotate(-90)" data-side="${side}"/>`;
-}
-
-function paintUnits() {
+// 준비 중인 기술이 노리는 자리와 고를 수 있는 대상. 칸에 붙는 표시라 틱마다만 다시 그린다.
+function paintMarks() {
   const cam = camera();
-  const h = state.hero;
-  let units = '', marks = '';
-  const list = [h, ...state.mobs.filter((m) => S.isVisible(state, world, m.x, m.y))];
+  let marks = '';
+  const list = [state.hero, ...state.mobs.filter((m) => S.isVisible(state, world, m.x, m.y))];
   const picks = aiming ? new Set(S.targets(state, world, aiming).map((m) => m.id)) : null;
   for (const u of list) {
     const vx = u.x - cam.x, vy = u.y - cam.y;
-    if (vx < 0 || vy < 0 || vx >= VW || vy >= VH) continue;
-    const hero = u.id === 0;
-    const side = hero ? 'hero' : 'foe';
-    const max = hero ? S.stats(state).maxHp : u.maxHp;
-    let g = Art.unit(hero ? state.active : u.kind);
-    if (!hero && u.hp < max) g += `<rect class="hpbar-bg" x="-0.4" y="-0.84" width="0.8" height="0.1"/><rect class="hpbar" x="-0.4" y="-0.84" width="${(0.8 * u.hp / max).toFixed(3)}" height="0.1"/>`;
-    if (u.cast) g += ring(u.cast, side);
-    units += `<g class="${side}" transform="translate(${vx + 0.5} ${vy + 0.5})">${g}</g>`;
+    const side = u.id === 0 ? 'hero' : 'foe';
     if (picks && picks.has(u.id)) marks += `<rect class="pick" x="${vx + 0.04}" y="${vy + 0.04}" width="0.92" height="0.92" rx="0.15"/>`;
-
-    // 준비 중인 기술이 노리는 자리. 붉은 칸이 보이면 비켜설 때다.
-    if (u.cast) {
-      const sk = D.SKILLS[u.cast.skill];
-      if (sk.area) {
-        for (let dy = -sk.area; dy <= sk.area; dy++) for (let dx = -sk.area; dx <= sk.area; dx++) {
-          if (dx || dy) marks += `<rect class="aim ${side}" x="${vx + dx + 0.05}" y="${vy + dy + 0.05}" width="0.9" height="0.9" rx="0.1"/>`;
-        }
-      } else {
-        const tg = S.unitById(state, u.cast.target);
-        if (tg) marks += `<rect class="aim ${side}" x="${tg.x - cam.x + 0.05}" y="${tg.y - cam.y + 0.05}" width="0.9" height="0.9" rx="0.1"/>`;
+    // 붉은 칸이 보이면 비켜설 때다.
+    if (!u.cast) continue;
+    const sk = D.SKILLS[u.cast.skill];
+    if (sk.area) {
+      for (let dy = -sk.area; dy <= sk.area; dy++) for (let dx = -sk.area; dx <= sk.area; dx++) {
+        if (dx || dy) marks += `<rect class="aim ${side}" x="${vx + dx + 0.05}" y="${vy + dy + 0.05}" width="0.9" height="0.9" rx="0.1"/>`;
       }
+    } else {
+      const tg = S.unitById(state, u.cast.target);
+      if (tg) marks += `<rect class="aim ${side}" x="${tg.x - cam.x + 0.05}" y="${tg.y - cam.y + 0.05}" width="0.9" height="0.9" rx="0.1"/>`;
     }
   }
   if (plan && plan.type === 'go') marks += `<rect class="dest" x="${plan.x - cam.x + 0.12}" y="${plan.y - cam.y + 0.12}" width="0.76" height="0.76" rx="0.38"/>`;
-  el.units.innerHTML = units;
   el.marks.innerHTML = marks;
 }
 
-function paintFloats() {
-  const now = performance.now();
+// 유닛은 노드를 하나씩 들고 있다가 매 프레임 속성만 고친다. 프레임마다 갈아 끼우면 그림이
+// 깜빡이고 일도 많다.
+const nodes = new Map();
+
+function svg(tag, attrs, parent) {
+  const n = document.createElementNS(SVG, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.append(n);
+  return n;
+}
+
+function unitNode(id, kind, side) {
+  let n = nodes.get(id);
+  if (n && n.kind === kind) return n;
+  if (n) n.g.remove();
+  const g = svg('g', { class: side });
+  const body = svg('g', {}, g);
+  body.innerHTML = Art.unit(kind);
+  const hp = svg('g', {}, g);
+  svg('rect', { class: 'hpbar-bg', x: -0.4, y: -0.84, width: 0.8, height: 0.1 }, hp);
+  const fill = svg('rect', { class: 'hpbar', x: -0.4, y: -0.84, width: 0.8, height: 0.1 }, hp);
+  const ring = svg('circle', { class: 'cast-ring', r: 0.46, pathLength: 1, transform: 'rotate(-90)' }, g);
+  el.units.append(g);
+  n = { g, body, hp, fill, ring, kind };
+  nodes.set(id, n);
+  return n;
+}
+
+function drawUnits(now) {
+  const h = state.hero;
+  const list = [h, ...state.mobs.filter((m) => S.isVisible(state, world, m.x, m.y))];
+  M.sync(motion, list.map((u) => ({ id: u.id, kind: u.id === 0 ? state.active : u.kind, x: u.x, y: u.y })), now);
+
+  // 판은 사람이 옮겨 가는 자리를 따라간다. 칸 그림은 사람이 도착한 칸을 기준으로 그려 두었으니
+  // 아직 덜 온 만큼만 판 전체를 밀어 둔다.
+  const hp = M.pos(motion, 0, now);
+  shift.x = hp.x - h.x; shift.y = hp.y - h.y;
+  el.world.setAttribute('transform', `translate(${(-shift.x).toFixed(3)} ${(-shift.y).toFixed(3)})`);
+
+  const cam = camera();
+  const seen = new Set();
+  for (const u of list) {
+    const hero = u.id === 0;
+    const kind = hero ? state.active : u.kind;
+    const pose = M.pose(motion, u.id, now, !!u.cast && D.SKILLS[u.cast.skill].pre >= 9);
+    if (!pose) continue;
+    const vx = pose.x - cam.x, vy = pose.y - cam.y;
+    if (vx < -2 || vy < -2 || vx > VW + 1 || vy > VH + 1) continue;
+    seen.add(u.id);
+    const n = unitNode(u.id, kind, hero ? 'hero' : 'foe');
+    n.g.setAttribute('transform', `translate(${(vx + 0.5).toFixed(3)} ${(vy + 0.5).toFixed(3)})`);
+    n.body.setAttribute('transform', `rotate(${pose.rot.toFixed(1)}) scale(${pose.flip ? -1 : 1} 1)`);
+    n.body.setAttribute('opacity', pose.blink ? 0.25 : 1);
+    const max = hero ? S.stats(state).maxHp : u.maxHp;
+    const showHp = !hero && u.hp < max;
+    n.hp.setAttribute('visibility', showHp ? 'visible' : 'hidden');
+    if (showHp) n.fill.setAttribute('width', (0.8 * Math.max(0, u.hp) / max).toFixed(3));
+    if (u.cast) {
+      const p = Math.min(1, (state.tick - u.cast.from) / Math.max(1, u.cast.at - u.cast.from));
+      n.ring.setAttribute('stroke-dasharray', `${p.toFixed(3)} 1`);
+      n.ring.setAttribute('visibility', 'visible');
+    } else n.ring.setAttribute('visibility', 'hidden');
+  }
+  for (const [id, n] of nodes) if (!seen.has(id)) { n.g.remove(); nodes.delete(id); }
+
+  let gs = '';
+  for (const g of M.ghosts(motion, now)) {
+    gs += `<g transform="translate(${(g.x - cam.x + 0.5).toFixed(3)} ${(g.y - cam.y + 0.5).toFixed(3)}) scale(${g.scale.toFixed(3)})" opacity="${g.alpha.toFixed(3)}">${Art.unit(g.kind)}</g>`;
+  }
+  el.ghosts.innerHTML = gs;
+  el.shots.innerHTML = M.shots(motion, now).map((s) => Art.shot(s.kind, s.x - cam.x + 0.5, s.y - cam.y + 0.5, s.angle)).join('');
+}
+
+const shift = { x: 0, y: 0 };
+
+function paintFloats(now) {
   const cam = camera();
   for (let i = floats.length - 1; i >= 0; i--) {
     const f = floats[i];
     if (now > f.until) { if (f.node) f.node.remove(); floats.splice(i, 1); continue; }
+    if (now < f.at) continue;
     if (!f.node) {
-      f.node = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-      f.node.setAttribute('class', `float ${f.cls}`);
+      f.node = svg('text', { class: `float ${f.cls}` }, el.fx);
       f.node.textContent = f.text;
-      el.fx.append(f.node);
     }
     f.node.setAttribute('x', f.x - cam.x + 0.5);
     f.node.setAttribute('y', f.y - cam.y + 0.3);
@@ -367,14 +440,16 @@ function paint() {
   if (!state) return;
   if (dirtyTiles) paintTiles();
   if (state.tick !== lastPainted || dirtyTiles) {
-    paintUnits();
+    paintMarks();
     paintTimeline();
     paintStatus();
     paintTurn();
     paintSkills(false);
     lastPainted = state.tick;
   }
-  paintFloats();
+  const now = performance.now();
+  drawUnits(now);
+  paintFloats(now);
 }
 
 function repaint() { lastPainted = -1; }
@@ -415,8 +490,8 @@ el.skills.addEventListener('click', (e) => {
 el.board.addEventListener('click', (e) => {
   const r = el.board.getBoundingClientRect();
   const cam = camera();
-  const x = cam.x + Math.floor(((e.clientX - r.left) / r.width) * VW);
-  const y = cam.y + Math.floor(((e.clientY - r.top) / r.height) * VH);
+  const x = cam.x + Math.floor(((e.clientX - r.left) / r.width) * VW + shift.x);
+  const y = cam.y + Math.floor(((e.clientY - r.top) / r.height) * VH + shift.y);
   const u = S.unitAt(state, x, y);
   if (aiming) {
     const target = S.targets(state, world, aiming).find((m) => m.id === (u && u.id));

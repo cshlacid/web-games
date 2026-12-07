@@ -54,10 +54,14 @@
 
   <div class="board-wrap">
     <svg class="board" id="board" xmlns="http://www.w3.org/2000/svg">
-      <g id="layer-tiles"></g>
-      <g id="layer-marks"></g>
-      <g id="layer-units"></g>
-      <g id="layer-fx"></g>
+      <g id="world">
+        <g id="layer-tiles"></g>
+        <g id="layer-marks"></g>
+        <g id="layer-units"></g>
+        <g id="layer-ghosts"></g>
+        <g id="layer-shots"></g>
+        <g id="layer-fx"></g>
+      </g>
     </svg>
     <p class="toast" id="toast" role="status" aria-live="polite"></p>
   </div>
@@ -126,6 +130,7 @@
 <script src="sim.js"></script>
 <script src="sprites.js"></script>
 <script src="art.js"></script>
+<script src="motion.js"></script>
 <script src="../../shared/audio.js"></script>
 <script src="audio.js"></script>
 <script src="../../shared/sheet.js"></script>
