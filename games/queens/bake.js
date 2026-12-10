@@ -11,8 +11,7 @@
 const G = require('./generator.js');
 const S = require('./solver.js');
 
-// 11×11은 굽는 데 오래 걸려(씨앗 열넷에 하나꼴로 남는다) 처음 넣으면서 예순 판만 둔다.
-const COUNT = { 8: 180, 9: 180, 10: 180, 11: 60 };
+const COUNT = { 8: 180, 9: 180, 10: 180, 11: 180 };
 const SINGLE_COUNT = 180;
 
 const singles = process.argv[2] === 'singles';
