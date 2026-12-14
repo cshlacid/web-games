@@ -127,6 +127,7 @@
       'desc.kenken': '行と列を埋めてケージの計算を合わせる',
       'desc.pips': 'ドミノを置いて領域の条件を満たす',
       'desc.whodunit': '手がかりから二十人の中の犯人を見抜く',
+      'desc.knit': '糸巻きを選んで編み物の絵を仕上げる',
       'desc.amhaeng': '一本道で敵の手を読み、暗行御史として出頭する',
       'desc.tickworld': '止まらない時間の中を冒険する',
 
@@ -172,6 +173,7 @@
       'desc.kenken': '填满行列，凑出每个笼子的算式',
       'desc.pips': '摆放骨牌，满足每个区域的条件',
       'desc.whodunit': '根据线索从二十人中找出罪犯',
+      'desc.knit': '挑选线轴，织出一幅毛线画',
       'desc.amhaeng': '在一条路上看穿敌人招数，以暗行御史之名出击',
       'desc.tickworld': '在永不停歇的时间中冒险',
 
@@ -217,6 +219,7 @@
       'desc.kenken': '填滿行列，湊出每個籠子的算式',
       'desc.pips': '擺放骨牌，滿足每個區域的條件',
       'desc.whodunit': '根據線索從二十人中找出罪犯',
+      'desc.knit': '挑選線軸，織出一幅毛線畫',
       'desc.amhaeng': '在一條路上看穿敵人招數，以暗行御史之名出擊',
       'desc.tickworld': '在永不停歇的時間中冒險',
 
@@ -262,6 +265,7 @@
       'desc.kenken': 'Completa filas y columnas cuadrando cada jaula',
       'desc.pips': 'Coloca fichas para cumplir cada región',
       'desc.whodunit': 'Usa las pistas para descubrir a los culpables entre veinte',
+      'desc.knit': 'Elige carretes de lana para tejer un dibujo',
       'desc.amhaeng': 'Lee los movimientos enemigos en un solo camino y actúa como inspector secreto',
       'desc.tickworld': 'Explora un mundo donde el tiempo nunca se detiene',
 

@@ -323,6 +323,7 @@ function finish(won) {
     el.resultTitle.textContent = t('knit.winTitle', { name });
     el.resultNote.textContent = t('knit.winNote', { count: wins[game.level] });
     el.retry.hidden = true;
+    SharedDailyUI.report('knit', { level: game.level });
   } else {
     Sound.play('jam');
     el.resultTitle.textContent = t('knit.jamTitle');

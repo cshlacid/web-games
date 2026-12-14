@@ -161,6 +161,11 @@ const MISSIONS = [
   { id: 'whodunit.medium', game: 'whodunit', tier: 2, text: 'medium', test: (r) => r.level === 'normal' || r.level === 'hard' },
   { id: 'whodunit.clean', game: 'whodunit', tier: 2, text: 'clean', test: (r) => r.hints === 0 },
   { id: 'whodunit.hard', game: 'whodunit', tier: 3, text: 'hard', test: (r) => r.level === 'hard' },
+
+  // 힌트가 없는 게임이라 난이도로만 가른다. 매우 어려움은 어려움 미션도 채운다.
+  { id: 'knit.any', game: 'knit', tier: 1, text: 'anyLevel', test: () => true },
+  { id: 'knit.medium', game: 'knit', tier: 2, text: 'medium', test: (r) => r.level !== 'easy' },
+  { id: 'knit.hard', game: 'knit', tier: 3, text: 'hard', test: (r) => r.level === 'hard' || r.level === 'veryhard' },
 ];
 
 const BY_ID = new Map(MISSIONS.map((m) => [m.id, m]));

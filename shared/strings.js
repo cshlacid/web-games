@@ -236,6 +236,7 @@
       'game.kenken': 'ケンケン',
       'game.pips': 'ピップス',
       'game.whodunit': '犯人探し',
+      'game.knit': '編み物パズル',
       'game.amhaeng': '暗行',
       'game.tickworld': 'Tick World',
 
@@ -337,6 +338,7 @@
       'game.kenken': '聪明格',
       'game.pips': 'Pips',
       'game.whodunit': '找出真凶',
+      'game.knit': '编织拼图',
       'game.amhaeng': '暗行',
       'game.tickworld': 'Tick World',
 
@@ -438,6 +440,7 @@
       'game.kenken': '聰明格',
       'game.pips': 'Pips',
       'game.whodunit': '找出真兇',
+      'game.knit': '編織拼圖',
       'game.amhaeng': '暗行',
       'game.tickworld': 'Tick World',
 
@@ -539,6 +542,7 @@
       'game.kenken': 'KenKen',
       'game.pips': 'Pips',
       'game.whodunit': '¿Quién fue?',
+      'game.knit': 'Puzle de punto',
       'game.amhaeng': 'Amhaeng',
       'game.tickworld': 'Tick World',
 
