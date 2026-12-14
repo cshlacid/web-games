@@ -32,37 +32,17 @@
   const LEVELS = {
     easy: { w: 12, h: 14, rack: 5, spool: [4, 10] },
     normal: { w: 16, h: 18, rack: 5, spool: [6, 14] },
-    hard: { w: 24, h: 28, rack: 5, spool: [9, 20], twice: 'easy' },
-    veryhard: { w: 32, h: 36, rack: 4, spool: [12, 26], twice: 'normal' },
+    hard: { w: 24, h: 28, rack: 5, spool: [9, 20] },
+    veryhard: { w: 32, h: 36, rack: 4, spool: [12, 26] },
   };
   const LEVEL_NAMES = Object.keys(LEVELS);
 
-  function nativeFor(level) {
+  // 작은 그림을 두 배로 키워 큰 난이도에서도 내 보았으나 걷어냈다. 색 수가 그 크기로 그린
+  // 그림보다 두세 개 적어(매우 어려움 8.3색, 키운 보통 그림 5.8색) 한 난이도 안에서 판의
+  // 무게가 크게 갈렸다.
+  function picturesFor(level) {
     const spec = LEVELS[level];
     return P.PICTURES.filter((p) => p.rows.length === spec.h && p.rows[0].length === spec.w);
-  }
-
-  // 코 하나를 2×2로 늘린다. 두 배가 아닌 배율로 늘리면 어떤 줄은 한 칸, 어떤 줄은
-  // 두 칸으로 늘어나 들쭉날쭉해지고, 줄이면 눈·선 같은 한 칸짜리가 사라진다. 그래서
-  // 그림을 여러 난이도에서 쓰는 길은 정확히 두 배로 키우는 것 하나뿐이다.
-  function doubled(picture) {
-    const rows = [];
-    for (const row of picture.rows) {
-      const wide = row.replace(/./g, (ch) => ch + ch);
-      rows.push(wide, wide);
-    }
-    return { id: picture.id, palette: picture.palette, rows };
-  }
-
-  // 그 크기로 그린 그림 뒤에, 두 단계 아래 그림을 두 배로 키운 것을 붙인다(twice).
-  // 같은 그림이 덩어리만 굵어져 다시 나오지만 실타래가 그만큼 늘어 난이도는 그 단계를 따른다.
-  const cache = {};
-  function picturesFor(level) {
-    if (!cache[level]) {
-      const spec = LEVELS[level];
-      cache[level] = nativeFor(level).concat(spec.twice ? nativeFor(spec.twice).map(doubled) : []);
-    }
-    return cache[level];
   }
 
   // 풀이기가 이만큼 넘게 갈래를 따지면 그 판은 버린다. 판 하나 만드는 데 폰에서
@@ -219,7 +199,7 @@
     return null;
   }
 
-  const api = { LANES, LEVELS, LEVEL_NAMES, nativeFor, picturesFor, doubled, parsePicture, buildSequence, assignLanes, solve, generate, mulberry32 };
+  const api = { LANES, LEVELS, LEVEL_NAMES, picturesFor, parsePicture, buildSequence, assignLanes, solve, generate, mulberry32 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.KnitGenerator = api;
 })();
