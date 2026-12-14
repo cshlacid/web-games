@@ -140,9 +140,19 @@ h1 {
 .paper { fill: var(--paper); }
 
 /* 아직 안 뜬 코는 흐리게 깔아 무엇을 떠야 할지 보이게 하고, 지금 뜰 수 있는
-   코(열마다 가장 아래 것)는 그보다 진하게 둔다. 고르는 근거가 이 둘의 차이다. */
+   코(열마다 가장 아래 것)는 그보다 진하게 둔다. 고르는 근거가 이 둘의 차이다.
+   **앞줄은 원래 색 그대로 깐다.** 반쯤 비치게 두었더니 흰색·크림색·연하늘색이 바탕천에
+   섞여 서로 구별이 안 됐다 — 실타래는 원색인데 코는 흐려서 맞춰 볼 수가 없었다.
+   대신 테두리를 둘러 뜬 코(V자 결)와도, 그 위의 흐린 코와도 갈리게 한다. */
 .ghost { opacity: 0.24; }
-.ghost.front { opacity: 0.62; }
+.ghost.front {
+  opacity: 1;
+  stroke: rgba(0, 0, 0, 0.3);
+  stroke-width: 0.9;
+}
+@media (prefers-color-scheme: dark) {
+  .ghost.front { stroke: rgba(255, 255, 255, 0.35); }
+}
 .stitch { visibility: hidden; }
 .stitch.on { visibility: visible; animation: stitch-in 0.2s ease-out; }
 
