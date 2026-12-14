@@ -9,24 +9,34 @@ const P = require('./pictures.js');
 let passed = 0;
 function test(name, fn) { fn(); passed++; }
 
-test('그림은 16×18이고 모든 글자가 팔레트에 있다', () => {
-  for (const pic of P.PICTURES) {
-    assert.strictEqual(pic.rows.length, P.HEIGHT, pic.id);
-    for (const row of pic.rows) {
-      assert.strictEqual(row.length, P.WIDTH, `${pic.id}: ${row}`);
-      for (const ch of row) assert.ok(ch in pic.palette, `${pic.id}: ${ch}`);
+test('난이도마다 그림이 있고, 모든 글자가 팔레트에 있다', () => {
+  let counted = 0;
+  for (const level of G.LEVEL_NAMES) {
+    const { w, h } = G.LEVELS[level];
+    const pictures = G.picturesFor(level);
+    assert.ok(pictures.length >= 2, `${level}에 그림이 모자란다`);
+    counted += pictures.length;
+    for (const pic of pictures) {
+      for (const row of pic.rows) {
+        assert.strictEqual(row.length, w, `${pic.id}: ${row}`);
+        for (const ch of row) assert.ok(ch in pic.palette, `${pic.id}: ${ch}`);
+      }
+      assert.strictEqual(pic.rows.length, h, pic.id);
     }
   }
+  assert.strictEqual(counted, P.PICTURES.length, '어느 난이도에도 맞지 않는 크기의 그림이 있다');
+  assert.strictEqual(new Set(P.PICTURES.map((p) => p.id)).size, P.PICTURES.length, '그림 id가 겹친다');
 });
 
 // 판마다: 색별 실과 코의 수가 같고, 풀이기가 찾은 길을 규칙대로 따라 두면 다 떠진다.
 test('모든 그림·난이도에서 판이 만들어지고 풀린다', () => {
   for (const level of G.LEVEL_NAMES) {
-    for (let index = 0; index < P.PICTURES.length; index++) {
+    for (let index = 0; index < G.picturesFor(level).length; index++) {
       for (let seed = 1; seed <= 15; seed++) {
         const puzzle = G.generate(level, seed * 31 + index, index);
         assert.ok(puzzle, `${level} ${index} ${seed}`);
-        assert.strictEqual(puzzle.rack, G.LEVELS[level].rack);
+        assert.strictEqual(puzzle.rack, G.RACK);
+        assert.strictEqual(puzzle.w * puzzle.h, G.LEVELS[level].w * G.LEVELS[level].h);
 
         const need = {};
         for (const c of puzzle.cells) need[c] = (need[c] || 0) + 1;
@@ -49,8 +59,8 @@ test('모든 그림·난이도에서 판이 만들어지고 풀린다', () => {
 });
 
 test('한 칸짜리 대기 자리로 순서대로 두면 다 떠진다(정답 순서의 성질)', () => {
-  const pic = G.parsePicture(P.PICTURES[0]);
-  const sequence = G.buildSequence(pic, G.mulberry32(7));
+  const pic = G.parsePicture(G.picturesFor('normal')[0]);
+  const sequence = G.buildSequence(pic, G.mulberry32(7), G.LEVELS.normal.spool);
   const puzzle = { w: pic.w, h: pic.h, cells: pic.cells, lanes: [sequence.map((s, i) => ({ ...s, id: i }))], rack: 1 };
   const s = R.newState(puzzle);
   for (let i = 0; i < sequence.length; i++) {

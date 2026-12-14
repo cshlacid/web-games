@@ -14,11 +14,20 @@ const LEVEL_LABEL = { easy: 'ui.easy', normal: 'ui.medium', hard: 'ui.hard' };
 
 // 판 하나를 한 SVG에 그린다(그림·대기 자리·실타래 줄). 실이 실타래에서 그림의 코까지
 // 이어지는데, 셋을 따로 두면 그 선을 긋는 데 화면 좌표를 서로 옮겨 적어야 한다.
-const CELL = 10;
+// 판의 폭은 그림 크기와 상관없이 160으로 두고 코 한 칸의 크기를 바꾼다. 그래서 대기
+// 자리와 실타래 줄의 높이는 그림 높이를 따라 판을 그릴 때 정한다(layout).
 const SLOT_W = 160 / 6;
-const RACK_Y = 196;
-const TRAY_Y = 240;
-const VIEW_H = TRAY_Y + 46;
+let CELL = 10;
+let RACK_Y = 196;
+let TRAY_Y = 240;
+let VIEW_H = TRAY_Y + 46;
+
+function layout(p) {
+  CELL = 160 / p.w;
+  RACK_Y = p.h * CELL + 16;
+  TRAY_Y = RACK_Y + 44;
+  VIEW_H = TRAY_Y + 46;
+}
 // 한 박에 대기 자리의 실타래가 코 하나씩 뜬다. 더 빠르면 어느 실이 어디를 뜨는지
 // 눈으로 못 따라가고, 더 느리면 다 뜰 때까지 기다리는 시간이 길어진다.
 const TICK_MS = 55;
@@ -47,7 +56,7 @@ const game = {
   puzzle: null,
   state: null,
   active: false,
-  lastPicture: -1,
+  lastPicture: '',
   ticks: 0,
   layers: null,
   cells: [],
@@ -131,7 +140,10 @@ function buildBoard() {
   const p = game.puzzle;
   const board = el.board;
   board.replaceChildren();
+  layout(p);
   board.setAttribute('viewBox', `-4 -4 168 ${VIEW_H + 8}`);
+  board.style.aspectRatio = `168 / ${VIEW_H + 8}`;
+  board.style.setProperty('--ratio', String(168 / (VIEW_H + 8)));
 
   const defs = svg('defs', {}, board);
   // 코 하나는 V자로 기운 잎 두 장이다. 위로 조금 넘치게 두어 윗줄 코와 겹쳐야
@@ -144,14 +156,16 @@ function buildBoard() {
   const pic = svg('g', { class: 'picture' }, board);
   svg('rect', { class: 'frame', x: -3, y: -3, width: p.w * CELL + 6, height: p.h * CELL + 6, rx: 3 }, pic);
   svg('rect', { class: 'paper', x: 0, y: 0, width: p.w * CELL, height: p.h * CELL }, pic);
+  // 코 모양(#knit-stitch)은 10×10 칸에 맞춰 그렸으므로 코는 그 단위로 놓고 묶음째 줄인다.
+  const stitches = svg('g', { transform: `scale(${CELL / 10})` }, pic);
   game.cells = [];
   for (let row = 0; row < p.h; row++) {
     for (let col = 0; col < p.w; col++) {
       const color = p.colors[p.cells[row * p.w + col]];
-      const x = col * CELL;
-      const y = row * CELL;
-      const base = svg('rect', { x, y, width: CELL, height: CELL, fill: color, class: 'ghost' }, pic);
-      const stitch = svg('use', { href: '#knit-stitch', x, y, fill: color, class: 'stitch' }, pic);
+      const x = col * 10;
+      const y = row * 10;
+      const base = svg('rect', { x, y, width: 10, height: 10, fill: color, class: 'ghost' }, stitches);
+      const stitch = svg('use', { href: '#knit-stitch', x, y, fill: color, class: 'stitch' }, stitches);
       game.cells.push({ base, stitch, color, knit: false });
     }
   }
@@ -324,11 +338,11 @@ function start(puzzle) {
 }
 
 function newGame() {
-  // 같은 그림이 이어 나오지 않게 한다. 그림이 여섯뿐이라 그냥 뽑으면 자주 겹친다.
-  const count = window.KnitPictures.PICTURES.length;
+  // 같은 그림이 이어 나오지 않게 한다. 크기마다 그림이 너덧 장뿐이라 그냥 뽑으면 자주 겹친다.
+  const count = G.picturesFor(game.level).length;
   let index = Math.floor(Math.random() * count);
-  if (index === game.lastPicture) index = (index + 1 + Math.floor(Math.random() * (count - 1))) % count;
-  game.lastPicture = index;
+  if (`${game.level}:${index}` === game.lastPicture) index = (index + 1 + Math.floor(Math.random() * (count - 1))) % count;
+  game.lastPicture = `${game.level}:${index}`;
   const puzzle = G.generate(game.level, null, index) || G.generate(game.level, null, index);
   start(puzzle);
 }

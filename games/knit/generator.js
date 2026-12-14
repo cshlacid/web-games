@@ -17,18 +17,27 @@
   const P = typeof require === 'function' ? require('./pictures.js') : window.KnitPictures;
 
   const LANES = 6;
-  // 실타래 하나가 뜨는 코 수. 너무 작으면 실타래가 마흔 개를 넘어 줄이 깊어지고,
-  // 너무 크면 한 번 올린 실타래가 오래 자리를 차지해 고를 것이 없어진다.
-  const SPOOL_MIN = 6;
-  const SPOOL_MAX = 14;
 
-  // rack은 대기 자리 수, shuffle은 줄 안에서 이웃을 뒤바꿀 확률.
+  // **난이도는 그림의 크기다.** 대기 자리 수와 뒤섞는 정도는 셋이 같고, 그림이 커지면
+  // 실타래가 늘어 줄이 깊어지고 고를 일이 많아진다. 처음에는 대기 자리 수(6·5·4)로
+  // 갈랐는데, 사용자가 그림 크기로 가르자고 해서 바꿨다.
+  //
+  // spool은 실타래 하나가 뜨는 코 수의 범위. 그림이 커질수록 같이 키운다 — 너무
+  // 작으면 큰 그림에서 실타래가 백 개를 넘어 한 판이 늘어지고, 너무 크면 한 번 올린
+  // 실타래가 오래 자리를 차지해 고를 것이 없어진다.
+  const RACK = 5;
+  const SHUFFLE = 0.35;
   const LEVELS = {
-    easy: { rack: 6, shuffle: 0.15 },
-    normal: { rack: 5, shuffle: 0.35 },
-    hard: { rack: 4, shuffle: 0.6 },
+    easy: { w: 12, h: 14, spool: [4, 10] },
+    normal: { w: 16, h: 18, spool: [6, 14] },
+    hard: { w: 24, h: 27, spool: [9, 20] },
   };
   const LEVEL_NAMES = Object.keys(LEVELS);
+
+  function picturesFor(level) {
+    const spec = LEVELS[level];
+    return P.PICTURES.filter((p) => p.rows.length === spec.h && p.rows[0].length === spec.w);
+  }
 
   // 풀이기가 이만큼 넘게 갈래를 따지면 그 판은 버린다. 판 하나 만드는 데 폰에서
   // 기다리게 하지 않으려는 상한이다.
@@ -70,7 +79,8 @@
     }
   }
 
-  function buildSequence(pic, rng) {
+  function buildSequence(pic, rng, spoolRange) {
+    const [SPOOL_MIN, SPOOL_MAX] = spoolRange;
     const state = R.newState({ w: pic.w, h: pic.h, cells: pic.cells, lanes: [], rack: 1 }, 1);
     const total = pic.w * pic.h;
     const sequence = [];
@@ -162,25 +172,28 @@
     }
   }
 
+  // pictureIndex는 그 난이도의 그림 가운데 몇 번째인가.
   function generate(level, seed, pictureIndex) {
-    const spec = LEVELS[level] || LEVELS.normal;
+    if (!LEVELS[level]) level = 'normal';
+    const spec = LEVELS[level];
+    const pictures = picturesFor(level);
     const rng = mulberry32(seed == null ? Math.floor(Math.random() * 2 ** 31) : seed);
-    const index = pictureIndex == null ? Math.floor(rng() * P.PICTURES.length) : pictureIndex;
-    const pic = parsePicture(P.PICTURES[index]);
-    const sequence = buildSequence(pic, rng);
-    let shuffle = spec.shuffle;
+    const index = pictureIndex == null ? Math.floor(rng() * pictures.length) : pictureIndex;
+    const pic = parsePicture(pictures[index]);
+    const sequence = buildSequence(pic, rng, spec.spool);
+    let shuffle = SHUFFLE;
     for (let attempt = 0; attempt < 12; attempt++) {
       const lanes = assignLanes(sequence, rng, shuffle);
-      const puzzle = { picture: pic.id, pictureIndex: index, level, w: pic.w, h: pic.h, colors: pic.colors, cells: pic.cells, lanes, rack: spec.rack };
+      const puzzle = { picture: pic.id, pictureIndex: index, level, w: pic.w, h: pic.h, colors: pic.colors, cells: pic.cells, lanes, rack: RACK };
       // 뒤바꾸지 않은 줄은 순서대로 올리면 언제나 풀리므로 확인할 것이 없다.
-      if (shuffle === 0 || solve(puzzle, spec.rack) === true) return puzzle;
+      if (shuffle === 0 || solve(puzzle, RACK) === true) return puzzle;
       if (attempt % 3 === 2) shuffle = Math.max(0, shuffle - 0.15);
       if (attempt === 10) shuffle = 0;
     }
     return null;
   }
 
-  const api = { LANES, LEVELS, LEVEL_NAMES, SPOOL_MIN, SPOOL_MAX, parsePicture, buildSequence, assignLanes, solve, generate, mulberry32 };
+  const api = { LANES, RACK, LEVELS, LEVEL_NAMES, picturesFor, parsePicture, buildSequence, assignLanes, solve, generate, mulberry32 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.KnitGenerator = api;
 })();

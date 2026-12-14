@@ -124,12 +124,11 @@ h1 {
 .board-wrap { position: relative; display: flex; justify-content: center; }
 
 /* 그림·대기 자리·실타래 줄이 한 화면에 들어와야 고를 수 있으므로, 폭만이 아니라
-   남은 높이로도 줄인다. 168 : 294는 viewBox의 가로세로다(main.js의 VIEW_H). */
+   남은 높이로도 줄인다. 가로세로 비(--ratio)는 그림 크기에 따라 main.js가 넣는다. */
 .board {
   display: block;
-  width: min(100%, calc((100dvh - 210px) * 168 / 294));
+  width: min(100%, calc((100dvh - 210px) * var(--ratio, 0.57)));
   height: auto;
-  aspect-ratio: 168 / 294;
   user-select: none;
   -webkit-user-select: none;
   /* 실타래를 빠르게 이어 누르는 것이 보통 조작이다. `none`이면 `shared/base.js`가
