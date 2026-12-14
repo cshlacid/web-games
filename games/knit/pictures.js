@@ -1,9 +1,12 @@
 'use strict';
 
 // 뜰 그림. 한 글자가 코 하나이고, 글자가 무슨 색인지는 palette가 정한다.
-// 크기가 곧 난이도라 12×14·16×18·24×27·32×36 네 가지만 둔다(generator.js의 LEVELS).
-// 셋의 가로세로 비가 거의 같아야 판의 배치가 크기마다 흔들리지 않는다.
-// 작은 것과 큰 것은 저장소 밖에서 도형을 칠하는 스크립트로 초안을 뽑아 옮겼다.
+// 크기가 곧 난이도라 12×14·16×18·24×28·32×36 네 가지만 둔다(generator.js의 LEVELS).
+// 24×28은 12×14를, 32×36은 16×18을 정확히 두 배로 키운 크기다 — 작은 그림을 큰
+// 난이도에서도 코 하나를 2×2로 늘려 다시 쓴다(generator.js의 picturesFor).
+// 24×28은 처음에 24×27로 그렸다가, 두 배로 키운 12×14와 맞추려고 맨 아랫줄을 한 번 더 깔았다.
+// 넷의 가로세로 비가 거의 같아야 판의 배치가 크기마다 흔들리지 않는다.
+// 16×18 처음 여섯 장 말고는 저장소 밖에서 도형을 칠하는 스크립트로 초안을 뽑아 옮겼다.
 (function () {
   const PICTURES = [
     // --- 12×14 ---
@@ -888,7 +891,7 @@
         'ffffffffffffffff',
       ],
     },
-    // --- 24×27 ---
+    // --- 24×28 ---
     {
       id: 'whale',
       palette: { '.': '#cde8f2', y: '#f2c94c', b: '#3f7fc0', n: '#2b4a7a', w: '#e9eef3', k: '#141c2b', l: '#9fd3e6', c: '#7fb3e0' },
@@ -920,6 +923,7 @@
         'bbbcbbbbbbbbbbbbbbbbcbbb',
         'bbbbbbbbcbbbbbcbbbbbbbbb',
         'bbbbbbbbbbbbbbbbbbbbbbbb',
+        'bbbbbbbbbbbbbbbbbbbbbbbb',
       ],
     },
     {
@@ -949,6 +953,7 @@
         '....rrrrdddrrrrrwgggggg.',
         '.wwwrrrrdddrrrrrwwwddww.',
         'wwwwwwwwwwwwwwwwwwwddwww',
+        'wwwwwwwwwwwwwwwwwwwwwwww',
         'wwwwwwwwwwwwwwwwwwwwwwww',
         'wwwwwwwwwwwwwwwwwwwwwwww',
         'wwwwwwwwwwwwwwwwwwwwwwww',
@@ -986,6 +991,7 @@
         '.gggggggg.......GGGGGGGG',
         'gggggggggggg..GGGGGGGGGG',
         'ggggggggggggGGGGGGGGGGGG',
+        'ggggggggggggGGGGGGGGGGGG',
       ],
     },
     {
@@ -1016,6 +1022,7 @@
         '.gggg....occcco...gggggg',
         'bbbbbbbbbyyooyybbbbggggb',
         'bbbbbbbbbbbbbbbbbbbbbbbb',
+        '........................',
         '........................',
         '........................',
         '........................',
@@ -1052,6 +1059,7 @@
         'bbbbbbggggggggbbggbbbbbb',
         'bbwwbbbbbbbbbbbbbbbwwwbb',
         'bbbbbbbbbbbbbbbbbbbbbbbb',
+        'bbbbbbbbbbbbbbbbbbbbbbbb',
       ],
     },
     {
@@ -1085,6 +1093,7 @@
         'GGGGGGGGGGGGGGGGGGGGGGGG',
         'GGGGGGGGGGGGGGGGGGGGGGGG',
         'GGGGGGGGGGGGGGGGGGGGGGGG',
+        'GGGGGGGGGGGGGGGGGGGGGGGG',
       ],
     },
     {
@@ -1114,6 +1123,7 @@
         '.sssSsssSsddddssssssssss',
         '.sssssssssddddssssssssss',
         '.sssssssssddddssssssssss',
+        'ggggggggggSSSSgggggggggg',
         'ggggggggggSSSSgggggggggg',
         'ggggggggggSSSSgggggggggg',
         'ggggggggggSSSSgggggggggg',
@@ -1151,6 +1161,7 @@
         'gggggggggggggggggggggggg',
         'gggggggggggggggggggggggg',
         'gggggggggggggggggggggggg',
+        'gggggggggggggggggggggggg',
       ],
     },
     {
@@ -1180,6 +1191,7 @@
         '.g...g..og.o.g...yyyyy..',
         '.gg..gg.oggo.gg..yyyyyg.',
         'nnnnnnnoonnoonnnnnnononn',
+        'nnnnnnnnnnnnnnnnnnnnnnnn',
         'nnnnnnnnnnnnnnnnnnnnnnnn',
         'nnnnnnnnnnnnnnnnnnnnnnnn',
         'nnnnnnnnnnnnnnnnnnnnnnnn',
@@ -1217,6 +1229,7 @@
         'gggggggggggggggggggggggg',
         'gggggggggggggggggggggggg',
         'gggggggggggggggggggggggg',
+        'gggggggggggggggggggggggg',
       ],
     },
     {
@@ -1246,6 +1259,7 @@
         '.g...ppp.pp..pp.ppp...g.',
         '.g.sspp..pp..pp.sppsssg.',
         'ssgsssssspsssspssssssssg',
+        'ssssssssssssssssssssssss',
         'ssssssssssssssssssssssss',
         'ssssssssssssssssssssssss',
         'ssssssssssssssssssssssss',
@@ -1283,6 +1297,7 @@
         'gggggggggggggggggggggggg',
         'gggggggggggggggggggggggg',
         'gggggggggggggggggggggggg',
+        'gggggggggggggggggggggggg',
       ],
     },
     {
@@ -1312,6 +1327,7 @@
         '........bb.bb...bbbb....',
         '.gp..g..bb.bbgp.bbbb.p..',
         'ggggggggddgddgggddddgggg',
+        'gggggggggggggggggggggggg',
         'gggggggggggggggggggggggg',
         'gggggggggggggggggggggggg',
         'gggggggggggggggggggggggg',
@@ -1349,6 +1365,7 @@
         'ssssssssssssssssssssssss',
         'ssswwsssssssssswwsssssss',
         'ssssssssssssssssssssssss',
+        'ssssssssssssssssssssssss',
       ],
     },
     {
@@ -1378,6 +1395,7 @@
         '....rrrrrrrrrrrrrr......',
         '..wwwwrrrrrrrrrrwwww....',
         'tttttwwwwwwwwwwwwttttttt',
+        'tttttttttttttttttttttttt',
         'tttttttttttttttttttttttt',
         'tttttttttttttttttttttttt',
         'tttttttttttttttttttttttt',
@@ -1415,6 +1433,7 @@
         'gggggggggggggggggggggggg',
         'gggggggggggggggggggggggg',
         'gggggggggggggggggggggggg',
+        'gggggggggggggggggggggggg',
       ],
     },
     {
@@ -1448,6 +1467,7 @@
         'ayyyaaayyyaaayyyaaayyyaa',
         'aaaaaaaaaaaaaaaaaaaaaaaa',
         'aaaaaaaaaaaaaaaaaaaaaaaa',
+        'aaaaaaaaaaaaaaaaaaaaaaaa',
       ],
     },
     {
@@ -1477,6 +1497,7 @@
         '........gggggggg........',
         'G..G..G.ggg.Gggg..G..G..',
         'nGnnGnnGgggnngggGnnGnnGn',
+        'nnnnnnnnnnnnnnnnnnnnnnnn',
         'nnnnnnnnnnnnnnnnnnnnnnnn',
         'nnnnnnnnnnnnnnnnnnnnnnnn',
         'nnnnnnnnnnnnnnnnnnnnnnnn',
@@ -1514,6 +1535,7 @@
         'ssssssssssssssssssssssss',
         'sssssswsssssssssssswwsss',
         'ssssssssssssssssssssssss',
+        'ssssssssssssssssssssssss',
       ],
     },
     {
@@ -1545,6 +1567,7 @@
         'GGGGGGGGGGGGgGGGGGGGGGGG',
         'GGGGGGGGGGGGGGGGGGGGGGGG',
         'GGGGGGGGGGGgGGGGGGGGGGGG',
+        'GGGGGGGGGGGGGGGGGGGGGGGG',
         'GGGGGGGGGGGGGGGGGGGGGGGG',
         'GGGGGGGGGGGGGGGGGGGGGGGG',
       ],

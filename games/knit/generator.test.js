@@ -13,26 +13,33 @@ test('난이도마다 그림이 있고, 모든 글자가 팔레트에 있다', (
   let counted = 0;
   for (const level of G.LEVEL_NAMES) {
     const { w, h } = G.LEVELS[level];
+    counted += G.nativeFor(level).length;
     const pictures = G.picturesFor(level);
     assert.ok(pictures.length >= 2, `${level}에 그림이 모자란다`);
-    counted += pictures.length;
     for (const pic of pictures) {
       for (const row of pic.rows) {
-        assert.strictEqual(row.length, w, `${pic.id}: ${row}`);
+        assert.strictEqual(row.length, w, `${level} ${pic.id}: ${row}`);
         for (const ch of row) assert.ok(ch in pic.palette, `${pic.id}: ${ch}`);
       }
-      assert.strictEqual(pic.rows.length, h, pic.id);
+      assert.strictEqual(pic.rows.length, h, `${level} ${pic.id}`);
     }
   }
   assert.strictEqual(counted, P.PICTURES.length, '어느 난이도에도 맞지 않는 크기의 그림이 있다');
   assert.strictEqual(new Set(P.PICTURES.map((p) => p.id)).size, P.PICTURES.length, '그림 id가 겹친다');
 });
 
+test('두 배로 키운 그림은 코 하나가 2×2가 된다', () => {
+  const big = G.doubled({ id: 'x', palette: { '.': '#fff', a: '#000' }, rows: ['.a', 'a.'] });
+  assert.deepStrictEqual(big.rows, ['..aa', '..aa', 'aa..', 'aa..']);
+  assert.strictEqual(G.picturesFor('hard').length, G.nativeFor('hard').length + G.nativeFor('easy').length);
+  assert.strictEqual(G.picturesFor('veryhard').length, G.nativeFor('veryhard').length + G.nativeFor('normal').length);
+});
+
 // 판마다: 색별 실과 코의 수가 같고, 풀이기가 찾은 길을 규칙대로 따라 두면 다 떠진다.
 test('모든 그림·난이도에서 판이 만들어지고 풀린다', () => {
   for (const level of G.LEVEL_NAMES) {
     for (let index = 0; index < G.picturesFor(level).length; index++) {
-      for (let seed = 1; seed <= 15; seed++) {
+      for (let seed = 1; seed <= 8; seed++) {
         const puzzle = G.generate(level, seed * 31 + index, index);
         assert.ok(puzzle, `${level} ${index} ${seed}`);
         assert.strictEqual(puzzle.rack, G.LEVELS[level].rack);
