@@ -345,7 +345,7 @@ function start(puzzle) {
 }
 
 function newGame() {
-  // 같은 그림이 이어 나오지 않게 한다. 크기마다 그림이 너덧 장뿐이라 그냥 뽑으면 자주 겹친다.
+  // 같은 그림이 바로 이어 나오지 않게 한다.
   const count = G.picturesFor(game.level).length;
   let index = Math.floor(Math.random() * count);
   if (`${game.level}:${index}` === game.lastPicture) index = (index + 1 + Math.floor(Math.random() * (count - 1))) % count;
