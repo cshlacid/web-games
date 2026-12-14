@@ -1,0 +1,417 @@
+'use strict';
+
+(function () {
+
+const R = window.KnitRules;
+const G = window.KnitGenerator;
+const Sound = window.KnitSound;
+const t = SharedI18n.t;
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+const LEVEL_KEY = 'web-games.knit.level';
+const WINS_KEY = 'web-games.knit.wins';
+const LEVEL_LABEL = { easy: 'ui.easy', normal: 'ui.medium', hard: 'ui.hard' };
+
+// 판 하나를 한 SVG에 그린다(그림·대기 자리·실타래 줄). 실이 실타래에서 그림의 코까지
+// 이어지는데, 셋을 따로 두면 그 선을 긋는 데 화면 좌표를 서로 옮겨 적어야 한다.
+const CELL = 10;
+const SLOT_W = 160 / 6;
+const RACK_Y = 196;
+const TRAY_Y = 240;
+const VIEW_H = TRAY_Y + 46;
+// 한 박에 대기 자리의 실타래가 코 하나씩 뜬다. 더 빠르면 어느 실이 어디를 뜨는지
+// 눈으로 못 따라가고, 더 느리면 다 뜰 때까지 기다리는 시간이 길어진다.
+const TICK_MS = 55;
+
+const el = {
+  levels: document.getElementById('levels'),
+  wins: document.getElementById('wins'),
+  board: document.getElementById('board'),
+  toast: document.getElementById('toast'),
+  restart: document.getElementById('restart'),
+  newGame: document.getElementById('new-game'),
+  result: document.getElementById('result'),
+  resultTitle: document.getElementById('result-title'),
+  resultNote: document.getElementById('result-note'),
+  retry: document.getElementById('retry'),
+  again: document.getElementById('again'),
+  help: document.getElementById('help'),
+  helpOpen: document.getElementById('help-open'),
+  helpClose: document.getElementById('help-close'),
+  toggleBgm: document.getElementById('toggle-bgm'),
+  toggleSfx: document.getElementById('toggle-sfx'),
+};
+
+const game = {
+  level: loadLevel(),
+  puzzle: null,
+  state: null,
+  active: false,
+  lastPicture: -1,
+  ticks: 0,
+  layers: null,
+  cells: [],
+  slots: [],
+  threads: [],
+  lanes: [],
+  toastTimer: 0,
+};
+
+function loadLevel() {
+  try {
+    const saved = localStorage.getItem(LEVEL_KEY);
+    if (G.LEVEL_NAMES.includes(saved)) return saved;
+  } catch { /* 저장된 값이 없거나 접근 불가 */ }
+  return 'normal';
+}
+
+function loadWins() {
+  try { return JSON.parse(localStorage.getItem(WINS_KEY) || '{}'); } catch { return {}; }
+}
+
+function saveWins(wins) {
+  try { localStorage.setItem(WINS_KEY, JSON.stringify(wins)); } catch { /* 무시 */ }
+}
+
+function showWins() {
+  const count = loadWins()[game.level] || 0;
+  el.wins.textContent = count ? t('knit.wins', { count }) : '';
+}
+
+function toast(text) {
+  el.toast.textContent = text;
+  clearTimeout(game.toastTimer);
+  if (text) game.toastTimer = setTimeout(() => { el.toast.textContent = ''; }, 1800);
+}
+
+// 뜬 코 사이로 비치는 그늘. 코와 같은 색을 어둡게 눕혀야 털실 결이 산다 —
+// 검은 그늘을 두면 밝은 그림이 망사처럼 보인다.
+function shade(hex, amount) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v) => Math.max(0, Math.min(255, Math.round(v * (1 + amount))));
+  const r = f((n >> 16) & 255);
+  const g = f((n >> 8) & 255);
+  const b = f(n & 255);
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+function svg(tag, attrs, parent) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const key in attrs) node.setAttribute(key, attrs[key]);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+
+// --- 그리기 ---
+
+function slotX(slot) {
+  const k = game.state.rack.length;
+  return (160 - k * SLOT_W) / 2 + slot * SLOT_W + SLOT_W / 2;
+}
+
+function laneX(lane) {
+  return lane * SLOT_W + SLOT_W / 2;
+}
+
+function drawSpool(parent, color, cx, cy) {
+  const g = svg('g', { class: 'spool' }, parent);
+  svg('rect', { class: 'flange', x: cx - 9, y: cy - 12, width: 18, height: 3.4, rx: 1.4 }, g);
+  svg('rect', { x: cx - 7.2, y: cy - 8.8, width: 14.4, height: 17.6, fill: color }, g);
+  const wrap = shade(color, -0.3);
+  for (let i = 0; i < 4; i++) {
+    const y = cy - 6.6 + i * 4.2;
+    svg('path', { d: `M${cx - 7.2} ${y} L${cx + 7.2} ${y + 1.6}`, stroke: wrap, 'stroke-width': 0.7, opacity: 0.7 }, g);
+  }
+  svg('rect', { x: cx - 5.2, y: cy - 8.8, width: 2, height: 17.6, fill: '#fff', opacity: 0.22 }, g);
+  svg('rect', { class: 'flange', x: cx - 9, y: cy + 8.6, width: 18, height: 3.4, rx: 1.4 }, g);
+  return g;
+}
+
+function buildBoard() {
+  const p = game.puzzle;
+  const board = el.board;
+  board.replaceChildren();
+  board.setAttribute('viewBox', `-4 -4 168 ${VIEW_H + 8}`);
+
+  const defs = svg('defs', {}, board);
+  // 코 하나는 V자로 기운 잎 두 장이다. 위로 조금 넘치게 두어 윗줄 코와 겹쳐야
+  // 칸이 아니라 뜨개 천으로 보인다.
+  svg('path', {
+    id: 'knit-stitch',
+    d: 'M5 9.6 C2 8.8 0.3 5 0.8 -0.6 C3.4 0.6 5.1 4.2 5 9.6 Z M5 9.6 C8 8.8 9.7 5 9.2 -0.6 C6.6 0.6 4.9 4.2 5 9.6 Z',
+  }, defs);
+
+  const pic = svg('g', { class: 'picture' }, board);
+  svg('rect', { class: 'frame', x: -3, y: -3, width: p.w * CELL + 6, height: p.h * CELL + 6, rx: 3 }, pic);
+  svg('rect', { class: 'paper', x: 0, y: 0, width: p.w * CELL, height: p.h * CELL }, pic);
+  game.cells = [];
+  for (let row = 0; row < p.h; row++) {
+    for (let col = 0; col < p.w; col++) {
+      const color = p.colors[p.cells[row * p.w + col]];
+      const x = col * CELL;
+      const y = row * CELL;
+      const base = svg('rect', { x, y, width: CELL, height: CELL, fill: color, class: 'ghost' }, pic);
+      const stitch = svg('use', { href: '#knit-stitch', x, y, fill: color, class: 'stitch' }, pic);
+      game.cells.push({ base, stitch, color, knit: false });
+    }
+  }
+
+  const threads = svg('g', { class: 'threads' }, board);
+  const rack = svg('g', { class: 'rack' }, board);
+  const tray = svg('g', { class: 'tray' }, board);
+  const fx = svg('g', { class: 'fx' }, board);
+  game.layers = { threads, rack, tray, fx };
+
+  game.threads = game.state.rack.map(() => svg('path', { class: 'thread', d: '' }, threads));
+  game.slots = game.state.rack.map((_, slot) => {
+    const x = slotX(slot);
+    svg('rect', { class: 'slot', x: x - SLOT_W / 2 + 1.5, y: RACK_Y, width: SLOT_W - 3, height: 36, rx: 4 }, rack);
+    return svg('g', { class: 'slot-spool' }, rack);
+  });
+
+  game.lanes = p.lanes.map((_, lane) => {
+    const g = svg('g', { class: 'lane', 'data-lane': lane }, tray);
+    return g;
+  });
+
+  for (let col = 0; col < p.w; col++) paintColumn(col);
+  game.state.rack.forEach((_, slot) => renderSlot(slot));
+  p.lanes.forEach((_, lane) => renderLane(lane));
+}
+
+function paintColumn(col) {
+  const s = game.state;
+  const front = R.nextRow(s, col);
+  for (let row = 0; row < s.h; row++) {
+    const cell = game.cells[row * s.w + col];
+    const knit = row > front;
+    if (knit !== cell.knit) {
+      cell.knit = knit;
+      cell.base.setAttribute('fill', knit ? shade(cell.color, -0.24) : cell.color);
+      cell.stitch.classList.toggle('on', knit);
+    }
+    cell.base.setAttribute('class', knit ? 'knit' : row === front ? 'ghost front' : 'ghost');
+  }
+}
+
+function renderSlot(slot, fromLane) {
+  const g = game.slots[slot];
+  g.replaceChildren();
+  g.style.transition = '';
+  g.style.transform = '';
+  const spool = game.state.rack[slot];
+  if (!spool) return;
+  const cx = slotX(slot);
+  drawSpool(g, game.puzzle.colors[spool.color], cx, RACK_Y + 14);
+  const count = svg('text', { class: 'count', x: cx, y: RACK_Y + 33.2 }, g);
+  count.textContent = spool.left;
+  if (fromLane != null) {
+    // 실타래 줄에서 대기 자리로 날아오르게 한다. 어느 줄의 것이 어느 자리로
+    // 갔는지 눈으로 이어 주지 않으면, 여섯 자리 가운데 새 것을 찾아야 한다.
+    const dx = laneX(fromLane) - cx;
+    const dy = TRAY_Y + 14 - (RACK_Y + 14);
+    g.style.transform = `translate(${dx}px, ${dy}px)`;
+    g.getBoundingClientRect();
+    g.style.transition = 'transform 0.2s ease-out';
+    g.style.transform = 'translate(0px, 0px)';
+  }
+}
+
+function updateCount(slot) {
+  const spool = game.state.rack[slot];
+  const text = game.slots[slot].querySelector('.count');
+  if (spool && text) text.textContent = spool.left;
+}
+
+function renderLane(lane) {
+  const g = game.lanes[lane];
+  g.replaceChildren();
+  const cx = laneX(lane);
+  // 누르는 자리는 실타래 그림보다 넓게 잡는다. 실타래 하나가 손가락보다 작다.
+  svg('rect', { class: 'hit', x: cx - SLOT_W / 2, y: TRAY_Y - 4, width: SLOT_W, height: 50 }, g);
+  const s = game.state;
+  const list = s.lanes[lane];
+  const pos = s.pos[lane];
+  if (pos >= list.length) return;
+  drawSpool(g, game.puzzle.colors[list[pos].color], cx, TRAY_Y + 14);
+  const rest = list.slice(pos + 1);
+  rest.slice(0, 3).forEach((spool, i) => {
+    svg('circle', { class: 'peek', cx: cx - 7 + i * 7, cy: TRAY_Y + 33, r: 2.6, fill: game.puzzle.colors[spool.color] }, g);
+  });
+  if (rest.length > 3) {
+    const more = svg('text', { class: 'more', x: cx, y: TRAY_Y + 43 }, g);
+    more.textContent = `+${rest.length - 3}`;
+  }
+}
+
+function setThread(slot, event) {
+  const path = game.threads[slot];
+  if (!event) { path.setAttribute('d', ''); return; }
+  const x0 = slotX(slot);
+  const y0 = RACK_Y + 2;
+  const x1 = event.col * CELL + CELL / 2;
+  const y1 = event.row * CELL + CELL / 2;
+  path.setAttribute('d', `M${x0} ${y0} Q${x0} ${(y0 + y1) / 2 + 8} ${x1} ${y1}`);
+  path.setAttribute('stroke', game.puzzle.colors[event.color]);
+}
+
+function leaveEffect(slot, color) {
+  const g = svg('g', { class: 'leaving' }, game.layers.fx);
+  drawSpool(g, game.puzzle.colors[color], slotX(slot), RACK_Y + 14);
+  setTimeout(() => g.remove(), 360);
+}
+
+// --- 진행 ---
+
+function tick() {
+  if (!game.active) return;
+  const s = game.state;
+  const events = R.step(s);
+  const knitting = new Set();
+  for (const e of events) {
+    paintColumn(e.col);
+    knitting.add(e.slot);
+    if (e.finished) {
+      renderSlot(e.slot);
+      leaveEffect(e.slot, e.color);
+      setThread(e.slot, null);
+      Sound.play('done');
+    } else {
+      updateCount(e.slot);
+      setThread(e.slot, e);
+    }
+  }
+  for (let slot = 0; slot < s.rack.length; slot++) {
+    if (!knitting.has(slot)) setThread(slot, null);
+  }
+  if (events.length && ++game.ticks % 2 === 0) Sound.play('knit');
+
+  if (R.won(s)) finish(true);
+  else if (!events.length && R.stuck(s)) finish(false);
+}
+
+function finish(won) {
+  game.active = false;
+  game.threads.forEach((_, slot) => setThread(slot, null));
+  const name = t(`knit.pic.${game.puzzle.picture}`);
+  if (won) {
+    const wins = loadWins();
+    wins[game.level] = (wins[game.level] || 0) + 1;
+    saveWins(wins);
+    showWins();
+    Sound.play('win');
+    el.resultTitle.textContent = t('knit.winTitle', { name });
+    el.resultNote.textContent = t('knit.winNote', { count: wins[game.level] });
+    el.retry.hidden = true;
+  } else {
+    Sound.play('jam');
+    el.resultTitle.textContent = t('knit.jamTitle');
+    el.resultNote.textContent = t('knit.jamNote');
+    el.retry.hidden = false;
+  }
+  // 다 뜬 그림을 한 번 보고 나서 안내가 덮이게 한다.
+  setTimeout(() => { el.result.hidden = false; }, won ? 700 : 300);
+}
+
+function start(puzzle) {
+  el.result.hidden = true;
+  toast('');
+  game.puzzle = puzzle;
+  game.state = R.newState(puzzle);
+  game.ticks = 0;
+  buildBoard();
+  game.active = true;
+}
+
+function newGame() {
+  // 같은 그림이 이어 나오지 않게 한다. 그림이 여섯뿐이라 그냥 뽑으면 자주 겹친다.
+  const count = window.KnitPictures.PICTURES.length;
+  let index = Math.floor(Math.random() * count);
+  if (index === game.lastPicture) index = (index + 1 + Math.floor(Math.random() * (count - 1))) % count;
+  game.lastPicture = index;
+  const puzzle = G.generate(game.level, null, index) || G.generate(game.level, null, index);
+  start(puzzle);
+}
+
+function takeLane(lane) {
+  if (!game.active) return;
+  const result = R.take(game.state, lane);
+  if (result.error === 'full') {
+    toast(t('knit.full'));
+    Sound.play('full');
+    return;
+  }
+  if (result.error) return;
+  renderSlot(result.slot, lane);
+  renderLane(lane);
+  Sound.play('pick');
+}
+
+function buildLevelPicker() {
+  el.levels.replaceChildren();
+  for (const level of G.LEVEL_NAMES) {
+    const button = document.createElement('button');
+    button.className = 'pick';
+    button.type = 'button';
+    button.textContent = t(LEVEL_LABEL[level]);
+    button.setAttribute('aria-pressed', String(level === game.level));
+    button.addEventListener('click', () => {
+      if (level === game.level) return;
+      game.level = level;
+      try { localStorage.setItem(LEVEL_KEY, level); } catch { /* 무시 */ }
+      for (const other of el.levels.children) {
+        other.setAttribute('aria-pressed', String(other === button));
+      }
+      showWins();
+      Sound.play('click');
+      newGame();
+    });
+    el.levels.appendChild(button);
+  }
+}
+
+// --- 조작 ---
+
+// 판은 `touch-action: none`이라 그 안에서는 click이 나지 않는다(`shared/base.js`가
+// touchend를 취소한다). 포인터 이벤트로 짠다.
+el.board.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  const node = e.target && e.target.closest ? e.target.closest('[data-lane]') : null;
+  if (!node) return;
+  takeLane(Number(node.dataset.lane));
+});
+
+document.addEventListener('keydown', (e) => {
+  const n = Number(e.key);
+  if (n >= 1 && n <= G.LANES) takeLane(n - 1);
+});
+
+// --- 배선 ---
+
+el.restart.addEventListener('click', () => { Sound.play('click'); start(game.puzzle); });
+el.retry.addEventListener('click', () => { Sound.play('click'); start(game.puzzle); });
+el.newGame.addEventListener('click', () => { Sound.play('click'); newGame(); });
+el.again.addEventListener('click', () => { Sound.play('click'); newGame(); });
+
+window.SharedSheet.bind({ sheet: el.help, opener: el.helpOpen, closer: el.helpClose });
+
+function bindSoundToggle(node, key, apply) {
+  node.setAttribute('aria-pressed', String(Sound.prefs[key]));
+  node.addEventListener('click', () => {
+    const on = !Sound.prefs[key];
+    apply(on);
+    node.setAttribute('aria-pressed', String(on));
+    Sound.play('click');
+  });
+}
+
+bindSoundToggle(el.toggleBgm, 'bgm', (on) => Sound.setBgm(on));
+bindSoundToggle(el.toggleSfx, 'sfx', (on) => Sound.setSfx(on));
+
+window.SharedIcons.paint();
+buildLevelPicker();
+showWins();
+newGame();
+setInterval(tick, TICK_MS);
+
+})();

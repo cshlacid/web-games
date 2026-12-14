@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title data-i18n="game.knit">뜨개질 퍼즐</title>
+<meta name="description" content="실타래를 골라 올려 뜨개 그림을 완성하는 퍼즐" data-i18n-attr="content=meta.desc">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d9607a' stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='8.5' fill='%23f3b3c0'/><path d='M4.5 7 Q11 9 17.5 6'/><path d='M3 12 Q11 13 19.5 10'/><path d='M5 16.5 Q12 16 18 14'/><path d='M17 17 Q20 21 23 19'/></svg>">
+<link rel="manifest" href="../../manifest.json">
+<link rel="apple-touch-icon" href="../../icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="뜨개질 퍼즐" data-i18n-attr="content=game.knit">
+<meta name="theme-color" content="#f8f2ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d1a1c" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../shared/result.css">
+<link rel="stylesheet" href="../../shared/sheet.css">
+<script src="../../shared/analytics.js"></script>
+<script src="../../shared/offline.js"></script>
+<script src="../../shared/i18n.js"></script>
+<script src="../../shared/strings.js"></script>
+<script src="strings.js"></script>
+</head>
+<body>
+<main class="app">
+  <header class="head">
+    <div class="title-row">
+      <div class="head-nav">
+        <a class="back" href="../../" data-i18n="ui.back">← 목록</a>
+        <button class="toggle" id="help-open" type="button" aria-pressed="false" data-i18n="ui.help">도움말</button>
+      </div>
+      <h1 data-i18n="game.knit">뜨개질 퍼즐</h1>
+      <div class="head-actions">
+        <button class="toggle sound" id="toggle-bgm" type="button" aria-pressed="true" data-i18n="ui.bgm">BGM</button>
+        <button class="toggle sound" id="toggle-sfx" type="button" aria-pressed="true" data-i18n="ui.sfx">효과음</button>
+      </div>
+    </div>
+    <div class="picker-row">
+      <div class="picker" id="levels" role="group" aria-label="난이도" data-i18n-attr="aria-label=ui.difficulty"></div>
+      <span class="wins" id="wins"></span>
+    </div>
+  </header>
+
+  <div class="board-wrap">
+    <svg class="board" id="board" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="result" id="result" role="status" aria-live="polite" hidden>
+      <div class="result-card">
+        <p class="sheet-title" id="result-title"></p>
+        <p class="sheet-note" id="result-note"></p>
+        <div class="sheet-actions">
+          <button class="btn ghost" id="retry" type="button" data-i18n="ui.retry">다시 하기</button>
+          <button class="btn" id="again" type="button" data-i18n="ui.again">한 판 더</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="toast" id="toast" role="status" aria-live="polite"></p>
+
+  <div class="pad">
+    <div class="tools">
+      <button class="tool" id="restart" type="button">
+        <span class="tool-icon" data-icon="restart"></span><span class="tool-label" data-i18n="ui.restart">다시</span>
+      </button>
+      <button class="tool" id="new-game" type="button">
+        <span class="tool-icon" data-icon="plus"></span><span class="tool-label" data-i18n="ui.newBoard">새 판</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="sheet" id="help" hidden>
+    <p class="sheet-title" data-i18n="ui.rules">규칙</p>
+    <ul class="help-list">
+      <li data-i18n-html="knit.rule1">아래 <b>실타래</b>를 누르면 가운데 <b>대기 자리</b>로 올라갑니다. 줄마다 맨 앞의 것만 꺼낼 수 있습니다.</li>
+      <li data-i18n-html="knit.rule2">대기 자리의 실타래는 그림의 <b>같은 색 코</b>를 스스로 떠 나갑니다. 그림은 <b>아래에서 위로</b> 떠지고, 열마다 가장 아래의 아직 안 뜬 코(진하게 보이는 코)만 뜰 수 있습니다.</li>
+      <li data-i18n-html="knit.rule3">실타래의 숫자는 <b>남은 코 수</b>입니다. 다 쓰면 자리를 비웁니다.</li>
+      <li data-i18n-html="knit.rule4">대기 자리가 <b>꽉 찼는데 어느 실타래도 뜰 코가 없으면</b> 실이 엉켜 끝납니다. 지금 뜰 수 없는 색은 꼭 필요할 때만 올리세요.</li>
+      <li data-i18n-html="knit.rule5">실타래 아래의 작은 점은 그 줄에서 <b>다음에 나올 실타래</b>의 색입니다.</li>
+      <li data-i18n-html="knit.rule6"><b>모든 판은 풀리게 만들어집니다.</b> 뜨던 것이 멈출 때까지 기다렸다가 하나씩 올리는 길이 늘 있습니다.</li>
+      <li data-i18n-html="knit.rule7">난이도는 대기 자리 수(쉬움 6, 보통 5, 어려움 4)와 실타래가 얼마나 뒤섞였는지로 갈립니다.</li>
+    </ul>
+    <div class="sheet-actions">
+      <button class="btn" id="help-close" type="button" data-i18n="ui.close">닫기</button>
+    </div>
+  </div>
+</main>
+
+<script>SharedI18n.apply();</script>
+<script src="../../shared/base.js"></script>
+<script src="pictures.js"></script>
+<script src="rules.js"></script>
+<script src="generator.js"></script>
+<script src="../../shared/icons.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="audio.js"></script>
+<script src="../../shared/sheet.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

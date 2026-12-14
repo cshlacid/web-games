@@ -1,0 +1,259 @@
+:root {
+  --bg: #f8f2ec;
+  --fg: #3a3134;
+  --muted: #8d7f82;
+  --line: #e4d8d0;
+  /* 그림을 끼운 나무 틀과, 아직 안 뜬 코 밑에 깔리는 바탕천. */
+  --frame: #d7b48a;
+  --paper: #fffaf4;
+  --slot: #efe4dc;
+  --flange: #d9b98c;
+  --btn-bg: #6b5560;
+  --btn-fg: #f8f2ec;
+  --sheet-bg: #ffffff;
+  --scrim: rgba(248, 242, 236, 0.72);
+  --pad-x: clamp(10px, 4vmin, 28px);
+  --app-max: 440px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1d1a1c;
+    --fg: #ece3e5;
+    --muted: #9a8d90;
+    --line: #3d3538;
+    --frame: #8a6a4a;
+    --paper: #2b2629;
+    --slot: #2e282b;
+    --flange: #b8996f;
+    --btn-bg: #5a4851;
+    --sheet-bg: #262124;
+    --scrim: rgba(22, 19, 21, 0.74);
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  display: flex;
+  justify-content: center;
+  padding: clamp(10px, 3vmin, 24px) var(--pad-x);
+  overscroll-behavior: none;
+}
+
+.app {
+  width: min(100%, var(--app-max));
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 2vmin, 14px);
+}
+
+/* 게임을 옮겨 다닐 때 목록으로 돌아가는 길을 매번 다시 찾지 않도록 헤더 배치는
+   모든 게임이 같다. 양옆을 1fr로 묶으면 좌우 폭이 달라도 이름이 가운데에 온다. */
+.title-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+}
+
+.title-row h1 { text-align: center; }
+.title-row .head-nav { justify-self: start; }
+.head-nav { display: flex; align-items: center; gap: 14px; }
+.title-row .head-actions { justify-self: end; }
+
+h1 {
+  margin: 0;
+  font-size: clamp(24px, 6vmin, 34px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.head-actions { display: flex; align-items: baseline; gap: 14px; }
+
+.toggle {
+  border: 0; background: none; padding: 0;
+  color: inherit; font-family: inherit; font-size: 14px; font-weight: 600;
+  cursor: pointer; opacity: 0.6;
+}
+.toggle:hover { opacity: 1; }
+.toggle.sound { font-size: 12px; }
+/* 취소선은 소리 토글에만 준다. 도움말의 꺼짐은 "안 열림"이라 뜻이 다르다. */
+.toggle.sound[aria-pressed="false"] { opacity: 0.38; text-decoration: line-through; }
+
+.back {
+  color: inherit; opacity: 0.6; text-decoration: none;
+  font-size: 14px; font-weight: 600;
+}
+.back:hover { opacity: 1; }
+
+.picker-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.picker { display: flex; gap: 4px; }
+
+.pick {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.pick[aria-pressed="true"] {
+  background: var(--btn-bg);
+  border-color: var(--btn-bg);
+  color: var(--btn-fg);
+}
+
+.wins {
+  margin-inline-start: auto;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.board-wrap { position: relative; display: flex; justify-content: center; }
+
+/* 그림·대기 자리·실타래 줄이 한 화면에 들어와야 고를 수 있으므로, 폭만이 아니라
+   남은 높이로도 줄인다. 168 : 294는 viewBox의 가로세로다(main.js의 VIEW_H). */
+.board {
+  display: block;
+  width: min(100%, calc((100dvh - 210px) * 168 / 294));
+  height: auto;
+  aspect-ratio: 168 / 294;
+  user-select: none;
+  -webkit-user-select: none;
+  /* 실타래를 빠르게 이어 누르는 것이 보통 조작이다. `none`이면 `shared/base.js`가
+     그 안의 touchend를 모두 취소해 두 번 두드리기 확대가 걸리지 않는다. */
+  touch-action: none;
+}
+
+.frame { fill: var(--frame); }
+.paper { fill: var(--paper); }
+
+/* 아직 안 뜬 코는 흐리게 깔아 무엇을 떠야 할지 보이게 하고, 지금 뜰 수 있는
+   코(열마다 가장 아래 것)는 그보다 진하게 둔다. 고르는 근거가 이 둘의 차이다. */
+.ghost { opacity: 0.24; }
+.ghost.front { opacity: 0.62; }
+.stitch { visibility: hidden; }
+.stitch.on { visibility: visible; animation: stitch-in 0.2s ease-out; }
+
+/* 비침만 바꾼다. <use>의 x·y는 transform 뒤에 붙는 이동이라, 여기서 크기를 키우면
+   코가 판의 원점 쪽으로 끌려가 엉뚱한 자리에 잔상이 남는다. */
+@keyframes stitch-in {
+  from { opacity: 0.2; }
+  to { opacity: 1; }
+}
+
+.thread {
+  fill: none;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  opacity: 0.9;
+}
+
+.slot { fill: var(--slot); }
+.flange { fill: var(--flange); }
+.count, .more {
+  fill: var(--fg);
+  font-family: inherit;
+  font-size: 7px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+.more { font-size: 6px; fill: var(--muted); }
+
+.lane { cursor: pointer; }
+.hit { fill: transparent; }
+.peek { stroke: rgba(0, 0, 0, 0.2); stroke-width: 0.5; }
+
+.leaving { animation: spool-leave 0.34s ease-in forwards; }
+@keyframes spool-leave {
+  to { transform: translateY(-8px); opacity: 0; }
+}
+
+
+.toast {
+  margin: 0;
+  min-height: 20px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.tools { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+
+.tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 0;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+/* 도구 아이콘은 글자가 아니라 도형이다(`shared/icons.js`). */
+.tool-icon { display: inline-flex; line-height: 0; }
+.tool-icon svg { width: 19px; height: 19px; }
+.tool-label { font-size: 11px; font-weight: 600; opacity: 0.8; }
+.tool:disabled { opacity: 0.35; cursor: default; }
+
+.sheet {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--sheet-bg);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sheet[hidden] { display: none; }
+
+.sheet-title { margin: 0; font-size: 19px; font-weight: 800; }
+.sheet-note { margin: 0; font-size: 14px; color: var(--muted); }
+.sheet-actions { display: flex; gap: 8px; }
+
+.btn {
+  flex: 1;
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  border: 0;
+  border-radius: 8px;
+  padding: 11px 16px;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.help-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.btn.ghost {
+  background: none;
+  color: var(--fg);
+  border: 1px solid var(--line);
+}
+.btn[hidden] { display: none; }

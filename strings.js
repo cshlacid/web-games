@@ -37,6 +37,7 @@
       'desc.whodunit': '단서로 스무 명 중 범인 가려내기',
       'desc.amhaeng': '한 줄 길에서 적의 수 읽고 출두하기',
       'desc.tickworld': '쉬지 않고 흐르는 시간 속을 모험하기',
+      'desc.knit': '실타래를 골라 올려 뜨개 그림 완성하기',
 
       'daily.title': '오늘의 도전',
       'daily.calendar': '달력',
@@ -82,6 +83,7 @@
       'desc.whodunit': 'Use the clues to unmask the criminals among twenty',
       'desc.amhaeng': 'Read the foes on a single road and strike as the secret inspector',
       'desc.tickworld': 'Adventure through a world where time never stops',
+      'desc.knit': 'Pick spools of yarn to knit a picture',
 
       'daily.title': 'Daily challenge',
       'daily.calendar': 'Calendar',

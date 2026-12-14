@@ -34,6 +34,7 @@
       'game.whodunit': '범인 찾기',
       'game.amhaeng': '암행',
       'game.tickworld': 'Tick World',
+      'game.knit': '뜨개질 퍼즐',
 
       'ui.back': '← 목록',
       'ui.bgm': 'BGM',
@@ -135,6 +136,7 @@
       'game.whodunit': 'Whodunit',
       'game.amhaeng': 'Amhaeng',
       'game.tickworld': 'Tick World',
+      'game.knit': 'Knitting Puzzle',
 
       'ui.back': '← All games',
       'ui.bgm': 'Music',
