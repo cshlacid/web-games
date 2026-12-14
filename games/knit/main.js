@@ -122,7 +122,10 @@ function laneX(lane) {
   return lane * SLOT_W + SLOT_W / 2;
 }
 
-function drawSpool(parent, color, cx, cy) {
+// 남은 코 수는 몸통 위에 적는다. 줄에 서 있을 때도 대기 자리에 있을 때도 같은 자리라
+// 눈이 숫자를 찾아 옮겨 다니지 않는다. 처음에는 대기 자리에만 실타래 아래로 적었는데,
+// 올리기 전에 얼마나 오래 자리를 차지할지 알 수 없어 고르는 근거가 비었다.
+function drawSpool(parent, color, cx, cy, count) {
   const g = svg('g', { class: 'spool' }, parent);
   svg('rect', { class: 'flange', x: cx - 9, y: cy - 12, width: 18, height: 3.4, rx: 1.4 }, g);
   svg('rect', { x: cx - 7.2, y: cy - 8.8, width: 14.4, height: 17.6, fill: color }, g);
@@ -133,6 +136,11 @@ function drawSpool(parent, color, cx, cy) {
   }
   svg('rect', { x: cx - 5.2, y: cy - 8.8, width: 2, height: 17.6, fill: '#fff', opacity: 0.22 }, g);
   svg('rect', { class: 'flange', x: cx - 9, y: cy + 8.6, width: 18, height: 3.4, rx: 1.4 }, g);
+  if (count != null) {
+    // 흰 실에서도 읽히도록 실 색을 어둡게 눕힌 테두리를 두른다.
+    const text = svg('text', { class: 'count', x: cx, y: cy + 2.8, stroke: shade(color, -0.55) }, g);
+    text.textContent = count;
+  }
   return g;
 }
 
@@ -179,7 +187,7 @@ function buildBoard() {
   game.threads = game.state.rack.map(() => svg('path', { class: 'thread', d: '' }, threads));
   game.slots = game.state.rack.map((_, slot) => {
     const x = slotX(slot);
-    svg('rect', { class: 'slot', x: x - SLOT_W / 2 + 1.5, y: RACK_Y, width: SLOT_W - 3, height: 36, rx: 4 }, rack);
+    svg('rect', { class: 'slot', x: x - SLOT_W / 2 + 1.5, y: RACK_Y, width: SLOT_W - 3, height: 30, rx: 4 }, rack);
     return svg('g', { class: 'slot-spool' }, rack);
   });
 
@@ -216,14 +224,12 @@ function renderSlot(slot, fromLane) {
   const spool = game.state.rack[slot];
   if (!spool) return;
   const cx = slotX(slot);
-  drawSpool(g, game.puzzle.colors[spool.color], cx, RACK_Y + 14);
-  const count = svg('text', { class: 'count', x: cx, y: RACK_Y + 33.2 }, g);
-  count.textContent = spool.left;
+  drawSpool(g, game.puzzle.colors[spool.color], cx, RACK_Y + 15, spool.left);
   if (fromLane != null) {
     // 실타래 줄에서 대기 자리로 날아오르게 한다. 어느 줄의 것이 어느 자리로
     // 갔는지 눈으로 이어 주지 않으면, 여섯 자리 가운데 새 것을 찾아야 한다.
     const dx = laneX(fromLane) - cx;
-    const dy = TRAY_Y + 14 - (RACK_Y + 14);
+    const dy = TRAY_Y + 14 - (RACK_Y + 15);
     g.style.transform = `translate(${dx}px, ${dy}px)`;
     g.getBoundingClientRect();
     g.style.transition = 'transform 0.2s ease-out';
@@ -247,7 +253,7 @@ function renderLane(lane) {
   const list = s.lanes[lane];
   const pos = s.pos[lane];
   if (pos >= list.length) return;
-  drawSpool(g, game.puzzle.colors[list[pos].color], cx, TRAY_Y + 14);
+  drawSpool(g, game.puzzle.colors[list[pos].color], cx, TRAY_Y + 14, list[pos].size);
   const rest = list.slice(pos + 1);
   rest.slice(0, 3).forEach((spool, i) => {
     svg('circle', { class: 'peek', cx: cx - 7 + i * 7, cy: TRAY_Y + 33, r: 2.6, fill: game.puzzle.colors[spool.color] }, g);
@@ -271,7 +277,7 @@ function setThread(slot, event) {
 
 function leaveEffect(slot, color) {
   const g = svg('g', { class: 'leaving' }, game.layers.fx);
-  drawSpool(g, game.puzzle.colors[color], slotX(slot), RACK_Y + 14);
+  drawSpool(g, game.puzzle.colors[color], slotX(slot), RACK_Y + 15);
   setTimeout(() => g.remove(), 360);
 }
 

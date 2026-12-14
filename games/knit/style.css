@@ -163,11 +163,17 @@ h1 {
 .slot { fill: var(--slot); }
 .flange { fill: var(--flange); }
 .count, .more {
-  fill: var(--fg);
   font-family: inherit;
-  font-size: 7px;
   font-weight: 700;
   text-anchor: middle;
+}
+.count {
+  fill: #fff;
+  font-size: 8px;
+  stroke-width: 1.8px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  pointer-events: none;
 }
 .more { font-size: 6px; fill: var(--muted); }
 
