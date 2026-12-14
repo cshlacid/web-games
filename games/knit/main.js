@@ -10,7 +10,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 
 const LEVEL_KEY = 'web-games.knit.level';
 const WINS_KEY = 'web-games.knit.wins';
-const LEVEL_LABEL = { easy: 'ui.easy', normal: 'ui.medium', hard: 'ui.hard' };
+const LEVEL_LABEL = { easy: 'ui.easy', normal: 'ui.medium', hard: 'ui.hard', veryhard: 'knit.veryHard' };
 
 // 판 하나를 한 SVG에 그린다(그림·대기 자리·실타래 줄). 실이 실타래에서 그림의 코까지
 // 이어지는데, 셋을 따로 두면 그 선을 긋는 데 화면 좌표를 서로 옮겨 적어야 한다.

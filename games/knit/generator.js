@@ -25,12 +25,15 @@
   // spool은 실타래 하나가 뜨는 코 수의 범위. 그림이 커질수록 같이 키운다 — 너무
   // 작으면 큰 그림에서 실타래가 백 개를 넘어 한 판이 늘어지고, 너무 크면 한 번 올린
   // 실타래가 오래 자리를 차지해 고를 것이 없어진다.
-  const RACK = 5;
+  //
+  // 매우 어려움만 대기 자리를 하나 줄인다. 그림만 더 키우면 한 판이 길어질 뿐 고르는
+  // 맛은 어려움과 비슷했다.
   const SHUFFLE = 0.35;
   const LEVELS = {
-    easy: { w: 12, h: 14, spool: [4, 10] },
-    normal: { w: 16, h: 18, spool: [6, 14] },
-    hard: { w: 24, h: 27, spool: [9, 20] },
+    easy: { w: 12, h: 14, rack: 5, spool: [4, 10] },
+    normal: { w: 16, h: 18, rack: 5, spool: [6, 14] },
+    hard: { w: 24, h: 27, rack: 5, spool: [9, 20] },
+    veryhard: { w: 32, h: 36, rack: 4, spool: [12, 26] },
   };
   const LEVEL_NAMES = Object.keys(LEVELS);
 
@@ -184,16 +187,16 @@
     let shuffle = SHUFFLE;
     for (let attempt = 0; attempt < 12; attempt++) {
       const lanes = assignLanes(sequence, rng, shuffle);
-      const puzzle = { picture: pic.id, pictureIndex: index, level, w: pic.w, h: pic.h, colors: pic.colors, cells: pic.cells, lanes, rack: RACK };
+      const puzzle = { picture: pic.id, pictureIndex: index, level, w: pic.w, h: pic.h, colors: pic.colors, cells: pic.cells, lanes, rack: spec.rack };
       // 뒤바꾸지 않은 줄은 순서대로 올리면 언제나 풀리므로 확인할 것이 없다.
-      if (shuffle === 0 || solve(puzzle, RACK) === true) return puzzle;
+      if (shuffle === 0 || solve(puzzle, spec.rack) === true) return puzzle;
       if (attempt % 3 === 2) shuffle = Math.max(0, shuffle - 0.15);
       if (attempt === 10) shuffle = 0;
     }
     return null;
   }
 
-  const api = { LANES, RACK, LEVELS, LEVEL_NAMES, picturesFor, parsePicture, buildSequence, assignLanes, solve, generate, mulberry32 };
+  const api = { LANES, LEVELS, LEVEL_NAMES, picturesFor, parsePicture, buildSequence, assignLanes, solve, generate, mulberry32 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.KnitGenerator = api;
 })();

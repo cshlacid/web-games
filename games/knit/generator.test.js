@@ -35,7 +35,7 @@ test('모든 그림·난이도에서 판이 만들어지고 풀린다', () => {
       for (let seed = 1; seed <= 15; seed++) {
         const puzzle = G.generate(level, seed * 31 + index, index);
         assert.ok(puzzle, `${level} ${index} ${seed}`);
-        assert.strictEqual(puzzle.rack, G.RACK);
+        assert.strictEqual(puzzle.rack, G.LEVELS[level].rack);
         assert.strictEqual(puzzle.w * puzzle.h, G.LEVELS[level].w * G.LEVELS[level].h);
 
         const need = {};
