@@ -76,4 +76,19 @@ test('판 하나는 폰에서 기다리지 않을 만큼 빨리 만든다', () =
   assert.ok((Date.now() - start) / 30 < 50, '판 하나에 50ms 넘게 걸린다');
 });
 
+test('다음 그림은 아직 안 뜬 것부터, 다 떴으면 바로 앞 그림만 피한다', () => {
+  const pictures = G.picturesFor('easy');
+  const rng = G.mulberry32(7);
+  const allButTwo = pictures.slice(2).map((p) => p.id);
+  for (let i = 0; i < 50; i++) {
+    const index = G.nextPicture('easy', allButTwo, null, rng);
+    assert.ok(index === 0 || index === 1, `이미 뜬 그림 ${index}을 골랐다`);
+  }
+  // 남은 하나가 바로 앞 판이면 이미 뜬 것 가운데서 고른다.
+  const allButOne = pictures.slice(1).map((p) => p.id);
+  for (let i = 0; i < 50; i++) assert.notStrictEqual(G.nextPicture('easy', allButOne, 0, rng), 0);
+  const all = pictures.map((p) => p.id);
+  for (let i = 0; i < 50; i++) assert.notStrictEqual(G.nextPicture('easy', all, 3, rng), 3);
+});
+
 console.log(`generator: ${passed} passed`);
