@@ -41,7 +41,7 @@
     </div>
     <div class="picker-row">
       <div class="picker" id="levels" role="group" aria-label="난이도" data-i18n-attr="aria-label=ui.difficulty"></div>
-      <span class="wins" id="wins"></span>
+      <button class="wins" id="album-open" type="button" aria-pressed="false"></button>
     </div>
   </header>
 
@@ -69,6 +69,16 @@
       <button class="tool" id="new-game" type="button">
         <span class="tool-icon" data-icon="plus"></span><span class="tool-label" data-i18n="ui.newBoard">새 판</span>
       </button>
+    </div>
+  </div>
+
+  <div class="sheet" id="album" hidden>
+    <p class="sheet-title" data-i18n="knit.albumTitle">뜬 그림</p>
+    <div class="picker" id="album-levels" role="group" aria-label="난이도" data-i18n-attr="aria-label=ui.difficulty"></div>
+    <p class="sheet-note" id="album-note"></p>
+    <div class="album-grid" id="album-grid"></div>
+    <div class="sheet-actions">
+      <button class="btn" id="album-close" type="button" data-i18n="ui.close">닫기</button>
     </div>
   </div>
 

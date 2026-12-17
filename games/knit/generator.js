@@ -178,6 +178,18 @@
     }
   }
 
+  // 다음 판의 그림. 아직 안 뜬 그림이 남아 있으면 그 가운데서 고른다 — 그림이 많아도
+  // 아무거나 고르면 이미 뜬 것이 자꾸 되돌아와 모음이 좀처럼 차지 않는다. 다 떴으면
+  // 아무거나 고르되, 바로 앞 판의 그림은 피한다.
+  function nextPicture(level, doneIds, lastIndex, rng) {
+    const pictures = picturesFor(level);
+    const done = new Set(doneIds || []);
+    let pool = pictures.map((_, i) => i).filter((i) => !done.has(pictures[i].id) && i !== lastIndex);
+    if (!pool.length) pool = pictures.map((_, i) => i).filter((i) => i !== lastIndex);
+    if (!pool.length) pool = [0];
+    return pool[Math.floor((rng || Math.random)() * pool.length)];
+  }
+
   // pictureIndex는 그 난이도의 그림 가운데 몇 번째인가.
   function generate(level, seed, pictureIndex) {
     if (!LEVELS[level]) level = 'normal';
@@ -199,7 +211,7 @@
     return null;
   }
 
-  const api = { LANES, LEVELS, LEVEL_NAMES, picturesFor, parsePicture, buildSequence, assignLanes, solve, generate, mulberry32 };
+  const api = { LANES, LEVELS, LEVEL_NAMES, picturesFor, nextPicture, parsePicture, buildSequence, assignLanes, solve, generate, mulberry32 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window !== 'undefined') window.KnitGenerator = api;
 })();

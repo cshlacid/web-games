@@ -10,6 +10,8 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 
 const LEVEL_KEY = 'web-games.knit.level';
 const WINS_KEY = 'web-games.knit.wins';
+// 뜬 그림의 id. 난이도마다 나누지 않는 것은 id가 그림 전체에서 하나뿐이라서다.
+const DONE_KEY = 'web-games.knit.done';
 const LEVEL_LABEL = { easy: 'ui.easy', normal: 'ui.medium', hard: 'ui.hard', veryhard: 'knit.veryHard' };
 
 // 판 하나를 한 SVG에 그린다(그림·대기 자리·실타래 줄). 실이 실타래에서 그림의 코까지
@@ -34,7 +36,12 @@ const TICK_MS = 55;
 
 const el = {
   levels: document.getElementById('levels'),
-  wins: document.getElementById('wins'),
+  albumOpen: document.getElementById('album-open'),
+  album: document.getElementById('album'),
+  albumLevels: document.getElementById('album-levels'),
+  albumNote: document.getElementById('album-note'),
+  albumGrid: document.getElementById('album-grid'),
+  albumClose: document.getElementById('album-close'),
   board: document.getElementById('board'),
   toast: document.getElementById('toast'),
   restart: document.getElementById('restart'),
@@ -82,9 +89,28 @@ function saveWins(wins) {
   try { localStorage.setItem(WINS_KEY, JSON.stringify(wins)); } catch { /* 무시 */ }
 }
 
+function loadDone() {
+  try {
+    const list = JSON.parse(localStorage.getItem(DONE_KEY) || '[]');
+    return Array.isArray(list) ? list : [];
+  } catch { return []; }
+}
+
+function saveDone(id) {
+  const list = loadDone();
+  if (list.includes(id)) return;
+  list.push(id);
+  try { localStorage.setItem(DONE_KEY, JSON.stringify(list)); } catch { /* 무시 */ }
+}
+
+function albumCount(level) {
+  const done = new Set(loadDone());
+  const pictures = G.picturesFor(level);
+  return { done: pictures.filter((p) => done.has(p.id)).length, total: pictures.length };
+}
+
 function showWins() {
-  const count = loadWins()[game.level] || 0;
-  el.wins.textContent = count ? t('knit.wins', { count }) : '';
+  el.albumOpen.textContent = t('knit.album', albumCount(game.level));
 }
 
 function toast(text) {
@@ -318,6 +344,7 @@ function finish(won) {
     const wins = loadWins();
     wins[game.level] = (wins[game.level] || 0) + 1;
     saveWins(wins);
+    saveDone(game.puzzle.picture);
     showWins();
     Sound.play('win');
     el.resultTitle.textContent = t('knit.winTitle', { name });
@@ -344,12 +371,9 @@ function start(puzzle) {
   game.active = true;
 }
 
-function newGame() {
-  // 같은 그림이 바로 이어 나오지 않게 한다.
-  const count = G.picturesFor(game.level).length;
-  let index = Math.floor(Math.random() * count);
-  if (`${game.level}:${index}` === game.lastPicture) index = (index + 1 + Math.floor(Math.random() * (count - 1))) % count;
-  game.lastPicture = `${game.level}:${index}`;
+function newGame(chosen) {
+  const last = game.puzzle && game.puzzle.level === game.level ? game.puzzle.pictureIndex : null;
+  const index = chosen != null ? chosen : G.nextPicture(game.level, loadDone(), last);
   const puzzle = G.generate(game.level, null, index) || G.generate(game.level, null, index);
   start(puzzle);
 }
@@ -368,6 +392,15 @@ function takeLane(lane) {
   Sound.play('pick');
 }
 
+function selectLevel(level) {
+  game.level = level;
+  try { localStorage.setItem(LEVEL_KEY, level); } catch { /* 무시 */ }
+  for (const other of el.levels.children) {
+    other.setAttribute('aria-pressed', String(other.dataset.level === level));
+  }
+  showWins();
+}
+
 function buildLevelPicker() {
   el.levels.replaceChildren();
   for (const level of G.LEVEL_NAMES) {
@@ -376,14 +409,10 @@ function buildLevelPicker() {
     button.type = 'button';
     button.textContent = t(LEVEL_LABEL[level]);
     button.setAttribute('aria-pressed', String(level === game.level));
+    button.dataset.level = level;
     button.addEventListener('click', () => {
       if (level === game.level) return;
-      game.level = level;
-      try { localStorage.setItem(LEVEL_KEY, level); } catch { /* 무시 */ }
-      for (const other of el.levels.children) {
-        other.setAttribute('aria-pressed', String(other === button));
-      }
-      showWins();
+      selectLevel(level);
       Sound.play('click');
       newGame();
     });
@@ -415,6 +444,87 @@ el.newGame.addEventListener('click', () => { Sound.play('click'); newGame(); });
 el.again.addEventListener('click', () => { Sound.play('click'); newGame(); });
 
 window.SharedSheet.bind({ sheet: el.help, opener: el.helpOpen, closer: el.helpClose });
+
+// --- 모음 ---
+
+// 모음에서 보는 난이도. 판의 난이도와 따로 두어, 모음을 둘러봐도 지금 판이 바뀌지 않게 한다.
+let albumLevel = game.level;
+
+// 같은 색이 이어지는 코를 한 사각형으로 묶는다. 32×36 그림이 백 장 넘게 있어 코마다
+// 하나씩 그리면 한 번 여는 데 요소가 십만 개를 넘는다.
+function thumb(picture) {
+  const h = picture.rows.length;
+  const w = picture.rows[0].length;
+  const node = svg('svg', { class: 'album-thumb', viewBox: `0 0 ${w} ${h}`, 'aria-hidden': 'true', 'shape-rendering': 'crispEdges' });
+  picture.rows.forEach((row, y) => {
+    let x = 0;
+    while (x < w) {
+      let end = x + 1;
+      while (end < w && row[end] === row[x]) end++;
+      svg('rect', { x, y, width: end - x, height: 1, fill: picture.palette[row[x]] }, node);
+      x = end;
+    }
+  });
+  return node;
+}
+
+function blank(picture) {
+  return svg('svg', { class: 'album-thumb', viewBox: `0 0 ${picture.rows[0].length} ${picture.rows.length}`, 'aria-hidden': 'true' });
+}
+
+function renderAlbum() {
+  for (const button of el.albumLevels.children) {
+    button.setAttribute('aria-pressed', String(button.dataset.level === albumLevel));
+  }
+  el.albumNote.textContent = t('knit.albumNote', albumCount(albumLevel));
+  const done = new Set(loadDone());
+  el.albumGrid.replaceChildren();
+  G.picturesFor(albumLevel).forEach((picture, index) => {
+    const known = done.has(picture.id);
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'album-item';
+    item.disabled = !known;
+    item.appendChild(known ? thumb(picture) : blank(picture));
+    const label = document.createElement('span');
+    label.className = 'album-name';
+    // 안 뜬 그림은 이름도 감춘다. 무엇이 나올지 모르는 것이 한 판을 여는 재미다.
+    label.textContent = known ? t(`knit.pic.${picture.id}`) : '?';
+    if (!known) item.setAttribute('aria-label', t('knit.albumLocked'));
+    item.appendChild(label);
+    if (known) {
+      item.addEventListener('click', () => {
+        Sound.play('click');
+        albumSheet.close();
+        if (albumLevel !== game.level) selectLevel(albumLevel);
+        newGame(index);
+      });
+    }
+    el.albumGrid.appendChild(item);
+  });
+}
+
+for (const level of G.LEVEL_NAMES) {
+  const button = document.createElement('button');
+  button.className = 'pick';
+  button.type = 'button';
+  button.dataset.level = level;
+  button.textContent = t(LEVEL_LABEL[level]);
+  button.addEventListener('click', () => {
+    if (level === albumLevel) return;
+    albumLevel = level;
+    Sound.play('click');
+    renderAlbum();
+  });
+  el.albumLevels.appendChild(button);
+}
+
+const albumSheet = window.SharedSheet.bind({
+  sheet: el.album,
+  opener: el.albumOpen,
+  closer: el.albumClose,
+  onOpen: () => { albumLevel = game.level; renderAlbum(); },
+});
 
 function bindSoundToggle(node, key, apply) {
   node.setAttribute('aria-pressed', String(Sound.prefs[key]));
