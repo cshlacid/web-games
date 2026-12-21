@@ -203,7 +203,7 @@
     let shuffle = SHUFFLE;
     for (let attempt = 0; attempt < 12; attempt++) {
       const lanes = assignLanes(sequence, rng, shuffle);
-      const puzzle = { picture: pic.id, pictureIndex: index, level, w: pic.w, h: pic.h, colors: pic.colors, cells: pic.cells, lanes, rack: spec.rack };
+      const puzzle = { picture: pic.id, pictureIndex: index, level, w: pic.w, h: pic.h, colors: pic.colors, cells: pic.cells, lanes, rack: spec.rack, shuffle };
       // 뒤바꾸지 않은 줄은 순서대로 올리면 언제나 풀리므로 확인할 것이 없다.
       if (shuffle === 0 || solve(puzzle, spec.rack) === true) return puzzle;
       if (attempt % 3 === 2) shuffle = Math.max(0, shuffle - 0.15);
