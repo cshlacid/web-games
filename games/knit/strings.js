@@ -317,7 +317,7 @@
       'knit.rule4': '대기 자리가 <b>꽉 찼는데 어느 실타래도 뜰 코가 없으면</b> 실이 엉켜 끝납니다. 지금 뜰 수 없는 색은 꼭 필요할 때만 올리세요.',
       'knit.rule5': '실타래 아래의 작은 점은 그 줄에서 <b>다음에 나올 실타래</b>의 색입니다.',
       'knit.rule6': '<b>모든 판은 풀리게 만들어집니다.</b> 뜨던 것이 멈출 때까지 기다렸다가 하나씩 올리는 길이 늘 있습니다.',
-      'knit.rule7': '난이도는 <b>그림의 크기</b>입니다. 쉬움 16×18, 보통 24×28, 어려움 32×36, 매우 어려움 40×45이고, 그림이 클수록 실타래가 많아집니다. 대기 자리는 다섯이고, <b>매우 어려움만 넷</b>입니다.',
+      'knit.rule7': '난이도는 <b>그림의 크기</b>입니다. 쉬움 16×18, 보통 24×28, 어려움 32×36, 매우 어려움 40×45이고, 그림이 클수록 실타래가 많아집니다. 대기 자리는 쉬움·보통이 다섯, <b>어려움·매우 어려움이 넷</b>입니다.',
     },
     en: {
       'meta.desc': 'A puzzle where you pick spools of yarn to knit a picture',
@@ -635,7 +635,7 @@
       'knit.rule4': 'If the waiting slots are <b>full and no spool has a stitch to knit</b>, the yarn tangles and the game ends. Only bring up colors you cannot knit yet when you really need to.',
       'knit.rule5': 'The small dots under a spool show the colors of the <b>next spools</b> in that row.',
       'knit.rule6': '<b>Every board can be solved.</b> There is always a way: wait until the knitting stops, then bring up one spool at a time.',
-      'knit.rule7': 'The difficulty is the <b>size of the picture</b>: easy 16×18, medium 24×28, hard 32×36 and very hard 40×45. Bigger pictures have more spools. There are five waiting slots, and <b>only four on very hard</b>.',
+      'knit.rule7': 'The difficulty is the <b>size of the picture</b>: easy 16×18, medium 24×28, hard 32×36 and very hard 40×45. Bigger pictures have more spools. There are five waiting slots on easy and medium, and <b>four on hard and very hard</b>.',
     },
     ja: {
       'meta.desc': '糸巻きを選んで編み物の絵を仕上げるパズル',
@@ -953,7 +953,7 @@
       'knit.rule4': '待機スロットが<b>いっぱいなのに、どの糸巻きも編める目がない</b>と、糸がからまって終わりです。いま編めない色は、本当に必要なときだけ上げましょう。',
       'knit.rule5': '糸巻きの下の小さな点は、その列で<b>次に出てくる糸巻き</b>の色です。',
       'knit.rule6': '<b>どの盤面も解けるように作られています。</b>編むのが止まるまで待ってから、一つずつ上げていく道がいつもあります。',
-      'knit.rule7': '難易度は<b>絵の大きさ</b>です。かんたん 16×18、ふつう 24×28、むずかしい 32×36、とてもむずかしい 40×45 で、絵が大きいほど糸巻きが増えます。待機スロットは五つで、<b>とてもむずかしいだけ四つ</b>です。',
+      'knit.rule7': '難易度は<b>絵の大きさ</b>です。かんたん 16×18、ふつう 24×28、むずかしい 32×36、とてもむずかしい 40×45 で、絵が大きいほど糸巻きが増えます。待機スロットはかんたん・ふつうが五つ、<b>むずかしい・とてもむずかしいが四つ</b>です。',
     },
     'zh-CN': {
       'meta.desc': '挑选线轴、织出毛线画的拼图',
@@ -1271,7 +1271,7 @@
       'knit.rule4': '如果等待位<b>已满，而所有线轴都没有能织的针脚</b>，线就会缠住，游戏结束。现在织不了的颜色，只在真正需要时再放上去。',
       'knit.rule5': '线轴下面的小圆点是这一列<b>接下来的线轴</b>的颜色。',
       'knit.rule6': '<b>每一局都保证有解。</b>总有一条路：等编织停下来，再一个一个放上去。',
-      'knit.rule7': '难度就是<b>画的大小</b>：简单 16×18、普通 24×28、困难 32×36、非常难 40×45，画越大线轴越多。等待位有五个，<b>只有非常难是四个</b>。',
+      'knit.rule7': '难度就是<b>画的大小</b>：简单 16×18、普通 24×28、困难 32×36、非常难 40×45，画越大线轴越多。等待位在简单、普通有五个，<b>困难、非常难有四个</b>。',
     },
     'zh-TW': {
       'meta.desc': '挑選線軸、織出毛線畫的拼圖',
@@ -1589,7 +1589,7 @@
       'knit.rule4': '如果等待位<b>已滿，而所有線軸都沒有能織的針腳</b>，線就會纏住，遊戲結束。現在織不了的顏色，只在真正需要時再放上去。',
       'knit.rule5': '線軸下面的小圓點是這一列<b>接下來的線軸</b>的顏色。',
       'knit.rule6': '<b>每一局都保證有解。</b>總有一條路：等編織停下來，再一個一個放上去。',
-      'knit.rule7': '難度就是<b>畫的大小</b>：簡單 16×18、普通 24×28、困難 32×36、非常難 40×45，畫越大線軸越多。等待位有五個，<b>只有非常難是四個</b>。',
+      'knit.rule7': '難度就是<b>畫的大小</b>：簡單 16×18、普通 24×28、困難 32×36、非常難 40×45，畫越大線軸越多。等待位在簡單、普通有五個，<b>困難、非常難有四個</b>。',
     },
     es: {
       'meta.desc': 'Un puzle en el que eliges carretes de lana para tejer un dibujo',
@@ -1907,7 +1907,7 @@
       'knit.rule4': 'Si los huecos de espera están <b>llenos y ningún carrete tiene un punto que tejer</b>, la lana se enreda y la partida termina. Sube los colores que aún no puedes tejer solo cuando de verdad haga falta.',
       'knit.rule5': 'Los puntitos bajo un carrete muestran los colores de los <b>siguientes carretes</b> de esa fila.',
       'knit.rule6': '<b>Todos los tableros tienen solución.</b> Siempre hay un camino: esperar a que se detenga el tejido y subir los carretes de uno en uno.',
-      'knit.rule7': 'La dificultad es el <b>tamaño del dibujo</b>: fácil 16×18, medio 24×28, difícil 32×36 y muy difícil 40×45. Cuanto más grande, más carretes. Hay cinco huecos de espera, y <b>solo cuatro en muy difícil</b>.',
+      'knit.rule7': 'La dificultad es el <b>tamaño del dibujo</b>: fácil 16×18, medio 24×28, difícil 32×36 y muy difícil 40×45. Cuanto más grande, más carretes. Hay cinco huecos de espera en fácil y medio, y <b>cuatro en difícil y muy difícil</b>.',
     },
   });
 })();
