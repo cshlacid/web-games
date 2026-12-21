@@ -85,9 +85,10 @@ function loadWins() {
   try {
     const wins = JSON.parse(localStorage.getItem(WINS_KEY) || '{}');
     // 12×14 쉬움을 없애며 난이도를 하나씩 내렸다. 이름은 그대로라 센 판 수도 그림 크기를
-    // 따라 한 칸씩 옮긴다(32×36에 대기 자리 넷인 매우 어려움은 그대로다).
-    if (!wins.v2) {
-      return { v2: true, easy: wins.normal || 0, normal: wins.hard || 0, hard: 0, veryhard: wins.veryhard || 0 };
+    // 따라 한 칸씩 옮긴다. 매우 어려움은 40×45로 새로 시작한다.
+    if (!wins.v3) {
+      if (wins.v2) return { v3: true, easy: wins.easy || 0, normal: wins.normal || 0, hard: (wins.hard || 0) + (wins.veryhard || 0), veryhard: 0 };
+      return { v3: true, easy: wins.normal || 0, normal: wins.hard || 0, hard: wins.veryhard || 0, veryhard: 0 };
     }
     return wins;
   } catch { return {}; }
@@ -458,7 +459,7 @@ window.SharedSheet.bind({ sheet: el.help, opener: el.helpOpen, closer: el.helpCl
 // 모음에서 보는 난이도. 판의 난이도와 따로 두어, 모음을 둘러봐도 지금 판이 바뀌지 않게 한다.
 let albumLevel = game.level;
 
-// 같은 색이 이어지는 코를 한 사각형으로 묶는다. 32×36 그림이 백 장 넘게 있어 코마다
+// 같은 색이 이어지는 코를 한 사각형으로 묶는다. 큰 그림이 백 장 넘게 있어 코마다
 // 하나씩 그리면 한 번 여는 데 요소가 십만 개를 넘는다.
 function thumb(picture) {
   const h = picture.rows.length;
