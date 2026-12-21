@@ -82,7 +82,15 @@ function loadLevel() {
 }
 
 function loadWins() {
-  try { return JSON.parse(localStorage.getItem(WINS_KEY) || '{}'); } catch { return {}; }
+  try {
+    const wins = JSON.parse(localStorage.getItem(WINS_KEY) || '{}');
+    // 12×14 쉬움을 없애며 난이도를 하나씩 내렸다. 이름은 그대로라 센 판 수도 그림 크기를
+    // 따라 한 칸씩 옮긴다(32×36에 대기 자리 넷인 매우 어려움은 그대로다).
+    if (!wins.v2) {
+      return { v2: true, easy: wins.normal || 0, normal: wins.hard || 0, hard: 0, veryhard: wins.veryhard || 0 };
+    }
+    return wins;
+  } catch { return {}; }
 }
 
 function saveWins(wins) {
