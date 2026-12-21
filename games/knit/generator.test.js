@@ -10,11 +10,9 @@ let passed = 0;
 function test(name, fn) { fn(); passed++; }
 
 test('난이도마다 그림이 있고, 모든 글자가 팔레트에 있다', () => {
-  let counted = 0;
   for (const level of G.LEVEL_NAMES) {
     const { w, h } = G.LEVELS[level];
     const pictures = G.picturesFor(level);
-    counted += pictures.length;
     assert.ok(pictures.length >= 2, `${level}에 그림이 모자란다`);
     for (const pic of pictures) {
       for (const row of pic.rows) {
@@ -24,7 +22,8 @@ test('난이도마다 그림이 있고, 모든 글자가 팔레트에 있다', (
       assert.strictEqual(pic.rows.length, h, `${level} ${pic.id}`);
     }
   }
-  assert.strictEqual(counted, P.PICTURES.length, '어느 난이도에도 맞지 않는 크기의 그림이 있다');
+    const fits = (p) => G.LEVEL_NAMES.some((l) => G.LEVELS[l].w === p.rows[0].length && G.LEVELS[l].h === p.rows.length);
+  assert.ok(P.PICTURES.every(fits), '어느 난이도에도 맞지 않는 크기의 그림이 있다');
   assert.strictEqual(new Set(P.PICTURES.map((p) => p.id)).size, P.PICTURES.length, '그림 id가 겹친다');
 });
 

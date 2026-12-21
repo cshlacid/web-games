@@ -27,12 +27,13 @@
   // 실타래가 오래 자리를 차지해 고를 것이 없어진다.
   //
   // 매우 어려움만 대기 자리를 하나 줄인다. 그림만 더 키우면 한 판이 길어질 뿐 고르는
-  // 맛은 어려움과 비슷했다.
+  // 맛은 어려움과 비슷했다. 그래서 어려움과 매우 어려움은 같은 32×36 그림을 쓰고 대기
+  // 자리로만 갈린다. 12×14 쉬움은 너무 쉽다고 해서(사용자) 없애고 하나씩 내렸다.
   const SHUFFLE = 0.35;
   const LEVELS = {
-    easy: { w: 12, h: 14, rack: 5, spool: [4, 10] },
-    normal: { w: 16, h: 18, rack: 5, spool: [6, 14] },
-    hard: { w: 24, h: 28, rack: 5, spool: [9, 20] },
+    easy: { w: 16, h: 18, rack: 5, spool: [6, 14] },
+    normal: { w: 24, h: 28, rack: 5, spool: [9, 20] },
+    hard: { w: 32, h: 36, rack: 5, spool: [12, 26] },
     veryhard: { w: 32, h: 36, rack: 4, spool: [12, 26] },
   };
   const LEVEL_NAMES = Object.keys(LEVELS);
