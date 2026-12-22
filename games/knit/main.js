@@ -52,6 +52,7 @@ const el = {
   resultTitle: document.getElementById('result-title'),
   resultNote: document.getElementById('result-note'),
   retry: document.getElementById('retry'),
+  photoView: document.getElementById('photo-view'),
   again: document.getElementById('again'),
   help: document.getElementById('help'),
   helpOpen: document.getElementById('help-open'),
@@ -353,10 +354,23 @@ function tick() {
   else if (!events.length && R.stuck(s)) finish(false);
 }
 
+// 사진이 딸린 그림(히든)은 다 뜬 그림 위에 원본을 겹친다. 사진은 그림과 같은 자리로 잘라 두어
+// 그림 영역에 그대로 맞는다. 이긴 때에야 불러오므로 판을 여는 속도에는 영향이 없다.
+function showPhoto() {
+  const p = game.puzzle;
+  const photo = G.picturesFor(p.level)[p.pictureIndex].photo;
+  if (!photo) return false;
+  const image = svg('image', { href: photo, x: 0, y: 0, width: p.w * CELL, height: p.h * CELL, preserveAspectRatio: 'xMidYMid slice', class: 'photo' }, game.layers.fx);
+  image.addEventListener('load', () => image.classList.add('on'));
+  return true;
+}
+
 function finish(won) {
   game.active = false;
   game.threads.forEach((_, slot) => setThread(slot, null));
   const name = t(`knit.pic.${game.puzzle.picture}`);
+  const photo = won && showPhoto();
+  el.photoView.hidden = !photo;
   if (won) {
     const wins = loadWins();
     wins[game.level] = (wins[game.level] || 0) + 1;
@@ -375,8 +389,8 @@ function finish(won) {
     el.resultNote.textContent = t('knit.jamNote');
     el.retry.hidden = false;
   }
-  // 다 뜬 그림을 한 번 보고 나서 안내가 덮이게 한다.
-  setTimeout(() => { el.result.hidden = false; }, won ? 700 : 300);
+  // 다 뜬 그림을 한 번 보고 나서 안내가 덮이게 한다. 사진은 떠오를 때까지 더 기다린다.
+  setTimeout(() => { el.result.hidden = false; }, photo ? 2200 : won ? 700 : 300);
 }
 
 function start(puzzle) {
@@ -473,6 +487,8 @@ document.addEventListener('keydown', (e) => {
 
 el.restart.addEventListener('click', () => { Sound.play('click'); start(game.puzzle); });
 el.retry.addEventListener('click', () => { Sound.play('click'); start(game.puzzle); });
+// 안내를 걷어 사진만 남긴다. 다음 판은 아래의 새 판 단추로 연다.
+el.photoView.addEventListener('click', () => { Sound.play('click'); el.result.hidden = true; });
 el.newGame.addEventListener('click', () => { Sound.play('click'); newGame(); });
 el.again.addEventListener('click', () => { Sound.play('click'); newGame(); });
 

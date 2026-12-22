@@ -5,6 +5,8 @@ const assert = require('assert');
 const R = require('./rules.js');
 const G = require('./generator.js');
 const P = require('./pictures.js');
+const fs = require('fs');
+const path = require('path');
 
 let passed = 0;
 function test(name, fn) { fn(); passed++; }
@@ -25,6 +27,9 @@ test('난이도마다 그림이 있고, 모든 글자가 팔레트에 있다', (
     const fits = (p) => G.LEVEL_NAMES.some((l) => G.LEVELS[l].w === p.rows[0].length && G.LEVELS[l].h === p.rows.length);
   assert.ok(P.PICTURES.every(fits), '어느 난이도에도 맞지 않는 크기의 그림이 있다');
   assert.strictEqual(new Set(P.PICTURES.map((p) => p.id)).size, P.PICTURES.length, '그림 id가 겹친다');
+  for (const p of P.PICTURES.filter((p) => p.photo)) {
+    assert.ok(fs.existsSync(path.join(__dirname, p.photo)), `${p.id}: ${p.photo}가 없다`);
+  }
 });
 
 // 판마다: 색별 실과 코의 수가 같고, 풀이기가 찾은 길을 규칙대로 따라 두면 다 떠진다.
