@@ -12,7 +12,9 @@ const LEVEL_KEY = 'web-games.knit.level';
 const WINS_KEY = 'web-games.knit.wins';
 // 뜬 그림의 id. 난이도마다 나누지 않는 것은 id가 그림 전체에서 하나뿐이라서다.
 const DONE_KEY = 'web-games.knit.done';
-const LEVEL_LABEL = { easy: 'ui.easy', normal: 'ui.medium', hard: 'ui.hard', veryhard: 'knit.veryHard' };
+const LEVEL_LABEL = { easy: 'ui.easy', normal: 'ui.medium', hard: 'ui.hard', veryhard: 'knit.veryHard', hidden: 'knit.hidden' };
+// 매우 어려움을 이 간격 안에 두 번 누르면 히든 스테이지가 열린다.
+const DOUBLE_TAP_MS = 350;
 
 // 판 하나를 한 SVG에 그린다(그림·대기 자리·실타래 줄). 실이 실타래에서 그림의 코까지
 // 이어지는데, 셋을 따로 두면 그 선을 긋는 데 화면 좌표를 서로 옮겨 적어야 한다.
@@ -76,6 +78,7 @@ const game = {
 function loadLevel() {
   try {
     const saved = localStorage.getItem(LEVEL_KEY);
+    if (saved === 'hidden' && !hiddenUnlocked()) return 'normal';
     if (G.LEVEL_NAMES.includes(saved)) return saved;
   } catch { /* 저장된 값이 없거나 접근 불가 */ }
   return 'normal';
@@ -92,6 +95,11 @@ function loadWins() {
     }
     return wins;
   } catch { return {}; }
+}
+
+function hiddenUnlocked() {
+  const wins = loadWins();
+  return wins.easy > 0 && wins.normal > 0 && wins.hard > 0;
 }
 
 function saveWins(wins) {
@@ -404,15 +412,18 @@ function takeLane(lane) {
 function selectLevel(level) {
   game.level = level;
   try { localStorage.setItem(LEVEL_KEY, level); } catch { /* 무시 */ }
-  for (const other of el.levels.children) {
-    other.setAttribute('aria-pressed', String(other.dataset.level === level));
-  }
+  buildLevelPicker();
   showWins();
 }
 
+let lastVeryHardTap = 0;
+
+// 히든 단추는 그 판을 하는 동안에만 보인다. 다른 난이도로 옮기면 사라지고, 다시 들어가려면
+// 매우 어려움을 또 두 번 누른다.
 function buildLevelPicker() {
   el.levels.replaceChildren();
   for (const level of G.LEVEL_NAMES) {
+    if (level === 'hidden' && game.level !== 'hidden') continue;
     const button = document.createElement('button');
     button.className = 'pick';
     button.type = 'button';
@@ -420,6 +431,18 @@ function buildLevelPicker() {
     button.setAttribute('aria-pressed', String(level === game.level));
     button.dataset.level = level;
     button.addEventListener('click', () => {
+      if (level === 'veryhard') {
+        const now = Date.now();
+        const double = now - lastVeryHardTap < DOUBLE_TAP_MS;
+        lastVeryHardTap = double ? 0 : now;
+        if (double && hiddenUnlocked()) {
+          selectLevel('hidden');
+          Sound.play('win');
+          newGame();
+          toast(t('knit.hiddenOpen'));
+          return;
+        }
+      }
       if (level === game.level) return;
       selectLevel(level);
       Sound.play('click');
@@ -484,6 +507,7 @@ function blank(picture) {
 function renderAlbum() {
   for (const button of el.albumLevels.children) {
     button.setAttribute('aria-pressed', String(button.dataset.level === albumLevel));
+    if (button.dataset.level === 'hidden') button.hidden = !hiddenUnlocked();
   }
   el.albumNote.textContent = t('knit.albumNote', albumCount(albumLevel));
   const done = new Set(loadDone());

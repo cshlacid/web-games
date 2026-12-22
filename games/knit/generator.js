@@ -35,6 +35,9 @@
     normal: { w: 24, h: 28, rack: 5, spool: [9, 20] },
     hard: { w: 32, h: 36, rack: 4, spool: [12, 26] },
     veryhard: { w: 40, h: 45, rack: 4, spool: [16, 34] },
+    // 히든 스테이지. 난이도 단추에는 없고, 쉬움·보통·어려움을 다 이긴 뒤 매우 어려움을
+    // 두 번 눌러 연다(main.js).
+    hidden: { w: 48, h: 54, rack: 4, spool: [28, 56] },
   };
   const LEVEL_NAMES = Object.keys(LEVELS);
 
