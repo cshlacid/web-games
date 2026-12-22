@@ -15,6 +15,9 @@ const DONE_KEY = 'web-games.knit.done';
 const LEVEL_LABEL = { easy: 'ui.easy', normal: 'ui.medium', hard: 'ui.hard', veryhard: 'knit.veryHard', hidden: 'knit.hidden' };
 // 매우 어려움을 이 간격 안에 두 번 누르면 히든 스테이지가 열린다.
 const DOUBLE_TAP_MS = 350;
+// 실타래를 이만큼 누르고 있으면 올리는 대신 그 색의 코를 그림에서 짚어 준다. 더 짧으면
+// 천천히 두드린 것까지 짚기로 읽혀 실타래가 안 올라가고, 더 길면 기다리는 티가 난다.
+const HOLD_MS = 300;
 
 // 판 하나를 한 SVG에 그린다(그림·대기 자리·실타래 줄). 실이 실타래에서 그림의 코까지
 // 이어지는데, 셋을 따로 두면 그 선을 긋는 데 화면 좌표를 서로 옮겨 적어야 한다.
@@ -64,6 +67,9 @@ const el = {
   toggleBgm: document.getElementById('toggle-bgm'),
   toggleSfx: document.getElementById('toggle-sfx'),
 };
+
+// 지금 누르고 있는 손가락들. pointerId → { lane, color, peeking, timer }
+const presses = new Map();
 
 const game = {
   level: loadLevel(),
@@ -226,17 +232,20 @@ function buildBoard() {
     }
   }
 
+  const peek = svg('g', { class: 'peek-layer', transform: `scale(${CELL})` }, pic);
+
   const threads = svg('g', { class: 'threads' }, board);
   const rack = svg('g', { class: 'rack' }, board);
   const tray = svg('g', { class: 'tray' }, board);
   const fx = svg('g', { class: 'fx' }, board);
-  game.layers = { threads, rack, tray, fx };
+  game.layers = { peek, threads, rack, tray, fx };
+  clearPresses();
 
   game.threads = game.state.rack.map(() => svg('path', { class: 'thread', d: '' }, threads));
   game.slots = game.state.rack.map((_, slot) => {
     const x = slotX(slot);
-    svg('rect', { class: 'slot', x: x - SLOT_W / 2 + 1.5, y: RACK_Y, width: SLOT_W - 3, height: 30, rx: 4 }, rack);
-    return svg('g', { class: 'slot-spool' }, rack);
+    svg('rect', { class: 'slot', 'data-slot': slot, x: x - SLOT_W / 2 + 1.5, y: RACK_Y, width: SLOT_W - 3, height: 30, rx: 4 }, rack);
+    return svg('g', { class: 'slot-spool', 'data-slot': slot }, rack);
   });
 
   game.lanes = p.lanes.map((_, lane) => {
@@ -329,6 +338,43 @@ function leaveEffect(slot, color) {
   setTimeout(() => g.remove(), 360);
 }
 
+// 비슷한 색끼리는 실타래와 코를 눈으로 맞춰 보기 어렵다. 나머지를 어둡게 덮고 그 색의
+// 남은 코만 깜빡인다. 코가 사천 개를 넘는 그림이 있어 코마다 손대지 않고 한 겹을 덧그린다.
+function renderPeek() {
+  const layer = game.layers.peek;
+  layer.replaceChildren();
+  const press = [...presses.values()].find((p) => p.peeking);
+  if (!press) return;
+  const s = game.state;
+  const has = (row, col) => col >= 0 && col < s.w && row >= 0 && row <= R.nextRow(s, col)
+    && s.cells[row * s.w + col] === press.color;
+  let fill = '';
+  let front = '';
+  let edge = '';
+  for (let col = 0; col < s.w; col++) {
+    const last = R.nextRow(s, col);
+    for (let row = 0; row <= last; row++) {
+      if (!has(row, col)) continue;
+      const box = `M${col} ${row}h1v1h-1z`;
+      if (row === last) front += box; else fill += box;
+      if (!has(row - 1, col)) edge += `M${col} ${row}h1`;
+      if (!has(row + 1, col)) edge += `M${col} ${row + 1}h1`;
+      if (!has(row, col - 1)) edge += `M${col} ${row}v1`;
+      if (!has(row, col + 1)) edge += `M${col + 1} ${row}v1`;
+    }
+  }
+  const color = game.puzzle.colors[press.color];
+  // 덮개는 짚는 색과 밝기가 반대인 쪽으로 고른다. 한쪽으로 두면 검은 실이나 흰 실 가운데
+  // 하나는 덮개에 묻힌다.
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+  layer.classList.toggle('light', r * 0.3 + g * 0.59 + b * 0.11 < 120);
+  svg('rect', { class: 'peek-veil', x: 0, y: 0, width: s.w, height: s.h }, layer);
+  // 지금 뜰 수 있는 코는 깜빡이지 않고 켜 둔다. 올리면 바로 뜨는지가 여기서 갈린다.
+  svg('path', { class: 'peek-rest', d: fill, fill: color }, layer);
+  svg('path', { d: front, fill: color }, layer);
+  svg('path', { class: 'peek-edge', d: edge }, layer);
+}
+
 // --- 진행 ---
 
 function tick() {
@@ -352,6 +398,7 @@ function tick() {
   for (let slot = 0; slot < s.rack.length; slot++) {
     if (!knitting.has(slot)) setThread(slot, null);
   }
+  if (events.length) renderPeek();
   if (events.length && ++game.ticks % 2 === 0) Sound.play('knit');
 
   if (R.won(s)) finish(true);
@@ -475,12 +522,59 @@ function buildLevelPicker() {
 
 // 판은 `touch-action: none`이라 그 안에서는 click이 나지 않는다(`shared/base.js`가
 // touchend를 취소한다). 포인터 이벤트로 짠다.
+//
+// 짧게 누르면 올리고 길게 누르면 색을 짚는다. 어느 쪽인지는 뗄 때에야 갈리므로 실타래는
+// 떼는 순간에 올라간다. 두 손가락으로 번갈아 누르는 사람이 있어 손가락마다 따로 센다.
+function spoolAt(node) {
+  const hit = node && node.closest ? node.closest('[data-lane], [data-slot]') : null;
+  if (!hit || !game.active) return null;
+  if (hit.dataset.lane != null) {
+    const lane = Number(hit.dataset.lane);
+    const spool = R.front(game.state, lane);
+    return spool ? { lane, color: spool.color } : null;
+  }
+  const spool = game.state.rack[Number(hit.dataset.slot)];
+  return spool ? { lane: null, color: spool.color } : null;
+}
+
+function clearPresses() {
+  for (const press of presses.values()) clearTimeout(press.timer);
+  presses.clear();
+  if (game.layers) renderPeek();
+}
+
 el.board.addEventListener('pointerdown', (e) => {
   e.preventDefault();
-  const node = e.target && e.target.closest ? e.target.closest('[data-lane]') : null;
-  if (!node) return;
-  takeLane(Number(node.dataset.lane));
+  const press = spoolAt(e.target);
+  if (!press) return;
+  press.peeking = false;
+  press.timer = setTimeout(() => { press.peeking = true; renderPeek(); }, HOLD_MS);
+  presses.set(e.pointerId, press);
 });
+
+document.addEventListener('pointerup', (e) => {
+  const press = presses.get(e.pointerId);
+  if (!press) return;
+  clearTimeout(press.timer);
+  presses.delete(e.pointerId);
+  if (press.peeking) { renderPeek(); return; }
+  if (press.lane == null) return;
+  // 누른 채 다른 곳으로 밀어 떼면 물린 것으로 친다.
+  const node = document.elementFromPoint(e.clientX, e.clientY);
+  const lane = node && node.closest ? node.closest('[data-lane]') : null;
+  if (lane && Number(lane.dataset.lane) === press.lane) takeLane(press.lane);
+});
+
+document.addEventListener('pointercancel', (e) => {
+  const press = presses.get(e.pointerId);
+  if (!press) return;
+  clearTimeout(press.timer);
+  presses.delete(e.pointerId);
+  renderPeek();
+});
+
+// 길게 누르면 안드로이드가 메뉴를 띄우려 든다.
+el.board.addEventListener('contextmenu', (e) => e.preventDefault());
 
 document.addEventListener('keydown', (e) => {
   const n = Number(e.key);

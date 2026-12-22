@@ -219,6 +219,20 @@ h1 {
   to { opacity: 1; }
 }
 
+/* 누르고 있는 실타래의 색을 짚는 겹. 어두운 색을 짚을 때는 밝은 덮개로 뒤집는다(main.js의
+   renderPeek). */
+.peek-layer { pointer-events: none; }
+.peek-veil { fill: #2a2226; opacity: 0.78; }
+.peek-edge { fill: none; stroke: #fff; stroke-width: 0.16; stroke-linecap: square; }
+.peek-layer.light .peek-veil { fill: #fffaf4; opacity: 0.84; }
+.peek-layer.light .peek-edge { stroke: #2a2226; }
+.peek-rest { animation: peek-blink 0.9s ease-in-out infinite alternate; }
+@keyframes peek-blink {
+  from { opacity: 1; }
+  to { opacity: 0.3; }
+}
+@media (prefers-reduced-motion: reduce) { .peek-rest { animation: none; opacity: 0.6; } }
+
 .thread {
   fill: none;
   stroke-width: 1.1;
