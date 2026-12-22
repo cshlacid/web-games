@@ -197,6 +197,9 @@ h1 {
 }
 .stitch { visibility: hidden; }
 .stitch.on { visibility: visible; animation: stitch-in 0.2s ease-out; }
+/* 히든 그림을 다 뜨면 원본 사진이 뜬 그림 위로 떠오른다. */
+.photo { opacity: 0; transition: opacity 1.4s ease; }
+.photo.on { opacity: 1; }
 
 /* 비침만 바꾼다. <use>의 x·y는 transform 뒤에 붙는 이동이라, 여기서 크기를 키우면
    코가 판의 원점 쪽으로 끌려가 엉뚱한 자리에 잔상이 남는다. */

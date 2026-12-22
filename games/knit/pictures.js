@@ -17172,8 +17172,10 @@
     // --- 64×72 (히든) ---
     // 사용자가 고른 사진 일곱 장을 군집으로 나눠 피부·머리·옷·배경마다 색을 정해 옮겼다. 옷이 피부색에
     // 묻히면 맨몸처럼 보여서, 옷 색은 피부와 색차 기준을 넉넉히 넘게 골랐다.
+    // photo는 그 사진을 그림과 같은 자리로 잘라 둔 것이고, 다 뜨면 그림 위에 겹쳐 보여준다(main.js).
     {
       id: 'hiddenpoolwall',
+      photo: 'photos/hiddenpoolwall.jpg',
       palette: { '.': '#eee6de', f: '#a49484', s: '#e2a578', d: '#9a6046', h: '#221c18', b: '#3fc6e2', g: '#4f7a2a', w: '#97a4b2', k: '#55574f' },
       rows: [
         'wwwwkkhkhkfff.................ff.ff...fwwwwwwwwwwwffwwwfffffffff',
@@ -17252,6 +17254,7 @@
     },
     {
       id: 'hiddenpoolsunset',
+      photo: 'photos/hiddenpoolsunset.jpg',
       palette: { '.': '#b7d6f0', y: '#f3d585', p: '#454530', h: '#20160f', s: '#ddaa8c', d: '#995c46', r: '#ee7a9c', b: '#35a5d6', n: '#1d5f86', w: '#7a8693' },
       rows: [
         '.....pppppppppw..www.........................wppwww.............',
@@ -17330,6 +17333,7 @@
     },
     {
       id: 'hiddengym',
+      photo: 'photos/hiddengym.jpg',
       palette: { '.': '#333d3f', h: '#141010', m: '#697373', l: '#a3aab6', s: '#dcb39e', w: '#f6f6fb' },
       rows: [
         'mmm.....mmmmwl.m...mmml.....h.mmmmm.............................',
@@ -17408,6 +17412,7 @@
     },
     {
       id: 'hiddenbeachblack',
+      photo: 'photos/hiddenbeachblack.jpg',
       palette: { '.': '#90d0de', n: '#6f97b4', w: '#eef0f4', y: '#c7bca0', s: '#e3aa88', d: '#9c6c58', k: '#6e6a68', h: '#141214' },
       rows: [
         'wwwww.....................khhhkhhhhhhnnnnkkkkkkkkkkkkkwwkkkkhhkk',
@@ -17486,6 +17491,7 @@
     },
     {
       id: 'hiddenyogablack',
+      photo: 'photos/hiddenyogablack.jpg',
       palette: { '.': '#e4e8ee', g: '#a2a99e', b: '#8a9ab0', p: '#5e7040', s: '#ddb39e', d: '#90715e', o: '#bca066', l: '#5a5662', h: '#1c1818' },
       rows: [
         '...ggggggppppgg........hhhhhhhhgggggggpppppppp....gppg.....bb...',
@@ -17564,6 +17570,7 @@
     },
     {
       id: 'hiddenreclinebeach',
+      photo: 'photos/hiddenreclinebeach.jpg',
       palette: { '.': '#a896a4', y: '#c3b07c', w: '#e2dedb', o: '#5e4030', h: '#1a120e', r: '#7a1c28', s: '#eab4a0', d: '#a27560' },
       rows: [
         'wwwwwwwwwwwwwwwwwwwwwwwwwwwwwyyyyyyyyyyyyyyyyyyyyyyyyyywwwwwwwww',
@@ -17642,6 +17649,7 @@
     },
     {
       id: 'hiddenpicnic',
+      photo: 'photos/hiddenpicnic.jpg',
       palette: { '.': '#a4a444', g: '#5f7438', h: '#1d1411', s: '#d6a07d', d: '#8e6c5e', w: '#f4ebdc', b: '#9ca2c4', p: '#c7b2b4' },
       rows: [
         '.g..........hh.......g........ddh.......gghhgggggggggggggggghhhb',
