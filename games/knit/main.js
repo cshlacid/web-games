@@ -44,6 +44,10 @@ const el = {
   albumNote: document.getElementById('album-note'),
   albumGrid: document.getElementById('album-grid'),
   albumClose: document.getElementById('album-close'),
+  albumPhoto: document.getElementById('album-photo'),
+  albumPhotoImg: document.getElementById('album-photo-img'),
+  albumBack: document.getElementById('album-back'),
+  albumAgain: document.getElementById('album-again'),
   board: document.getElementById('board'),
   toast: document.getElementById('toast'),
   restart: document.getElementById('restart'),
@@ -526,7 +530,8 @@ function renderAlbum() {
     button.setAttribute('aria-pressed', String(button.dataset.level === albumLevel));
     if (button.dataset.level === 'hidden') button.hidden = !hiddenUnlocked();
   }
-  el.albumNote.textContent = t('knit.albumNote', albumCount(albumLevel));
+  const photos = G.picturesFor(albumLevel).some((p) => p.photo);
+  el.albumNote.textContent = t(photos ? 'knit.albumNotePhoto' : 'knit.albumNote', albumCount(albumLevel));
   const done = new Set(loadDone());
   el.albumGrid.replaceChildren();
   G.picturesFor(albumLevel).forEach((picture, index) => {
@@ -545,9 +550,8 @@ function renderAlbum() {
     if (known) {
       item.addEventListener('click', () => {
         Sound.play('click');
-        albumSheet.close();
-        if (albumLevel !== game.level) selectLevel(albumLevel);
-        newGame(index);
+        if (picture.photo) showAlbumPhoto(picture, index);
+        else knitFromAlbum(index);
       });
     }
     el.albumGrid.appendChild(item);
@@ -569,11 +573,40 @@ for (const level of G.LEVEL_NAMES) {
   el.albumLevels.appendChild(button);
 }
 
+function knitFromAlbum(index) {
+  albumSheet.close();
+  if (albumLevel !== game.level) selectLevel(albumLevel);
+  newGame(index);
+}
+
+// 원본 사진을 보는 동안에는 목록과 난이도 단추를 감추고, 단추를 돌아가기·다시 뜨기로 바꾼다.
+let albumPick = null;
+
+function setAlbumPhoto(open) {
+  el.albumPhoto.hidden = !open;
+  el.albumGrid.hidden = open;
+  el.albumLevels.hidden = open;
+  el.albumNote.hidden = open;
+  el.albumBack.hidden = !open;
+  el.albumAgain.hidden = !open;
+  el.albumClose.hidden = open;
+}
+
+function showAlbumPhoto(picture, index) {
+  albumPick = index;
+  el.albumPhotoImg.src = picture.photo;
+  el.albumPhotoImg.alt = t(`knit.pic.${picture.id}`);
+  setAlbumPhoto(true);
+}
+
+el.albumBack.addEventListener('click', () => { Sound.play('click'); setAlbumPhoto(false); });
+el.albumAgain.addEventListener('click', () => { Sound.play('click'); knitFromAlbum(albumPick); });
+
 const albumSheet = window.SharedSheet.bind({
   sheet: el.album,
   opener: el.albumOpen,
   closer: el.albumClose,
-  onOpen: () => { albumLevel = game.level; renderAlbum(); },
+  onOpen: () => { albumLevel = game.level; setAlbumPhoto(false); renderAlbum(); },
 });
 
 function bindSoundToggle(node, key, apply) {

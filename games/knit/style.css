@@ -163,6 +163,17 @@ h1 {
   overflow-wrap: anywhere;
 }
 
+/* 모음에서 원본 사진이 있는 그림을 누르면 목록 대신 사진을 크게 띄운다. 시트 안에서 단추와
+   함께 보이도록 높이를 화면에 맞춰 줄인다. */
+.album-photo-img {
+  display: block;
+  width: 100%;
+  max-height: 62vh;
+  object-fit: contain;
+  border-radius: 6px;
+}
+.album-grid[hidden], .album-photo[hidden], .picker[hidden], .sheet-note[hidden] { display: none; }
+
 .board-wrap { position: relative; display: flex; justify-content: center; }
 
 /* 그림·대기 자리·실타래 줄이 한 화면에 들어와야 고를 수 있으므로, 폭만이 아니라
