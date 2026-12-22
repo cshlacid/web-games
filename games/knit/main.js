@@ -367,7 +367,8 @@ function finish(won) {
     el.resultTitle.textContent = t('knit.winTitle', { name });
     el.resultNote.textContent = t('knit.winNote', { count: wins[game.level] });
     el.retry.hidden = true;
-    SharedDailyUI.report('knit', { level: game.level });
+    // 히든 스테이지는 오늘의 도전에 넣지 않는다(사용자가 정함).
+    if (game.level !== 'hidden') SharedDailyUI.report('knit', { level: game.level });
   } else {
     Sound.play('jam');
     el.resultTitle.textContent = t('knit.jamTitle');
