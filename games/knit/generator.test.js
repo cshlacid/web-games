@@ -77,6 +77,19 @@ test('한 칸짜리 대기 자리로 순서대로 두면 다 떠진다(정답 �
   assert.ok(R.won(s));
 });
 
+test('묶어 뽑은 순서도 한 칸짜리 대기 자리로 다 떠진다', () => {
+  for (const [index, picture] of G.picturesFor('hidden').entries()) {
+    const pic = G.parsePicture(picture);
+    const sequence = G.buildSequence(pic, G.mulberry32(index + 1), G.LEVELS.hidden.spool, true);
+    const s = R.newState({ w: pic.w, h: pic.h, cells: pic.cells, lanes: [sequence.map((x, i) => ({ ...x, id: i }))], rack: 1 });
+    for (let i = 0; i < sequence.length; i++) {
+      assert.ok(!R.take(s, 0).error, `${pic.id} ${i}번째를 올릴 자리가 없다`);
+      R.runToIdle(s);
+    }
+    assert.ok(R.won(s), pic.id);
+  }
+});
+
 test('판 하나는 폰에서 기다리지 않을 만큼 빨리 만든다', () => {
   const start = Date.now();
   for (let i = 0; i < 30; i++) G.generate('hard', 1000 + i);

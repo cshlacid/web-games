@@ -39,7 +39,7 @@
     // 두 번 눌러 연다(main.js).
     // 그림을 키워 선명하게 하는 대신 대기 자리를 늘려 너무 어렵지 않게 했다(사용자가 정함).
     // 다섯으로는 실타래가 169개쯤이라 매우 어려움보다도 어려워 여섯으로 다시 늘렸다.
-    hidden: { w: 64, h: 72, rack: 6, spool: [40, 80] },
+    hidden: { w: 64, h: 72, rack: 6, spool: [40, 80], grouped: true },
   };
   const LEVEL_NAMES = Object.keys(LEVELS);
 
@@ -91,23 +91,40 @@
     }
   }
 
-  function buildSequence(pic, rng, spoolRange) {
+  // grouped면 **어느 것을 먼저 올려도 끝까지 떠지는 실타래끼리 묶어** 잇는다. 한 시점(base)에서
+  // 저마다 뜰 수 있는 코 수로 서로 다른 색을 줄 수만큼 끊으면, 남의 색을 먼저 떠도 제 코가
+  // 줄지 않으므로 순서가 바뀌어도 된다. 하나씩 이어 뽑기만 하면 앞의 것을 다 떠야 드러나는
+  // 코까지 실에 담겨, 뜰 수 있어 보여 올린 실타래가 뜨다 말고 대기 자리를 차지한다.
+  function buildSequence(pic, rng, spoolRange, grouped) {
     const [SPOOL_MIN, SPOOL_MAX] = spoolRange;
     const state = R.newState({ w: pic.w, h: pic.h, cells: pic.cells, lanes: [], rack: 1 }, 1);
     const total = pic.w * pic.h;
     const sequence = [];
     let knitted = 0;
-    while (knitted < total) {
+    let base = null;
+    let used = new Set();
+    const reachable = (from, skip) => {
       const options = [];
       for (let color = 0; color < pic.colors.length; color++) {
-        const r = reach(state, color);
+        const r = skip.has(color) ? 0 : reach(from, color);
         if (r > 0) options.push({ color, r });
       }
+      return options;
+    };
+    while (knitted < total) {
+      let options = [];
+      if (grouped) {
+        if (base && used.size < LANES) options = reachable(base, used);
+        if (!options.length) { base = R.clone(state); used = new Set(); options = reachable(base, used); }
+      } else options = reachable(state, used);
       // 눈·코처럼 두세 코짜리 색은 어쩔 수 없이 작은 실타래가 되지만, 고를 수 있으면
       // 큰 쪽을 먼저 골라 자잘한 실타래가 쌓이지 않게 한다.
-      const roomy = options.filter((o) => o.r >= 4);
+      // 묶어 낼 때는 문턱을 실타래 하나의 크기까지 올려, 색이 넉넉히 모인 뒤에 한 번에 낸다.
+      const enough = grouped ? Math.max(4, Math.min(SPOOL_MIN, Math.max(...options.map((o) => o.r)))) : 4;
+      const roomy = options.filter((o) => o.r >= enough);
       const pool = roomy.length ? roomy : options;
       const pick = pool[Math.floor(rng() * pool.length)];
+      if (grouped) used.add(pick.color);
       let size = Math.min(pick.r, SPOOL_MIN + Math.floor(rng() * (SPOOL_MAX - SPOOL_MIN + 1)));
       // 끊고 남는 것이 두세 코뿐이면 그것까지 한 실타래에 담는다.
       if (pick.r - size < 3) size = pick.r;
@@ -204,7 +221,7 @@
     const rng = mulberry32(seed == null ? Math.floor(Math.random() * 2 ** 31) : seed);
     const index = pictureIndex == null ? Math.floor(rng() * pictures.length) : pictureIndex;
     const pic = parsePicture(pictures[index]);
-    const sequence = buildSequence(pic, rng, spec.spool);
+    const sequence = buildSequence(pic, rng, spec.spool, spec.grouped);
     let shuffle = SHUFFLE;
     for (let attempt = 0; attempt < 12; attempt++) {
       const lanes = assignLanes(sequence, rng, shuffle);
