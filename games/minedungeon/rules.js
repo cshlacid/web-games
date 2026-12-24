@@ -49,11 +49,10 @@ function reachOf(w, h, shape) {
 //   levels[i]: 0이면 빈 칸, kinds[i]: 그 칸이 어떤 단서를 보여 주는지(CLUES의 이름)
 //   ease: 레벨업에 드는 경험치를 최대 체력에서 얼마나 깎아 주는가
 //
-// **레벨업에 드는 경험치는 지금의 최대 체력에 묶는다.** 체력을 잃은 만큼 경험치를 얻으므로
-// 필요한 경험치가 최대 체력보다 크면 체력을 다 써도 레벨업에 닿지 못하고, 한참 작으면
-// 아무렇게나 싸워도 늘 닿는다. 같거나 1 적을 때만 "체력을 남김없이 쓰고 올린다"는 셈이
-// 생긴다 — 체력이 2 남았는데 3짜리만 있으면 막히므로, 약한 괴물은 자투리 체력을 메울 때
-// 쓰려고 아껴 두게 된다. 앞쪽 층은 1을 깎아 한 번의 자투리를 봐준다.
+// **레벨업에 드는 경험치는 최대 체력에 묶고, 순서에 여유가 남게 깎는다.** 체력을 잃은 만큼
+// 경험치를 얻는데 체력이 0이 되면 지므로 한 번 채운 체력으로 얻는 경험치는 최대 체력 - 1까지다.
+// 1만 깎으면 체력을 1만 남기고 다 써야 레벨업에 닿아 잡는 순서가 하나로 굳는다. 2를 깎으면
+// 채울 때마다 1을 흘려도 된다.
 function start(board) {
   const n = board.w * board.h;
   const state = {
@@ -114,15 +113,17 @@ function hidden(state) {
 }
 
 const need = (state) => state.max - state.board.ease;
+// 이 레벨과 싸우고도 서 있는가. 체력이 0이 되면 진다.
+const bears = (state, level) => level < state.hp;
 const canLevel = (state) => !state.lost && !state.won && state.xp >= need(state);
 
-// 남은 괴물이 모두 지금 체력보다 세고 레벨업도 할 수 없으면 더 둘 수가 없다. 알려 주지
+// 남은 괴물이 모두 지금 체력으로 못 버틸 만큼 세고 레벨업도 할 수 없으면 더 둘 수가 없다. 알려 주지
 // 않으면 질 것이 뻔한 칸을 눌러야만 끝난다.
 function settle(state) {
   const rest = hidden(state);
   if (!rest.length) { state.won = true; return; }
   if (canLevel(state)) return;
-  if (rest.every((i) => state.board.levels[i] > state.hp)) {
+  if (rest.every((i) => !bears(state, state.board.levels[i]))) {
     state.stuck = true;
     state.lost = true;
   }
@@ -132,7 +133,7 @@ function settle(state) {
 function openCell(state, i) {
   if (state.lost || state.won || state.open[i]) return null;
   const level = state.board.levels[i];
-  if (level > state.hp) {
+  if (!bears(state, level)) {
     state.open[i] = 1;
     state.hp = 0;
     state.lost = true;
@@ -162,7 +163,7 @@ function tally(state) {
   return out;
 }
 
-const api = { CLUES, TOP, start, scope, clue, openCell, levelUp, canLevel, need, tally, hidden };
+const api = { CLUES, TOP, start, scope, clue, openCell, levelUp, canLevel, need, bears, tally, hidden };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.MineDungeonRules = api;

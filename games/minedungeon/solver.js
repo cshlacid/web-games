@@ -123,7 +123,7 @@ function choose(state, cands, order) {
   const cells = R.hidden(state);
   const free = cells.find((i) => cands[i] === 1);
   if (free !== undefined) return { open: free };
-  const able = cells.filter((i) => top(cands[i]) <= state.hp);
+  const able = cells.filter((i) => R.bears(state, top(cands[i])));
   if (able.length) return { open: (order || byWaste)(able, cands, state) };
   if (R.canLevel(state)) return { levelUp: true };
   return null;
@@ -195,7 +195,7 @@ function hint(state, marks) {
   const steps = [null, null, null, null];
   sweep(state, cands, (changes, why) => {
     const ranks = changes.map(([i, mask]) => (mask === 1 ? 0 : low(mask) === top(mask) ? 1
-      : top(mask) <= state.hp && top(cands[i]) > state.hp ? 2 : 3));
+      : R.bears(state, top(mask)) && !R.bears(state, top(cands[i])) ? 2 : 3));
     const rank = Math.min(...ranks);
     if (!steps[rank]) steps[rank] = { kind: 'marks', cells: changes.filter((_, k) => ranks[k] === rank), why };
     return Boolean(steps[0]);
@@ -203,7 +203,7 @@ function hint(state, marks) {
   const useful = steps[0] || steps[1] || steps[2];
   if (useful) return useful;
 
-  const able = hidden.filter((i) => top(cands[i]) <= state.hp);
+  const able = hidden.filter((i) => R.bears(state, top(cands[i])));
   while (able.length) {
     const cell = byWaste(able, cands);
     if (survives(state, { open: cell })) return { kind: 'open', cell, worst: top(cands[cell]) };

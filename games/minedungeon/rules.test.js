@@ -11,7 +11,7 @@ function board(rows, extra) {
     w: rows[0].length, h: rows.length,
     levels: Array.from(text, (c) => (c === 'S' ? 0 : Number(c))),
     kinds: new Array(text.length).fill('sum'),
-    start: text.indexOf('S'), hp: 4, ease: 0, ...extra,
+    start: text.indexOf('S'), hp: 4, ease: 1, ...extra,
   };
 }
 const fill = (b, kind) => ({ ...b, kinds: b.kinds.map(() => kind) });
@@ -54,45 +54,45 @@ const fill = (b, kind) => ({ ...b, kinds: b.kinds.map(() => kind) });
   assert.strictEqual(R.clue(s, 1), 2);
 }
 
-// --- 체력 0은 버티고, 넘으면 진다 ---
+// --- 체력이 0이 되면 진다 ---
 {
-  const s = R.start(board(['4S5']));
-  const hit = R.openCell(s, 0);
-  assert.ok(!hit.died);
-  assert.strictEqual(s.hp, 0);
-  assert.ok(!s.lost, '레벨업할 수 있으니 아직이다');
-  assert.ok(R.levelUp(s));
+  const s = R.start(board(['3S4']));
+  assert.ok(R.bears(s, 3) && !R.bears(s, 4));
+  assert.ok(!R.openCell(s, 0).died);
+  assert.strictEqual(s.hp, 1);
+  assert.ok(R.levelUp(s), '4에서 1을 깎은 3이면 올린다');
   assert.strictEqual(s.hp, 5);
   assert.strictEqual(s.max, 5);
   assert.strictEqual(s.xp, 0);
   R.openCell(s, 2);
   assert.ok(s.won);
 }
-{
-  const s = R.start(board(['5S1']));
-  assert.ok(R.openCell(s, 0).died);
+for (const level of [4, 5]) {
+  const s = R.start(board([`${level}S1`]));
+  assert.ok(R.openCell(s, 0).died, `체력 4로 레벨 ${level}`);
+  assert.strictEqual(s.hp, 0);
   assert.ok(s.lost && !s.stuck);
   assert.strictEqual(R.openCell(s, 2), null, '진 뒤에는 열리지 않는다');
 }
 
 // --- 레벨업 값 ---
 {
-  const s = R.start(board(['3S1']));
-  assert.strictEqual(R.need(s), 4);
+  const s = R.start(board(['2S1']));
+  assert.strictEqual(R.need(s), 3);
   R.openCell(s, 0);
   assert.ok(!R.levelUp(s), '경험치가 모자라면 올리지 못한다');
-  const e = R.start(board(['3S1'], { ease: 1 }));
+  const e = R.start(board(['2S1'], { ease: 2 }));
   R.openCell(e, 0);
   assert.ok(R.levelUp(e));
 }
 
 // --- 더 둘 수 없으면 거기서 끝난다 ---
 {
-  const s = R.start(board(['3S2']));
+  const s = R.start(board(['2S2']));
   R.openCell(s, 0);
-  assert.ok(s.lost && s.stuck, '체력 1에 레벨 2만 남았고 경험치는 3이다');
+  assert.ok(s.lost && s.stuck, '체력 2에 레벨 2만 남았고 경험치는 2다');
   // 빈 칸이 하나라도 숨어 있으면 아직 끝이 아니다.
-  const t = R.start(board(['3S200', '00000']));
+  const t = R.start(board(['2S200', '00000']));
   R.openCell(t, 0);
   assert.ok(!t.lost);
 }

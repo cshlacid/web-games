@@ -14,7 +14,7 @@ function board(rows, kind, extra) {
     w: rows[0].length, h: rows.length,
     levels: Array.from(text, (c) => (c === 'S' ? 0 : Number(c))),
     kinds: new Array(text.length).fill(kind || 'sum'),
-    start: text.indexOf('S'), hp: 4, ease: 0, ...extra,
+    start: text.indexOf('S'), hp: 4, ease: 1, ...extra,
   };
 }
 
@@ -58,7 +58,7 @@ for (let f = 0; f < G.FLOORS.length; f++) {
       if (!move) break;
       if (move.levelUp) assert.ok(R.levelUp(s));
       else {
-        assert.ok(S.top(c[move.open]) <= s.hp);
+        assert.ok(S.top(c[move.open]) < s.hp);
         assert.ok(!R.openCell(s, move.open).died);
       }
     }

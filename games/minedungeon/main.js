@@ -13,6 +13,9 @@ const t = SharedI18n.t;
 const NS = 'http://www.w3.org/2000/svg';
 
 const SAVE_KEY = 'web-games.minedungeon';
+// 규칙이나 체력 값을 고치면 올린다. 옛 규칙으로 두던 판을 새 규칙으로 다시 두면 여는 순간
+// 져 있을 수 있다. 두던 판만 버리고 지난 층 기록은 그대로 읽는다.
+const RULES = 2;
 const GAP = 2;
 // 높이에 맞추느라 칸을 이보다 줄이지는 않는다. 모자라면 아래 도구줄이 밀려나 스크롤된다 —
 // 칸을 잘못 누르면 판이 끝나는 게임이라 한 화면에 다 넣는 것보다 칸 크기가 먼저다.
@@ -50,7 +53,7 @@ const done = new Set(Array.isArray(saved.done) ? saved.done : []);
 function save() {
   const over = game.state.won || game.state.lost;
   const now = over ? null : {
-    seed: game.seed, board: game.board, log: game.log, marks: game.marks, hints: game.hints,
+    rules: RULES, seed: game.seed, board: game.board, log: game.log, marks: game.marks, hints: game.hints,
   };
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ floor: game.floor, done: [...done], now }));
@@ -263,7 +266,7 @@ const again = () => begin(game.floor, { seed: game.seed, board: game.board });
 function openCell(i) {
   const { state } = game;
   const mask = game.marks[i];
-  if (mask && S.top(mask) > state.hp && risky !== i) {
+  if (mask && !R.bears(state, S.top(mask)) && risky !== i) {
     risky = i;
     clearGlow();
     glow([i], 'lit');
@@ -307,7 +310,7 @@ function levelUp() {
   Sound.play('levelUp');
   toast(t('md.say.levelUp', { max: game.state.max }));
   save();
-  // 올려도 체력이 남은 괴물에 못 미치면 여기서 막힌다.
+  // 올려도 남은 괴물을 못 버티면 여기서 막힌다.
   if (game.state.lost) lose({ died: false }, game.state.hp);
 }
 
@@ -467,7 +470,7 @@ bindSoundToggle($('toggle-sfx'), 'sfx', (on) => Sound.setSfx(on));
 window.SharedIcons.paint();
 
 const floorAt = G.FLOORS[saved.floor] ? saved.floor : 0;
-if (saved.now && saved.now.board) begin(floorAt, saved.now, saved.now); else fresh(floorAt);
+if (saved.now && saved.now.board && saved.now.rules === RULES) begin(floorAt, saved.now, saved.now); else fresh(floorAt);
 
 window.MineDungeonDebug = { game: () => game, tap, hint, levelUp, fresh };
 

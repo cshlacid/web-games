@@ -12,16 +12,16 @@
 (function (root) {
 
 const FLOORS = [
-  { w: 5, h: 6, clues: ['sum'], counts: [4, 2], hp: 4, ease: 1 },
-  { w: 6, h: 8, clues: ['sum'], counts: [4, 3, 2], hp: 4, ease: 1 },
-  { w: 6, h: 8, clues: ['max'], counts: [4, 3, 2], hp: 4, ease: 1 },
-  { w: 6, h: 8, clues: ['cross'], counts: [4, 3, 2, 1], hp: 4, ease: 0 },
-  { w: 7, h: 9, clues: ['sum', 'count'], counts: [5, 4, 2, 1], hp: 4, ease: 0 },
-  { w: 7, h: 9, clues: ['sum'], counts: [4, 4, 3, 2, 1], hp: 4, ease: 0 },
-  { w: 8, h: 10, clues: ['max'], counts: [5, 4, 4, 3, 2], hp: 4, ease: 0 },
-  { w: 8, h: 10, clues: ['cross'], counts: [5, 4, 4, 3, 2, 1], hp: 4, ease: 0 },
-  { w: 8, h: 10, clues: ['sum', 'count'], counts: [5, 4, 4, 3, 2, 1], hp: 4, ease: 0 },
-  { w: 8, h: 10, clues: ['cross', 'max'], counts: [4, 4, 3, 3, 2, 1, 1], hp: 4, ease: 0 },
+  { w: 5, h: 6, clues: ['sum'], counts: [4, 2], hp: 5, ease: 2 },
+  { w: 6, h: 8, clues: ['sum'], counts: [4, 3, 2], hp: 5, ease: 2 },
+  { w: 6, h: 8, clues: ['max'], counts: [4, 3, 2], hp: 5, ease: 2 },
+  { w: 6, h: 8, clues: ['cross'], counts: [5, 4, 2, 1], hp: 5, ease: 2 },
+  { w: 7, h: 9, clues: ['sum', 'count'], counts: [5, 4, 2, 1], hp: 5, ease: 2 },
+  { w: 7, h: 9, clues: ['sum'], counts: [4, 4, 3, 2, 1], hp: 5, ease: 2 },
+  { w: 8, h: 10, clues: ['max'], counts: [5, 4, 4, 3, 2], hp: 5, ease: 2 },
+  { w: 8, h: 10, clues: ['cross'], counts: [4, 3, 3, 3, 3, 1], hp: 5, ease: 2 },
+  { w: 8, h: 10, clues: ['sum', 'count'], counts: [4, 3, 3, 3, 2, 2], hp: 5, ease: 2 },
+  { w: 8, h: 10, clues: ['cross', 'max'], counts: [5, 4, 3, 3, 2, 2, 1], hp: 5, ease: 2 },
 ];
 
 if (typeof module !== 'undefined' && module.exports) module.exports = FLOORS;

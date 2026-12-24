@@ -21,4 +21,14 @@ for (let f = 0; f < G.FLOORS.length; f++) {
   }
 }
 
+// 순서에 여유가 있다: 숫자를 읽어 안 죽는 칸만 열면, 순서를 아무렇게나 골라도 열에 여덟은 끝난다.
+// 이 아래로 내려가면 잡는 순서가 하나로 굳은 판이라는 뜻이다(CLAUDE.md의 표).
+const random = G.rng(11);
+const anyOrder = (able) => able[Math.floor(random() * able.length)];
+for (let f = 0; f < G.FLOORS.length; f++) {
+  let won = 0;
+  for (let k = 0; k < 90; k++) if (S.playOut(G.make(f, k % 30).board, anyOrder).won) won += 1;
+  assert.ok(won >= 72, `${f + 1}층은 순서를 안 따지면 90번 중 ${won}번만 끝난다`);
+}
+
 console.log('generator: ok');
