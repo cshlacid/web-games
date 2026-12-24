@@ -1,68 +1,206 @@
 'use strict';
 
-// 괴물 그림. **눈의 수가 곧 레벨이다.** 괴물마다 이름과 생김새를 따로 외우게 하면 레벨을
-// 읽는 데 한 걸음이 더 들고, 색만으로 가르면 색을 구별하기 어려운 사람이 읽지 못한다.
+// 굴의 그림. 등불 하나를 들고 돌굴을 내려간다는 것이 전부의 바탕이다.
 //
-// 시안을 받으면 `figure(level)`이 돌려주는 것만 바꾸면 된다.
+// **괴물은 눈의 수가 곧 레벨이다.** 생김새는 저마다 다르지만 외우지 않아도 눈을 세면 레벨을
+// 안다. 색만으로 가르면 색을 구별하기 어려운 사람이 읽지 못한다. 시안을 받더라도 이 규칙은
+// 지키고, `figure(level)`이 돌려주는 것만 바꾼다.
+//
+// 색은 CSS 클래스가 아니라 속성으로 적는다. 돌과 바닥은 배경 그림(data URI)이라 바깥 CSS가
+// 닿지 않고, 한 그림을 단추·칸·결과 카드가 함께 쓰기도 한다.
 (function (root) {
 
-// 48칸 격자. 줄마다 [높이, 눈 수].
-const EYES = {
-  1: { r: 5.6, rows: [[25, 1]] },
-  2: { r: 4.4, rows: [[24, 2]] },
-  3: { r: 3.8, rows: [[19, 1], [28, 2]] },
-  4: { r: 3.6, rows: [[19, 2], [29, 2]] },
-  5: { r: 3.3, rows: [[18, 2], [28, 3]] },
-  6: { r: 3.2, rows: [[18, 3], [28, 3]] },
-  7: { r: 3.0, rows: [[14, 2], [22.5, 3], [31, 2]] },
+const INK = '#17111f';
+const EYE = '#ffedb0';
+
+const eye = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${EYE}" stroke="${INK}" stroke-width="0.9"/>`
+  + `<circle cx="${x}" cy="${y + r * 0.15}" r="${(r * 0.46).toFixed(2)}" fill="${INK}"/>`;
+// 쓰러진 눈. 감은 눈도 수가 세어지게 하나씩 긋는다.
+const shut = (x, y, r) => `<path d="M${x - r * 0.8} ${y} Q${x} ${y + r} ${x + r * 0.8} ${y}" fill="none" stroke="${INK}" stroke-width="1.3" stroke-linecap="round"/>`;
+
+const body = (d, fill) => `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`;
+const shade = (d) => `<path d="${d}" fill="${INK}" opacity="0.2"/>`;
+const shine = (d) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity="0.3"/>`;
+const tooth = (d) => `<path d="${d}" fill="#f4ead0" stroke="${INK}" stroke-width="0.8" stroke-linejoin="round"/>`;
+
+// 48칸 격자. draw는 몸, eyes는 [x, y, 반지름].
+const FOES = {
+  // 그을음: 등불을 피해 떠다니는 검댕
+  1: {
+    draw: body('M25 6 C26 13 38 17 38 30 A14 13 0 0 1 10 30 C10 21 16 20 16 13 C19 15 23 13 25 6 Z', '#9a8fd0')
+      + shade('M38 30 A14 13 0 0 1 10 30 C15 37 32 38 38 30 Z') + shine('M15 25 C16 22 18 20 20 18'),
+    eyes: [[24, 28, 6.4]],
+  },
+  // 박쥐
+  2: {
+    draw: body('M24 22 C20 14 12 10 2 12 C6 17 4 22 7 30 C10 27 13 28 15 33 C18 30 21 31 24 34 C27 31 30 30 33 33 C35 28 38 27 41 30 C44 22 42 17 46 12 C36 10 28 14 24 22 Z', '#4f6bb0')
+      + body('M15 14 L18 5 L22 12 H26 L30 5 L33 14 C36 20 35 38 24 40 C13 38 12 20 15 14 Z', '#7f9ce0')
+      + shade('M13.6 28 C15 35 19 39 24 40 C29 39 33 35 34.4 28 C31 34 17 34 13.6 28 Z')
+      + tooth('M21 31 L22.5 35.5 L24 31 Z') + tooth('M24 31 L25.5 35.5 L27 31 Z'),
+    eyes: [[19, 23, 4.5], [29, 23, 4.5]],
+  },
+  // 굴버섯
+  3: {
+    draw: body('M17 27 C18 35 15 39 13 43 H35 C33 39 30 35 31 27 Z', '#d9cda6')
+      + shade('M26 27 C27 35 27 39 28 43 H35 C33 39 30 35 31 27 Z')
+      + body('M4 27 C4 13 14 5 24 5 C34 5 44 13 44 27 C44 32 34 32 24 32 C14 32 4 32 4 27 Z', '#3f9d93')
+      + shade('M4 27 C14 30 34 30 44 27 C44 32 34 32 24 32 C14 32 4 32 4 27 Z') + shine('M10 18 C12 13 16 10 20 9'),
+    eyes: [[24, 13.6, 4.2], [14.6, 22, 4.2], [33.4, 22, 4.2]],
+  },
+  // 거미
+  4: {
+    draw: `<path d="M14 22 L5 14 L3 6 M13 26 L3 24 L1 18 M13 30 L4 33 L2 41 M16 34 L9 40 L9 46 M34 22 L43 14 L45 6 M35 26 L45 24 L47 18 M35 30 L44 33 L46 41 M32 34 L39 40 L39 46" fill="none" stroke="${INK}" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/>`
+      + '<path d="M14 22 L5 14 L3 6 M13 26 L3 24 L1 18 M13 30 L4 33 L2 41 M16 34 L9 40 L9 46 M34 22 L43 14 L45 6 M35 26 L45 24 L47 18 M35 30 L44 33 L46 41 M32 34 L39 40 L39 46" fill="none" stroke="#6f7a2c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'
+      + body('M24 9 C34 9 39 17 38 26 C37 36 31 41 24 41 C17 41 11 36 10 26 C9 17 14 9 24 9 Z', '#a3b04a')
+      + shade('M10.4 29 C12 37 17 41 24 41 C31 41 36 37 37.6 29 C32 36 16 36 10.4 29 Z') + shine('M14 19 C15 15 18 13 21 12')
+      + tooth('M20 36 L21 41 L23 36.6 Z') + tooth('M28 36 L27 41 L25 36.6 Z'),
+    eyes: [[19, 19, 3.9], [29, 19, 3.9], [18.6, 28.6, 3.9], [29.4, 28.6, 3.9]],
+  },
+  // 돌덩이
+  5: {
+    draw: body('M2 25 L8 19 L14 24 L13 37 L6 41 L1 35 Z', '#a8652a') + body('M46 25 L40 19 L34 24 L35 37 L42 41 L47 35 Z', '#a8652a')
+      + body('M14 9 L25 4 L35 9 L40 22 L36 37 L29 44 H18 L11 37 L8 22 Z', '#d98a3d')
+      + shade('M9.5 30 L11 37 L18 44 H29 L36 37 L38 30 L30 36 L18 36 Z')
+      + `<path d="M29 6.5 L27 11 M12 17 L8.6 20 M33 38 L30 34.6 M16 42 L18 38.4" stroke="${INK}" stroke-width="1.3" stroke-linecap="round" opacity="0.7" fill="none"/>` + shine('M14.6 12 L22 8.4'),
+    eyes: [[19, 17.4, 3.7], [29, 17.4, 3.7], [14.6, 28, 3.7], [24, 28.6, 3.7], [33.4, 28, 3.7]],
+  },
+  // 뿔짐승
+  6: {
+    draw: body('M12 16 C6 14 2 9 4 2 C9 6 15 7 18 11 Z', '#efe0bd') + body('M36 16 C42 14 46 9 44 2 C39 6 33 7 30 11 Z', '#efe0bd')
+      + body('M24 8 C36 8 43 16 42 27 C41 38 33 45 24 45 C15 45 7 38 6 27 C5 16 12 8 24 8 Z', '#d2514a')
+      + shade('M6.4 30 C9 40 16 45 24 45 C32 45 39 40 41.6 30 C36 39 12 39 6.4 30 Z')
+      + `<path d="M12 33.4 Q24 40 36 33.4 Q33 42 24 42 Q15 42 12 33.4 Z" fill="${INK}"/>`
+      + tooth('M15 34.8 L17.4 39 L19.4 36.2 Z') + tooth('M22 36.7 L24 40.6 L26 36.7 Z') + tooth('M33 34.8 L30.6 39 L28.6 36.2 Z'),
+    eyes: [[14.4, 18, 3.6], [24, 16.4, 3.6], [33.6, 18, 3.6], [14.4, 27.4, 3.6], [24, 27, 3.6], [33.6, 27.4, 3.6]],
+  },
+  // 굴 임금
+  7: {
+    draw: body('M5 46 C1 36 2 18 13 12 H35 C46 18 47 36 43 46 L37.6 42 L33 46.6 L28.4 42 L24 46.6 L19.6 42 L15 46.6 L10.4 42 Z', '#8e3f9e')
+      + shade('M3 34 C3 39 4 43 5 46 L10.4 42 L15 46.6 L19.6 42 L24 46.6 L28.4 42 L33 46.6 L37.6 42 L43 46 C44 43 45 39 45 34 C38 41 10 41 3 34 Z')
+      + body('M10 13.4 L7.6 2.6 L15.6 7.4 L24 0.9 L32.4 7.4 L40.4 2.6 L38 13.4 Z', '#f0b93a')
+      + '<circle cx="24" cy="9" r="1.9" fill="#d2514a"/>' + shine('M7.4 26 C8 21 10 18 12.6 16.4'),
+    eyes: [[18.4, 18.6, 3.2], [29.6, 18.6, 3.2], [13.6, 26.4, 3.2], [24, 26.4, 3.2], [34.4, 26.4, 3.2], [18.4, 34.2, 3.2], [29.6, 34.2, 3.2]],
+  },
 };
 
-// 몸. 레벨이 오를수록 커지고 털끝이 뾰족해진다.
-function body(level) {
-  const spikes = 7 + level;
-  const base = 12.5 + level * 0.9;
-  const tip = base + 1.6 + level * 0.55;
-  const points = [];
-  for (let k = 0; k < spikes * 2; k++) {
-    const angle = (Math.PI * k) / spikes - Math.PI / 2;
-    const far = k % 2 ? base : tip;
-    points.push([24 + Math.cos(angle) * far, 24.5 + Math.sin(angle) * far * 0.96]);
+const figure = (level) => FOES[level].draw + FOES[level].eyes.map((e) => eye(...e)).join('');
+
+// 잡은 자국. 납작하게 가라앉아 눈을 감는다. 숫자가 그 위에 놓이므로 옅게 쓴다(style.css).
+const remains = (level) => `<g transform="translate(0 15) scale(1 0.66)">${FOES[level].draw}${FOES[level].eyes.map((e) => shut(...e)).join('')}</g>`;
+
+const foe = (level) => `<svg class="foe-ico" viewBox="0 0 48 48" aria-hidden="true">${figure(level)}</svg>`;
+
+// --- 굴의 구역 ---
+//
+// 세 층마다 돌의 빛깔이 바뀌고 갈수록 어둡고 붉어진다. 층 번호만 오르면 같은 방을 열 번
+// 도는 것처럼 보인다. 바닥은 어느 구역에서도 밝은 돌로 둔다 — 숫자가 놓이는 자리다.
+const ZONES = [
+  { upto: 2, name: 'moss', stone: '#5d6b5c', dark: '#3f4b41', light: '#7f8f78', wall: '#262f29', joint: '#171d19', accent: '#6f9a4e', floor: '#e6dcb9', chip: '#c9bd94' },
+  { upto: 5, name: 'water', stone: '#4d667a', dark: '#334859', light: '#7391a5', wall: '#1d2a36', joint: '#111a22', accent: '#55a3b5', floor: '#dde0c8', chip: '#b9c0a8' },
+  { upto: 8, name: 'bone', stone: '#64587c', dark: '#443a58', light: '#8a7ca4', wall: '#292237', joint: '#181321', accent: '#cbbf9d', floor: '#e6d8bf', chip: '#c9b799' },
+  { upto: 9, name: 'deep', stone: '#74454a', dark: '#4d2a31', light: '#9c6460', wall: '#30181f', joint: '#1b0c12', accent: '#e0703a', floor: '#ecd4b2', chip: '#cfae88' },
+];
+const zoneOf = (floor) => ZONES.find((zone) => floor <= zone.upto);
+
+const uri = (w, h, inner) => `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${inner}</svg>`)}")`;
+
+// 닫힌 칸을 막고 있는 돌. 넷을 섞어 놓는다.
+const SLAB_MARKS = [
+  (z) => `<path d="M9 31 L15 27 L18 31 L25 28" fill="none" stroke="${z.joint}" stroke-width="1.6" opacity="0.65"/><circle cx="30" cy="11" r="1.4" fill="${z.dark}"/>`,
+  (z) => `<path d="M30 3 L27 10 L31 14 L28 20" fill="none" stroke="${z.joint}" stroke-width="1.6" opacity="0.65"/><path d="M8 34 Q12 30 17 33" fill="none" stroke="${z.light}" stroke-width="1.4" opacity="0.6"/>`,
+  (z) => `<path d="M3 26 C7 23 9 28 13 27 C15 31 11 37 3 37 Z" fill="${z.accent}" opacity="0.55"/><path d="M24 9 L29 12" stroke="${z.dark}" stroke-width="1.6"/>`,
+  (z) => `<path d="M4 9 L11 12 L13 8 L19 11" fill="none" stroke="${z.joint}" stroke-width="1.5" opacity="0.6"/><circle cx="29" cy="29" r="2" fill="${z.dark}"/><circle cx="24" cy="32" r="1.2" fill="${z.dark}"/>`,
+];
+const slab = (z, k) => uri(40, 40, `<rect width="40" height="40" rx="4" fill="${z.joint}"/>`
+  + `<path d="M4 1 H35 L39 5 V34 L35 38 H5 L1 34 V5 Z" fill="${z.dark}"/>`
+  + `<path d="M4 1 H35 L39 5 V31 L35 34 H5 L1 31 V5 Z" fill="${z.stone}"/>`
+  + `<path d="M4.6 2.6 H34.6 M2.4 5 V28" stroke="${z.light}" stroke-width="1.8" stroke-linecap="round" fill="none" opacity="0.75"/>${SLAB_MARKS[k](z)}`);
+
+// 등불이 닿은 바닥. 숫자 자리(가운데)는 비우고 가장자리에만 흠을 낸다.
+const FLOOR_MARKS = [
+  (z) => `<path d="M2 32 L8 33 L10 38" fill="none" stroke="${z.chip}" stroke-width="1.5"/>`,
+  (z) => `<path d="M31 2 L33 7 L38 8" fill="none" stroke="${z.chip}" stroke-width="1.5"/><circle cx="6" cy="34" r="1.3" fill="${z.chip}"/>`,
+  (z) => `<path d="M33 38 L34 33 L38 31" fill="none" stroke="${z.chip}" stroke-width="1.5"/>`,
+];
+const ground = (z, k) => uri(40, 40, `<rect width="40" height="40" rx="3" fill="${z.chip}"/>`
+  + `<rect x="1" y="1" width="38" height="37" rx="3" fill="${z.floor}"/>${FLOOR_MARKS[k](z)}`);
+
+// 빈 바닥에 드문드문 놓이는 것. 숫자가 있는 칸에는 두지 않는다.
+const PROPS = [
+  (z) => `<g fill="none" stroke="${z.chip}" stroke-width="3" stroke-linecap="round"><path d="M13 25 L27 17"/></g><g fill="${z.chip}"><circle cx="11.4" cy="24" r="2.4"/><circle cx="13.6" cy="27.4" r="2.4"/><circle cx="26.6" cy="14.8" r="2.4"/><circle cx="28.8" cy="18" r="2.4"/></g>`,
+  (z) => `<g fill="${z.chip}"><path d="M11 27 L14 21 L20 22 L21 28 Z"/><path d="M22 28 L24 23 L29 25 L29 28 Z"/><path d="M17 20 L19 16 L23 18 L22 21 Z"/></g>`,
+  (z) => `<ellipse cx="20" cy="22" rx="10" ry="5.4" fill="${z.accent}" opacity="0.35"/><path d="M14 21 Q17 19 20 20.4" fill="none" stroke="#fff" stroke-width="1.2" opacity="0.6"/>`,
+];
+const prop = (z, k) => uri(40, 40, PROPS[k](z));
+
+// 방을 두른 돌벽. 벽돌 두 줄이 되풀이된다.
+const wall = (z) => uri(48, 28, `<rect width="48" height="28" fill="${z.joint}"/><g fill="${z.wall}" stroke="${z.dark}" stroke-width="0.8" stroke-opacity="0.5">`
+  + '<rect x="1" y="1" width="22" height="12" rx="2"/><rect x="25" y="1" width="22" height="12" rx="2"/>'
+  + '<rect x="-11" y="15" width="22" height="12" rx="2"/><rect x="13" y="15" width="22" height="12" rx="2"/><rect x="37" y="15" width="22" height="12" rx="2"/></g>');
+
+const FLAME = '<path class="flame" d="M10 2 C11 7 16 9 15 14 A5 5 0 0 1 5 14 C5 10 9 8 10 2 Z" fill="#ff9d2e"/><path class="flame" d="M10 8 C10.6 11 13 12 12.6 14.6 A2.7 2.7 0 0 1 7.4 14.6 C7.4 12.4 9.6 11 10 8 Z" fill="#ffe28a"/>';
+const torch = () => `<svg class="torch" viewBox="0 0 20 30" aria-hidden="true">${FLAME}<path d="M6 18 H14 L12.4 28 H7.6 Z" fill="#8a5a33" stroke="${INK}" stroke-width="1"/></svg>`;
+
+// 지금 서 있는 자리를 알리는 등불.
+const LAMP = `<path d="M8 5 A4 4 0 0 1 16 5" fill="none" stroke="#6b4a22" stroke-width="2"/><path d="M5.6 6.4 H18.4 L17 9 H7 Z" fill="#6b4a22"/>`
+  + `<path d="M7 9 H17 L18 19 H6 Z" fill="#ffd766" stroke="#6b4a22" stroke-width="1.4"/><path d="M12 10.6 C12.6 13 15 14 14.4 16.4 A2.5 2.5 0 0 1 9.6 16.4 C9.6 14.4 11.6 13.4 12 10.6 Z" fill="#ff8a1f"/><path d="M5 19 H19 V21.6 H5 Z" fill="#6b4a22"/>`;
+const lamp = () => `<svg viewBox="0 0 24 24" aria-hidden="true">${LAMP}</svg>`;
+
+// --- 끝났을 때의 그림 ---
+
+const frame = (inner) => `<svg class="scene" viewBox="0 0 160 84" aria-hidden="true"><rect width="160" height="84" rx="10" fill="#0d0914"/>${inner}</svg>`;
+
+// 아래로 내려가는 계단. 내려다본 모양이라 멀어질수록 좁고 어둡다. 다음 구역의 빛깔로 칠한다.
+function stairs(z) {
+  let steps = '';
+  for (let k = 0; k < 6; k++) {
+    const half = 56 - k * 7;
+    const y = 18 + k * 11;
+    const fade = (1 - k * 0.16).toFixed(2);
+    steps += `<path d="M${80 - half} ${y} H${80 + half} L${80 + half - 5} ${y + 11} H${80 - half + 5} Z" fill="${z.stone}" opacity="${fade}"/>`
+      + `<path d="M${80 - half} ${y} H${80 + half}" stroke="${z.light}" stroke-width="2" opacity="${fade}"/>`;
   }
-  return `M${points.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`;
+  return frame(`<path d="M12 10 H148 L112 84 H48 Z" fill="${z.wall}"/><path d="M20 14 H140 L108 84 H52 Z" fill="#07040b"/>${steps}`
+    + `<circle cx="80" cy="26" r="34" fill="#ffb347" opacity="0.14"/><circle cx="80" cy="24" r="19" fill="#ffd27a" opacity="0.28"/><g transform="translate(67 5) scale(1.08)">${LAMP}</g>`);
 }
 
-function figure(level) {
-  const { r, rows } = EYES[level];
-  let out = `<path class="md-body md-body-${level}" d="${body(level)}" stroke-width="3" stroke-linejoin="round"/>`;
-  for (const [y, count] of rows) {
-    const gap = r * 2 + 1.8;
-    for (let k = 0; k < count; k++) {
-      const x = 24 + (k - (count - 1) / 2) * gap;
-      out += `<circle class="md-eye" cx="${x.toFixed(1)}" cy="${y}" r="${r}"/>`
-        + `<circle class="md-pupil" cx="${x.toFixed(1)}" cy="${(y + r * 0.2).toFixed(1)}" r="${(r * 0.46).toFixed(1)}"/>`;
-    }
-  }
-  return out;
-}
+const gazes = (list) => list.map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.72}" fill="${EYE}"/><circle cx="${x}" cy="${y}" r="${r * 0.42}" fill="${INK}"/>`).join('');
+// 넘어져 꺼진 등불과 어둠 속의 눈.
+const darkness = () => frame(`<path d="M0 70 H160 V74 A10 10 0 0 1 150 84 H10 A10 10 0 0 1 0 74 Z" fill="#211a2c"/><g transform="translate(66 76) rotate(-82) scale(1.15)" opacity="0.9">${LAMP.replace('#ffd766', '#4b4257').replace('#ff8a1f', '#322a3d')}</g>`
+  + '<path d="M96 60 C94 54 101 52 98 45 C96 41 100 38 99 34" fill="none" stroke="#6c6478" stroke-width="2" stroke-linecap="round" opacity="0.7"/>'
+  + gazes([[28, 28, 5], [42, 28, 5], [117, 20, 4], [128, 18, 4], [139, 20, 4], [66, 15, 3.4], [76, 15, 3.4], [122, 30, 4], [134, 30, 4]]));
+// 무너진 길.
+const rubble = (z) => frame(`<path d="M22 84 V40 A58 34 0 0 1 138 40 V84 Z" fill="${z.wall}"/><path d="M32 84 V42 A48 30 0 0 1 128 42 V84 Z" fill="#07040b"/>`
+  + `<g fill="${z.stone}" stroke="${z.joint}" stroke-width="2" stroke-linejoin="round"><path d="M34 84 L38 64 L56 60 L64 84 Z"/><path d="M58 84 L62 58 L84 54 L94 84 Z"/><path d="M90 84 L94 62 L114 60 L126 84 Z"/><path d="M48 62 L54 44 L74 42 L78 58 Z"/><path d="M78 56 L84 38 L104 44 L106 62 Z"/><path d="M66 43 L74 28 L90 32 L88 42 Z"/></g>`
+  + `<path d="M42 68 L53 64 M66 62 L80 58 M98 66 L110 63 M57 48 L70 46 M87 42 L100 47" stroke="${z.light}" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>`);
+// 굴 끝의 보석.
+const treasure = (z) => frame(`<circle cx="80" cy="44" r="40" fill="#ffcf6a" opacity="0.12"/><circle cx="80" cy="44" r="27" fill="#ffcf6a" opacity="0.18"/>`
+  + `<path d="M50 84 L56 68 H104 L110 84 Z" fill="${z.stone}" stroke="${z.light}" stroke-width="1.6"/>`
+  + '<path d="M64 34 L72 24 H88 L96 34 L80 64 Z" fill="#ffcf4d" stroke="#fff3c2" stroke-width="1.6" stroke-linejoin="round"/><path d="M64 34 H96 M72 24 L75 34 L80 64 L85 34 L88 24" fill="none" stroke="#b9791b" stroke-width="1.3"/>'
+  + '<path d="M40 24 V32 M36 28 H44 M118 18 V26 M114 22 H122 M124 50 V56 M121 53 H127" stroke="#ffe9a8" stroke-width="1.8" stroke-linecap="round"/>');
 
-// 단서의 종류. 색만이 아니라 모양으로도 갈리게 숫자 위에 작게 붙인다.
+// --- 단서의 종류와 도구 아이콘 ---
+
+// 색만이 아니라 모양으로도 갈리게 숫자 위에 작게 붙인다.
 const KINDS = {
   sum: '<path d="M12 5 V19 M5 12 H19"/>',
   max: '<path d="M4 17 L4 8 L8.5 12 L12 5.5 L15.5 12 L20 8 L20 17 Z" fill="currentColor"/>',
   cross: '<path d="M12 2.5 V21.5 M2.5 12 H21.5 M9 5.5 L12 2.5 L15 5.5 M9 18.5 L12 21.5 L15 18.5 M5.5 9 L2.5 12 L5.5 15 M18.5 9 L21.5 12 L18.5 15"/>',
   count: '<g fill="currentColor" stroke="none"><circle cx="6" cy="8" r="3"/><circle cx="18" cy="8" r="3"/><circle cx="12" cy="17" r="3"/></g>',
 };
-
 const LANTERN = '<path d="M9 5 A3 3 0 0 1 15 5"/><path d="M7 7.5 H17"/><path d="M8 7.5 L7 18 H17 L16 7.5"/><path d="M6.5 20.5 H17.5"/><path d="M12 15.8 C10 14.4 11.2 12.6 12 11 C12.8 12.6 14 14.4 12 15.8 Z" fill="currentColor"/>';
 
 const line = (inner) => '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
   + ` stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
-
 const kind = (name) => line(KINDS[name]);
 const lantern = () => line(LANTERN);
-const foe = (level) => `<svg class="foe-ico" viewBox="0 0 48 48" aria-hidden="true">${figure(level)}</svg>`;
 
-const api = { figure, foe, kind, lantern };
+const api = {
+  figure, remains, foe, ZONES, zoneOf, slab, ground, prop, wall, torch, lamp,
+  stairs, darkness, rubble, treasure, kind, lantern,
+  SLABS: SLAB_MARKS.length, GROUNDS: FLOOR_MARKS.length, PROPS: PROPS.length,
+};
 
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.MineDungeonArt = api;

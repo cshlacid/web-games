@@ -1,66 +1,41 @@
-/* 닫힌 칸은 밝은 테마에서도 어둡다. 불을 밝혀 들어가는 굴이라 "아직 어두운 곳"과 "등불이
-   닿은 곳"이 갈리는 것이 이 게임의 그림이다. */
+/* **밝은 테마에서도 어둡다.** 등불 하나로 굴을 밝히며 내려가는 게임이라 화면 전체가 굴속이다.
+   대신 등불이 닿은 바닥은 밝은 돌이고 숫자는 짙은 색이라, 햇빛 아래에서도 어두운 방에서도
+   같은 대비로 읽힌다. 구역마다 바뀌는 색(--stone 등)은 main.js가 art.js의 ZONES에서 옮긴다. */
 :root {
-  --bg: #ece6d8;
-  --fg: #2f2938;
-  --muted: #776f7c;
-  --line: #cfc6b6;
-  --rock: #5a5170;
-  --rock-edge: #463e59;
-  --rock-ink: #f4eeda;
-  --lit: #fbf5e2;
-  --lit-edge: #e3d8bf;
-  --slain: #f3dfd0;
-  --reach: #ffd76b;
-  --hint: #f0a830;
-  --hp: #c2453f;
-  --xp: #3b7f78;
-  --pip-off: #d6cdbd;
-  --sum: #2f2938;
-  --max: #b0382f;
-  --cross: #1d6f69;
-  --count: #3f57a8;
-  --btn-bg: #463e59;
-  --btn-fg: #fbf5e2;
-  --sheet-bg: #fffdf6;
-  --scrim: rgba(236, 230, 216, 0.7);
+  color-scheme: dark;
+  --bg: #0e0a14;
+  --fg: #efe4cb;
+  --muted: #a99fae;
+  --line: #4a4157;
+  --ink: #231a2b;
+  --glow: #ffb347;
+  --reach: #ffd24a;
+  --hint: #ff9d2e;
+  --hp: #e5574d;
+  --xp: #4fb3a6;
+  --pip-off: #332b3f;
+  --sum: #231a2b;
+  --max: #a3261f;
+  --cross: #0d5c57;
+  --count: #30429a;
+  --btn-bg: #6b4a22;
+  --btn-fg: #fff3d6;
+  --sheet-bg: #1f1829;
+  --scrim: rgba(8, 5, 12, 0.66);
+  --wall: #262f29;
+  --joint: #171d19;
+  --edge: #7f8f78;
 
-  --pad-x: clamp(10px, 4vmin, 28px);
+  --pad-x: clamp(8px, 2.6vmin, 28px);
   --app-max: 460px;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #14111b;
-    --fg: #e9e2d2;
-    --muted: #978fa0;
-    --line: #353043;
-    --rock: #3d3650;
-    --rock-edge: #2b2639;
-    --rock-ink: #f0e8d2;
-    --lit: #2a2521;
-    --lit-edge: #3b342d;
-    --slain: #3d2826;
-    --reach: #8a6a1f;
-    --hint: #d9962a;
-    --hp: #e0665d;
-    --xp: #58ada3;
-    --pip-off: #38323f;
-    --sum: #f3ead4;
-    --max: #ff8f80;
-    --cross: #74d0c4;
-    --count: #a3b6ff;
-    --btn-bg: #574d72;
-    --sheet-bg: #1f1b29;
-    --scrim: rgba(20, 17, 27, 0.72);
-  }
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 
 body {
-  background: var(--bg);
+  /* 위쪽에서 등불빛이 번지고 아래로 갈수록 깜깜하다. */
+  background: radial-gradient(120% 60% at 50% 30%, var(--wall), var(--bg) 75%) no-repeat, var(--bg);
   color: var(--fg);
   font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     "Helvetica Neue", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
@@ -113,37 +88,41 @@ h1 {
 }
 .back:hover { opacity: 1; }
 
-/* 층 고르개. 지난 층은 아래에 줄이 하나 붙는다. */
-.floors { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+/* 층 고르개는 오른쪽으로 한 단씩 내려가는 계단이다(단 높이는 main.js의 --drop). 지난 층에는
+   등불빛 줄이 남는다. */
+.floors { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; align-items: end; }
 .floor {
   position: relative;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: none;
-  color: inherit;
+  margin-top: var(--drop);
+  height: 34px;
+  border: 0;
+  border-top: 3px solid var(--step-edge);
+  border-radius: 3px 3px 0 0;
+  background: var(--step);
+  color: var(--fg);
   font-family: inherit;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  height: 32px;
   padding: 0;
   cursor: pointer;
 }
 .floor.done::after {
   content: "";
   position: absolute;
-  left: 30%; right: 30%; bottom: 4px;
-  height: 2px;
+  left: 28%; right: 28%; bottom: 4px;
+  height: 3px;
   border-radius: 2px;
-  background: var(--hint);
+  background: var(--glow);
 }
-.floor[aria-pressed="true"] { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-fg); }
+.floor[aria-pressed="true"] { background: var(--glow); border-top-color: #ffe6b0; color: var(--ink); }
+.floor[aria-pressed="true"].done::after { background: var(--ink); }
 
 .legend { display: flex; flex-direction: column; gap: 3px; font-size: 13px; line-height: 1.4; }
 .legend p { margin: 0; display: flex; align-items: flex-start; gap: 6px; }
-.legend .ico { flex: none; width: 15px; height: 15px; margin-top: 2px; }
-.legend b { font-weight: 800; margin-inline-end: 4px; }
+.legend .ico { flex: none; color: var(--glow); width: 15px; height: 15px; margin-top: 2px; }
+.legend b { font-weight: 800; margin-inline-end: 4px; color: #ffd98f; }
 
 .status { display: flex; align-items: stretch; gap: 10px; }
 .gauges { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
@@ -160,8 +139,8 @@ h1 {
   min-width: 74px;
   border: 0;
   border-radius: 10px;
-  background: var(--xp);
-  color: var(--bg);
+  background: linear-gradient(#ffd98f, var(--glow));
+  color: var(--ink);
   font: inherit;
   font-size: 14px;
   font-weight: 800;
@@ -169,41 +148,91 @@ h1 {
 }
 .level-up:disabled { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); cursor: default; }
 
+/* 돌벽으로 두른 방. 위쪽 문틀에 방 이름이 있고 양옆에 횃불이 걸린다. */
 .board-wrap { position: relative; display: flex; justify-content: center; }
-.board { display: grid; gap: 2px; }
+.chamber {
+  padding: 0 6px 6px;
+  border-radius: 10px 10px 6px 6px;
+  background-color: var(--wall);
+  background-image: var(--bricks);
+  background-size: 48px 28px;
+  border: 1px solid var(--edge);
+}
+.lintel { height: 26px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; }
+.lintel b {
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--joint);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--fg);
+}
+.torch { width: 16px; height: 24px; display: block; }
+
+/* 빛은 돌과 바닥 위, 숫자와 후보 아래에 깔린다(z-index 1과 2). 숫자까지 덮으면 등불 옆의
+   숫자가 오히려 흐려진다. */
+.board { position: relative; isolation: isolate; display: grid; gap: 2px; background: var(--joint); border-radius: 5px; }
 
 /* 칸 안의 그림과 글자는 판을 만들 때 다 넣어 두고 보이기만 바꾼다 — 손가락 밑의 요소를
-   갈아 끼우지 않는다(저장소 규칙). */
+   갈아 끼우지 않는다(저장소 규칙).
+
+   닫힌 칸은 밝힌 자리에서 멀수록 어둡다(fog-1, fog-2). 어둠은 돌 위에만 깔고(::before) 적어 둔
+   후보는 그 위에 있어, 멀리 있는 칸에 적은 것도 똑같이 읽힌다. */
 .cell {
   position: relative;
   width: var(--cell);
   height: var(--cell);
   padding: 0;
   border: 0;
-  border-radius: 6px;
-  background: var(--rock);
-  box-shadow: inset 0 -3px 0 var(--rock-edge);
-  color: var(--rock-ink);
+  border-radius: 5px;
+  background: var(--stone) var(--slab) center / 100% 100% no-repeat;
+  color: var(--fg);
   font-family: inherit;
   cursor: pointer;
-  overflow: hidden;
 }
 .cell > * { pointer-events: none; }
+.cell .num, .cell .mark, .cell .kind { z-index: 2; }
+.cell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  background: #07040b;
+  opacity: 0;
+  pointer-events: none;
+}
+.cell.fog-1::before { opacity: 0.3; }
+.cell.fog-2::before { opacity: 0.52; }
 .cell:focus-visible, .mode:focus-visible, .floor:focus-visible, .tool:focus-visible, .level-up:focus-visible {
-  outline: 2px solid var(--hint);
+  outline: 2px solid var(--glow);
   outline-offset: 1px;
 }
-.cell.open { background: var(--lit); box-shadow: inset 0 0 0 1px var(--lit-edge); color: var(--sum); }
-.cell.slain { background: var(--slain); }
-.cell.reach { box-shadow: inset 0 0 0 3px var(--reach); }
-.cell.lit { box-shadow: inset 0 0 0 3px var(--hint); }
-.cell.source { box-shadow: inset 0 0 0 3px var(--xp); }
+.cell.open { background: var(--floor) var(--ground) center / 100% 100% no-repeat; color: var(--sum); }
+.cell.open.bare { background: var(--prop, none) center / 100% 100% no-repeat, var(--floor) var(--ground) center / 100% 100% no-repeat; }
+/* 밝히는 것은 테두리로 두른다. 어둠 위에 얹혀야 멀리 있는 칸에서도 보인다. */
+.cell.reach::after, .cell.lit::after, .cell.source::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 3px solid var(--reach);
+  border-radius: 5px;
+  pointer-events: none;
+}
+.cell.lit::after { border-color: var(--hint); background: rgba(255, 157, 46, 0.2); }
+.cell.source::after { border-color: #1f8f82; }
 
-.foe { position: absolute; inset: 0; width: 100%; height: 100%; visibility: hidden; }
-.cell.slain .foe { visibility: visible; opacity: 0.3; }
-.cell.killer { background: var(--hp); box-shadow: none; }
-.cell.killer .foe { visibility: visible; opacity: 1; }
+.foe { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; visibility: hidden; }
+.cell.slain .foe, .cell.killer .foe { visibility: visible; }
+.foe .alive { opacity: 0; }
+.foe .dead { opacity: 0.34; }
+.cell.killer { background: #5a1418; z-index: 4; }
+.cell.killer .foe .alive { opacity: 1; }
+.cell.killer .foe .dead { opacity: 0; }
 .cell.killer .num, .cell.killer .kind { visibility: hidden; }
+
+/* 덮고 있던 돌. 열릴 때 부서져 사라지는 것만 맡고 평소에는 없다. */
+.rock { position: absolute; inset: 0; border-radius: 5px; background: var(--slab) center / 100% 100% no-repeat; opacity: 0; }
 
 .num {
   position: absolute;
@@ -218,9 +247,9 @@ h1 {
 .cell .kind { position: absolute; top: 2px; left: 2px; width: 28%; height: 28%; visibility: hidden; }
 .kind .ico { display: block; width: 100%; height: 100%; }
 .mixed .cell.open.has-num .kind { visibility: visible; }
-.cell.open.k-max, .legend .k-max .ico, .legend .k-max b { color: var(--max); }
-.cell.open.k-cross, .legend .k-cross .ico, .legend .k-cross b { color: var(--cross); }
-.cell.open.k-count, .legend .k-count .ico, .legend .k-count b { color: var(--count); }
+.cell.open.k-max { color: var(--max); }
+.cell.open.k-cross { color: var(--cross); }
+.cell.open.k-count { color: var(--count); }
 
 .mark {
   position: absolute;
@@ -232,21 +261,47 @@ h1 {
   font-weight: 700;
   letter-spacing: 0.02em;
   text-align: center;
-  color: var(--reach);
+  color: #ffe27a;
+  text-shadow: 0 1px 2px #000, 0 0 3px #000;
 }
-@media (prefers-color-scheme: dark) { .mark { color: #ffd76b; } }
+/* 등불 바로 옆의 밝아진 돌에서도 후보가 읽히게 바탕을 깐다(없으면 대비가 3 아래로 떨어진다). */
+.mark:not(:empty) { background: rgba(7, 4, 11, 0.5); border-radius: 5px; }
 .mark.many { font-size: calc(var(--cell) * 0.27); }
 .cell.open .mark { visibility: hidden; }
 
 .board.over .cell { cursor: default; }
 
-/* 괴물 */
-.md-body { stroke: none; }
-.md-body-1 { fill: #8a7fa8; } .md-body-2 { fill: #6f7fb5; } .md-body-3 { fill: #4f8a86; }
-.md-body-4 { fill: #7d7a3e; } .md-body-5 { fill: #b0702f; } .md-body-6 { fill: #a9483f; }
-.md-body-7 { fill: #7a2f63; }
-.md-eye { fill: #fff3c4; }
-.md-pupil { fill: #1d1728; }
+/* 지금 서 있는 자리의 등불과 그 둘레의 빛. 빛은 숫자의 대비를 해치지 않게 옅게 얹고, 최대
+   체력이 늘수록 넓어진다. */
+.lights { z-index: 1; }
+.lamp { z-index: 2; }
+.halo, .lamp { position: absolute; left: 0; top: 0; pointer-events: none; }
+.halo {
+  width: calc(var(--cell) * var(--reach-cells) * 2);
+  height: calc(var(--cell) * var(--reach-cells) * 2);
+  margin: calc(var(--cell) * (0.5 - var(--reach-cells)));
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 180, 80, 0.42), rgba(255, 170, 70, 0.16) 55%, rgba(255, 170, 70, 0));
+}
+.lights { position: absolute; inset: 0; overflow: hidden; border-radius: 5px; pointer-events: none; }
+.lamp { width: calc(var(--cell) * 0.4); height: calc(var(--cell) * 0.4); margin-left: calc(var(--cell) * 0.6); margin-top: calc(var(--cell) * -0.03); }
+.lamp svg { display: block; width: 100%; height: 100%; }
+.board.dark .lights { background: rgba(7, 4, 11, 0.6); z-index: 3; }
+.board.dark .halo, .board.dark .lamp { visibility: hidden; }
+
+.hit-num {
+  position: absolute;
+  left: 0; top: 0;
+  width: var(--cell);
+  text-align: center;
+  font-size: calc(var(--cell) * 0.56);
+  font-weight: 900;
+  line-height: var(--cell);
+  color: #ff5b4d;
+  text-shadow: 0 0 2px #1a0508, 0 0 2px #1a0508, 0 2px 3px #1a0508;
+  pointer-events: none;
+  z-index: 5;
+}
 
 /* 두 줄 자리를 늘 비워 둔다. 말이 길어질 때마다 아래 단추가 밀리면 잘못 누른다. */
 .toast {
@@ -267,15 +322,15 @@ h1 {
 .mode {
   flex: 1;
   min-width: 0;
-  height: 50px;
+  height: 48px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: none;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
   color: inherit;
   font: inherit;
   font-size: 16px;
@@ -284,11 +339,12 @@ h1 {
   cursor: pointer;
 }
 .mode b { line-height: 1; }
+.mode .foe-ico { width: 22px; height: 22px; }
 .mode.open-mode { flex: 1.5; font-size: 13px; white-space: nowrap; }
 .mode .left { display: flex; align-items: center; gap: 1px; font-size: 12px; line-height: 1; font-variant-numeric: tabular-nums; }
 .mode .left i { font-style: normal; }
 .mode.gone .left { opacity: 0.35; }
-.foe-ico { width: 18px; height: 18px; display: block; }
+.foe-ico { display: block; }
 .mode .ico { width: 20px; height: 20px; }
 .mode[aria-pressed="true"] { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-fg); }
 
@@ -296,11 +352,11 @@ h1 {
 .tool {
   display: flex; align-items: center; justify-content: center; gap: 6px;
   border: 1px solid var(--line);
-  border-radius: 12px;
-  background: none;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
   color: inherit;
   font-family: inherit;
-  min-height: 44px;
+  min-height: 40px;
   padding: 6px 4px;
   cursor: pointer;
 }
@@ -321,6 +377,7 @@ h1 {
   white-space: nowrap;
   cursor: pointer;
 }
+.scene { display: block; width: 100%; max-width: 230px; margin: 0 auto; }
 .btn.ghost { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--fg); }
 
 /* 도움말 시트. 껍데기는 shared/sheet.css, 결과 덮개는 shared/result.css. */
@@ -340,9 +397,56 @@ h1 {
 .help-list { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
 .help-list li { margin-bottom: 6px; }
 
+/* 움직임은 줄이기를 요청하지 않은 기기에서만 켠다. 꺼도 상태는 그대로 다 보인다. */
 @media (prefers-reduced-motion: no-preference) {
-  .cell.pop .num, .cell.pop .foe { animation: md-pop 0.18s ease-out; }
-  .status.hurt .hp { animation: md-shake 0.22s linear; }
+  .halo, .lamp { transition: transform 0.28s ease-out; }
+  .halo { animation: md-breathe 3.2s ease-in-out infinite; }
+  .flame { transform-origin: 10px 18px; animation: md-flame 0.9s ease-in-out infinite alternate; }
+  .torch:last-child .flame { animation-delay: -0.45s; }
+  .cell::before { transition: opacity 0.35s ease-out; }
+
+  .cell.crumble .rock { animation: md-crumble 0.3s ease-in var(--wait, 0s) both; }
+  .cell.crumble .num, .cell.crumble .kind { animation: md-show 0.2s ease-out var(--wait, 0s) both; }
+
+  /* 잡는 순간: 괴물이 튀어나왔다가 가라앉고, 그제야 숫자가 보인다. */
+  .cell.fight { z-index: 3; }
+  .cell.fight .alive { animation: md-lunge 0.55s ease-out both; transform-origin: 24px 26px; }
+  .cell.fight .dead { animation: md-settle 0.3s ease-out 0.4s both; }
+  .cell.fight .num, .cell.fight .kind { animation: md-show 0.2s ease-out 0.45s both; }
+  .hit-num { animation: md-rise 0.8s ease-out both; }
+  .status.hurt .hp { animation: md-shake 0.26s linear; }
+  .chamber.hurt { animation: md-shake 0.26s linear; }
+
+  /* 레벨업: 서 있는 자리에서 빛이 한 번 크게 번진다. */
+  .board.flare .lights::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at var(--at-x) var(--at-y), rgba(255, 226, 150, 0.85), rgba(255, 190, 90, 0.35) 45%, rgba(255, 190, 90, 0) 80%);
+    animation: md-flare 0.7s ease-out both;
+  }
+  .status.up .hp .pip { animation: md-fill 0.4s ease-out both; }
+
+  /* 지는 순간: 괴물이 덮치고 등불이 꺼진다. */
+  .cell.killer .alive { animation: md-pounce 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both; transform-origin: 24px 26px; }
+  .board.dark .lights { animation: md-snuff 0.7s ease-out both; }
+  .result { animation-delay: 0.45s; animation-fill-mode: both; }
+
+  /* 층을 옮기면 방이 아래에서 올라온다 — 사람이 내려간 것이다. */
+  .chamber.descend { animation: md-descend 0.5s ease-out both; }
 }
-@keyframes md-pop { from { transform: scale(0.6); } to { transform: none; } }
-@keyframes md-shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+@keyframes md-breathe { 50% { opacity: 0.78; } }
+@keyframes md-flame { from { transform: scale(1, 0.92) skewX(-3deg); } to { transform: scale(0.94, 1.08) skewX(4deg); } }
+@keyframes md-crumble { 0% { opacity: 1; transform: none; } 40% { opacity: 1; transform: scale(0.94) rotate(-2deg); } 100% { opacity: 0; transform: scale(0.5) rotate(5deg); } }
+@keyframes md-show { from { opacity: 0; } to { opacity: 1; } }
+@keyframes md-lunge { 0% { opacity: 1; transform: scale(0.4); } 35% { opacity: 1; transform: scale(1.3); } 60% { opacity: 1; transform: scale(1.05) rotate(-6deg); } 100% { opacity: 0; transform: scale(0.8, 0.4) translateY(14px); } }
+@keyframes md-settle { from { opacity: 0; } to { opacity: 0.34; } }
+@keyframes md-rise { 0% { opacity: 0; translate: 0 20%; } 25% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; translate: 0 -70%; } }
+@keyframes md-shake { 20% { transform: translateX(-4px); } 50% { transform: translateX(3px); } 80% { transform: translateX(-2px); } }
+@keyframes md-flare { from { opacity: 1; } to { opacity: 0; } }
+@keyframes md-fill { from { opacity: 0.2; transform: scaleY(0.4); } to { opacity: 1; transform: none; } }
+@keyframes md-pounce { from { transform: scale(0.3); } to { transform: scale(1.18); } }
+@keyframes md-snuff { from { background-color: rgba(7, 4, 11, 0); } }
+@keyframes md-descend { from { opacity: 0; transform: translateY(26px) scale(0.97); } to { opacity: 1; transform: none; } }
+/* 멈춰 있을 때는 떠오르는 숫자가 남아 있지 않게 아예 보이지 않는다. */
+@media (prefers-reduced-motion: reduce) { .hit-num { display: none; } }

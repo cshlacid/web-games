@@ -5,15 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title data-i18n="game.minedungeon">어둑굴</title>
 <meta name="description" content="약한 괴물부터 잡으며 강해지는 지뢰찾기 던전" data-i18n-attr="content=meta.desc">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect x='1.5' y='1.5' width='21' height='21' rx='5' fill='%234a4260'/><circle cx='12' cy='8.5' r='3.6' fill='%23ffe9a8'/><circle cx='7.4' cy='15.8' r='3.6' fill='%23ffe9a8'/><circle cx='16.6' cy='15.8' r='3.6' fill='%23ffe9a8'/><circle cx='12' cy='9' r='1.6' fill='%23221c30'/><circle cx='7.4' cy='16.3' r='1.6' fill='%23221c30'/><circle cx='16.6' cy='16.3' r='1.6' fill='%23221c30'/></svg>">
 <link rel="manifest" href="../../manifest.json">
 <link rel="apple-touch-icon" href="../../icons/icon-180.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="어둑굴" data-i18n-attr="content=game.minedungeon">
-<meta name="theme-color" content="#ece6d8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#14111b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0e0a14">
 <link rel="stylesheet" href="../../shared/base.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="../../shared/result.css">
@@ -52,9 +51,13 @@
   </div>
 
   <div class="board-wrap">
-    <div class="board" id="board" role="group" aria-label="굴" data-i18n-attr="aria-label=md.board"></div>
+    <div class="chamber" id="chamber">
+      <div class="lintel" id="zone"></div>
+      <div class="board" id="board" role="group" aria-label="굴" data-i18n-attr="aria-label=md.board"></div>
+    </div>
     <div class="result" id="result" role="status" aria-live="polite" hidden>
       <div class="result-card">
+        <div id="result-scene"></div>
         <p class="sheet-title" id="result-title"></p>
         <p class="sheet-note" id="result-note"></p>
         <div class="sheet-actions" id="result-actions"></div>

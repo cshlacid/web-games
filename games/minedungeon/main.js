@@ -17,9 +17,10 @@ const SAVE_KEY = 'web-games.minedungeon';
 // 져 있을 수 있다. 두던 판만 버리고 지난 층 기록은 그대로 읽는다.
 const RULES = 2;
 const GAP = 2;
+const FRAME = 14;   // 판을 두른 돌벽의 좌우 두께(style.css의 .chamber)
 // 높이에 맞추느라 칸을 이보다 줄이지는 않는다. 모자라면 아래 도구줄이 밀려나 스크롤된다 —
 // 칸을 잘못 누르면 판이 끝나는 게임이라 한 화면에 다 넣는 것보다 칸 크기가 먼저다.
-const MIN_CELL = 38;
+const MIN_CELL = 36;
 const MAX_CELL = 58;
 const OPEN = 'open';
 
@@ -28,13 +29,14 @@ const el = {
   app: document.querySelector('.app'),
   floors: $('floors'), legend: $('legend'), status: document.querySelector('.status'),
   hp: $('hp'), xp: $('xp'), hpPips: $('hp-pips'), xpPips: $('xp-pips'), levelUp: $('level-up'),
-  board: $('board'), toast: $('toast'), modes: $('modes'),
+  board: $('board'), chamber: $('chamber'), zone: $('zone'), toast: $('toast'), modes: $('modes'),
   hint: $('hint'), same: $('same'), newGame: $('new-game'),
-  result: $('result'), resultTitle: $('result-title'), resultNote: $('result-note'), resultActions: $('result-actions'),
+  result: $('result'), resultTitle: $('result-title'), resultNote: $('result-note'), resultActions: $('result-actions'), resultScene: $('result-scene'),
 };
 
 let game = null;   // { floor, seed, board, state, marks, log, hints, ups }
 let cells = [];    // 칸마다 { node, foe, num, mark }
+let lights = null; // 판 위에 얹는 빛 { layer, halo, lamp }
 let mode = OPEN;
 let risky = -1;    // 한 번 더 누르면 여는 칸
 
@@ -90,10 +92,13 @@ function measure({ w, h }) {
   const pad = getComputedStyle(document.body);
   const rest = el.app.offsetHeight - el.board.offsetHeight
     + parseFloat(pad.paddingTop) + parseFloat(pad.paddingBottom);
-  const wide = Math.floor((room - GAP * (w - 1)) / w);
+  const wide = Math.floor((room - FRAME - GAP * (w - 1)) / w);
   const tall = Math.floor((window.innerHeight - rest - GAP * (h - 1)) / h);
   return Math.min(MAX_CELL, wide, Math.max(MIN_CELL, tall));
 }
+
+// 칸마다 돌 모양을 고르는 수. 판을 다시 그려도 같은 칸은 같은 돌이어야 한다.
+const chip = (i) => ((Math.imul(i + 1, 2654435761) ^ game.seed) >>> 9);
 
 function build() {
   const { board } = game;
@@ -115,16 +120,68 @@ function build() {
     num.className = 'num';
     const mark = document.createElement('span');
     mark.className = 'mark';
-    node.append(foe, kind, num, mark);
+    const rock = document.createElement('span');
+    rock.className = 'rock';
+    const pick = chip(i);
+    node.style.setProperty('--slab', `var(--slab-${pick % Art.SLABS})`);
+    node.style.setProperty('--ground', `var(--ground-${pick % Art.GROUNDS})`);
+    if (pick % 5 === 0) node.style.setProperty('--prop', `var(--prop-${(pick >> 4) % Art.PROPS})`);
+    node.append(foe, kind, num, mark, rock);
     el.board.append(node);
     return { node, foe, num, mark };
   });
+  const layer = document.createElement('div');
+  layer.className = 'lights';
+  const halo = document.createElement('div');
+  halo.className = 'halo';
+  layer.append(halo);
+  const lamp = document.createElement('div');
+  lamp.className = 'lamp';
+  lamp.innerHTML = Art.lamp();
+  el.board.append(layer, lamp);
+  lights = { layer, halo, lamp };
   fitBoard();
+}
+
+// 등불을 지금 서 있는 칸(마지막에 연 칸)으로 옮긴다.
+function moveLamp() {
+  const { w } = game.board;
+  const step = parseFloat(el.board.style.getPropertyValue('--cell')) + GAP;
+  const x = (game.at % w) * step;
+  const y = Math.floor(game.at / w) * step;
+  for (const node of [lights.halo, lights.lamp]) node.style.transform = `translate(${x}px, ${y}px)`;
+  el.board.style.setProperty('--at-x', `${x + step / 2}px`);
+  el.board.style.setProperty('--at-y', `${y + step / 2}px`);
+  // 강해질수록 멀리 비춘다.
+  el.board.style.setProperty('--reach-cells', String(2.2 + (game.state.max - game.board.hp) * 0.2));
+}
+
+// 닫힌 칸이 밝힌 자리에서 얼마나 떨어졌나. 1이면 바로 옆이다.
+function depths() {
+  const { w, h } = game.board;
+  const depth = Array.from(game.state.open, (open) => (open ? 0 : -1));
+  let edge = depth.flatMap((d, i) => (d ? [] : [i]));
+  for (let d = 1; edge.length; d++) {
+    const next = [];
+    for (const i of edge) {
+      const x = i % w;
+      const y = Math.floor(i / w);
+      for (let b = Math.max(0, y - 1); b <= Math.min(h - 1, y + 1); b++) {
+        for (let a = Math.max(0, x - 1); a <= Math.min(w - 1, x + 1); a++) {
+          const j = b * w + a;
+          if (depth[j] < 0) { depth[j] = d; next.push(j); }
+        }
+      }
+    }
+    edge = next;
+  }
+  return depth;
 }
 
 function fitBoard() {
   el.board.style.setProperty('--cell', `${measure(game.board)}px`);
   SharedSnap.snap(el.board);
+  moveLamp();
 }
 
 // --- 그리기 ---
@@ -142,6 +199,7 @@ function pips(node, on, all) {
 function paint() {
   const { state, board, marks } = game;
   const over = state.won || state.lost;
+  const depth = depths();
   cells.forEach(({ node, foe, num, mark }, i) => {
     const open = Boolean(state.open[i]);
     const level = board.levels[i];
@@ -151,7 +209,12 @@ function paint() {
     node.classList.toggle('slain', open && level > 0 && !killer);
     node.classList.toggle('killer', killer);
     node.classList.toggle('has-num', clue > 0);
-    if (open && level && !foe.childNodes.length) foe.innerHTML = Art.figure(level);
+    node.classList.toggle('bare', open && !clue && !level);
+    node.classList.toggle('fog-1', depth[i] === 2);
+    node.classList.toggle('fog-2', depth[i] > 2);
+    if (open && level && !foe.childNodes.length) {
+      foe.innerHTML = `<g class="alive">${Art.figure(level)}</g><g class="dead">${Art.remains(level)}</g>`;
+    }
     num.textContent = clue ? String(clue) : '';
     const text = open ? '' : markText(marks[i]);
     mark.textContent = text;
@@ -170,6 +233,8 @@ function paint() {
   el.levelUp.disabled = !R.canLevel(state);
   el.hint.disabled = over;
   el.board.classList.toggle('over', over);
+  el.board.classList.toggle('dark', game.killer >= 0);
+  moveLamp();
 
   // 후보 단추가 남은 마릿수도 들고 있다. 줄을 따로 두면 그만큼 칸이 작아진다.
   const rest = R.tally(state);
@@ -202,15 +267,59 @@ function glow(list, name) {
   for (const i of list) cells[i].node.classList.add(name);
 }
 
-function pop(list) {
+// --- 움직임 ---
+//
+// 클래스를 붙였다 떼기만 하고 그림은 CSS가 움직인다. 움직임을 줄인 기기에서는 그 규칙이
+// 통째로 꺼지므로 여기서 따로 가리지 않는다.
+function play(node, name, ms) {
+  node.classList.remove(name);
+  void node.offsetWidth;
+  node.classList.add(name);
+  setTimeout(() => node.classList.remove(name), ms);
+}
+
+// 덮고 있던 돌이 부서진다. 한꺼번에 열릴 때는 연 칸에서 가까운 것부터 차례로 무너진다.
+function crumble(list, from) {
+  const { w } = game.board;
   for (const i of list) {
-    const { node } = cells[i];
-    node.classList.add('pop');
-    setTimeout(() => node.classList.remove('pop'), 220);
+    if (game.board.levels[i]) continue;
+    const far = Math.max(Math.abs((i % w) - (from % w)), Math.abs(Math.floor(i / w) - Math.floor(from / w)));
+    cells[i].node.style.setProperty('--wait', `${far * 0.045}s`);
+    play(cells[i].node, 'crumble', 360 + far * 45);
   }
 }
 
+function strike(i, level) {
+  play(cells[i].node, 'fight', 800);
+  play(el.status, 'hurt', 300);
+  // 센 놈과 싸울 때만 방이 흔들린다. 늘 흔들리면 어지럽고 센 놈이 센 줄 모른다.
+  if (level > 3) play(el.chamber, 'hurt', 300);
+  const num = document.createElement('span');
+  num.className = 'hit-num';
+  num.textContent = `-${level}`;
+  num.setAttribute('aria-hidden', 'true');
+  num.style.transform = lights.lamp.style.transform;
+  el.board.append(num);
+  setTimeout(() => num.remove(), 820);
+}
+
 // --- 층과 판 ---
+
+// 구역의 빛깔과 돌 그림을 CSS 변수로 내려보낸다.
+function dressZone() {
+  const zone = Art.zoneOf(game.floor);
+  const page = document.documentElement.style;
+  page.setProperty('--wall', zone.wall);
+  page.setProperty('--joint', zone.joint);
+  page.setProperty('--edge', zone.light);
+  page.setProperty('--stone', zone.stone);
+  page.setProperty('--floor', zone.floor);
+  page.setProperty('--bricks', Art.wall(zone));
+  for (let k = 0; k < Art.SLABS; k++) page.setProperty(`--slab-${k}`, Art.slab(zone, k));
+  for (let k = 0; k < Art.GROUNDS; k++) page.setProperty(`--ground-${k}`, Art.ground(zone, k));
+  for (let k = 0; k < Art.PROPS; k++) page.setProperty(`--prop-${k}`, Art.prop(zone, k));
+  el.zone.innerHTML = `${Art.torch()}<b>${t('md.zone', { n: game.floor + 1, name: t(`md.zone.${zone.name}`) })}</b>${Art.torch()}`;
+}
 
 function dressFloor() {
   const floor = G.FLOORS[game.floor];
@@ -243,10 +352,13 @@ function begin(floor, made, now) {
     floor, seed: made.seed, board: made.board,
     state: R.start(made.board),
     marks: now ? now.marks : new Array(made.board.levels.length).fill(0),
-    log: [], hints: now ? now.hints : 0, ups: 0, killer: -1,
+    log: [], hints: now ? now.hints : 0, ups: 0, killer: -1, at: made.board.start,
   };
   if (now) replay(game, now.log);
+  const last = game.log.filter((step) => step >= 0).pop();
+  if (last !== undefined) game.at = last;
   el.result.hidden = true;
+  dressZone();
   dressFloor();
   setMode(OPEN);
   build();
@@ -255,6 +367,7 @@ function begin(floor, made, now) {
   toast(t('md.say.start'));
   // 말이 들어간 뒤에야 판 둘레의 높이가 정해진다.
   fitBoard();
+  play(el.chamber, 'descend', 520);
   save();
 }
 
@@ -278,16 +391,15 @@ function openCell(i) {
   const seen = R.openCell(state, i);
   if (!seen) return;
   game.log.push(i);
+  game.at = i;
   for (const j of seen.opened) game.marks[j] = 0;
   clearGlow();
   if (seen.died) game.killer = i;
   paint();
-  pop(seen.opened);
+  crumble(seen.opened, i);
   if (seen.level) {
     Sound.play('hit', seen.level);
-    el.status.classList.remove('hurt');
-    void el.status.offsetWidth;
-    el.status.classList.add('hurt');
+    if (!seen.died) strike(i, seen.level);
     toast(join([
       seen.died ? '' : t('md.say.fight', { level: seen.level }),
       R.canLevel(state) ? `<b>${t('md.say.canLevel')}</b>` : '',
@@ -308,6 +420,8 @@ function levelUp() {
   clearGlow();
   paint();
   Sound.play('levelUp');
+  play(el.board, 'flare', 720);
+  play(el.status, 'up', 420);
   toast(t('md.say.levelUp', { max: game.state.max }));
   save();
   // 올려도 남은 괴물을 못 버티면 여기서 막힌다.
@@ -335,7 +449,8 @@ function tap(i) {
 
 // --- 끝 ---
 
-function showResult(title, note, actions) {
+function showResult(scene, title, note, actions) {
+  el.resultScene.innerHTML = scene;
   el.resultTitle.textContent = title;
   el.resultNote.textContent = note;
   el.resultActions.textContent = '';
@@ -361,14 +476,15 @@ function win() {
   const note = [t('md.winNote', { ups: game.ups, hp: state.hp, max: state.max })];
   if (game.hints) note.push(t('md.winHints', { count: game.hints }));
   const more = [t('ui.again'), () => fresh(floor)];
-  showResult(t(last ? 'md.winLast' : 'md.win', { n: floor + 1 }), note.join(' '),
+  const next = Art.zoneOf(Math.min(floor + 1, G.FLOORS.length - 1));
+  showResult(last ? Art.treasure(next) : Art.stairs(next), t(last ? 'md.winLast' : 'md.win', { n: floor + 1 }), note.join(' '),
     last ? [more] : [[t('md.nextFloor'), () => fresh(floor + 1)], more]);
 }
 
 function lose(seen, before) {
   Sound.play('lose');
   toast('');
-  showResult(t(seen.died ? 'md.lose' : 'md.stuck'),
+  showResult(seen.died ? Art.darkness() : Art.rubble(Art.zoneOf(game.floor)), t(seen.died ? 'md.lose' : 'md.stuck'),
     seen.died ? t('md.loseNote', { level: seen.level, hp: before }) : t('md.stuckNote', { hp: game.state.hp }),
     [[t('md.sameBoard'), again], [t('ui.newBoard'), () => fresh(game.floor)]]);
 }
@@ -436,6 +552,10 @@ G.FLOORS.forEach((_, k) => {
   const node = document.createElement('button');
   node.type = 'button';
   node.className = 'floor';
+  const zone = Art.zoneOf(k);
+  node.style.setProperty('--drop', `${k * 1.5}px`);
+  node.style.setProperty('--step', zone.stone);
+  node.style.setProperty('--step-edge', zone.light);
   node.textContent = String(k + 1);
   node.addEventListener('click', () => {
     // 지금 층을 다시 누른 것은 대개 실수다. 두던 판을 날리지 않는다.
