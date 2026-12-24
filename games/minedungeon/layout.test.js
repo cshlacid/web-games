@@ -3,7 +3,7 @@
 // node games/minedungeon/layout.test.js
 const assert = require('assert');
 const L = require('./layout.js');
-const FLOORS = require('./floors.js');
+const { FLOORS } = require('./floors.js');
 
 const PAD = 12;      // style.css의 --pad-x 두 몫
 const CHROME = 225;  // 판을 뺀 나머지의 높이. 두 줄짜리 말까지 넣은 어림이다

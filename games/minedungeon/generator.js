@@ -10,7 +10,8 @@
 const node = typeof module !== 'undefined' && module.exports;
 const R = node ? require('./rules.js') : root.MineDungeonRules;
 const S = node ? require('./solver.js') : root.MineDungeonSolver;
-const FLOORS = node ? require('./floors.js') : root.MineDungeonFloors;
+const Rooms = node ? require('./rooms.js') : root.MineDungeonRooms;
+const { FLOORS } = node ? require('./floors.js') : root.MineDungeonFloors;
 
 function rng(seed) {
   let s = seed | 0;
@@ -23,22 +24,31 @@ function rng(seed) {
 }
 
 // 거르지 않은 판. 시작 칸과 그 칸이 세는 자리는 비워 처음부터 읽을 숫자가 있게 한다.
+//
+// 단서가 여럿이면 비스듬한 줄무늬로 번갈아 놓는다(둘이면 체크무늬가 된다). blur는 숫자가 흐려
+// 읽지 못하는 칸의 비율이다.
 function scatter(floor, random) {
-  const { w, h, clues, counts, hp, ease } = floor;
+  const { w, h, room = 'open', clues, blur = 0, counts, hp, ease } = floor;
   const n = w * h;
+  const walls = Rooms.walls(room, w, h);
   const start = (h >> 1) * w + (w >> 1);
-  const kinds = Array.from({ length: n }, (_, i) => clues[((i % w) + Math.floor(i / w)) % clues.length]);
-  const board = { w, h, levels: new Array(n).fill(0), kinds, start, hp, ease };
-  const keep = new Set([start, ...R.scope(board, start)]);
+  const kinds = Array.from({ length: n }, (_, i) => (walls[i] ? R.WALL
+    : clues[((i % w) + Math.floor(i / w)) % clues.length]));
+  const draw = (pool, k) => {
+    const j = k + Math.floor(random() * (pool.length - k));
+    [pool[k], pool[j]] = [pool[j], pool[k]];
+    return pool[k];
+  };
+  const keep = new Set([start, ...R.scope({ w, h, kinds }, start)]);
   const pool = [];
-  for (let i = 0; i < n; i++) if (!keep.has(i)) pool.push(i);
+  for (let i = 0; i < n; i++) if (!walls[i] && !keep.has(i)) pool.push(i);
+  const fogged = Math.round(pool.length * blur);
+  for (let k = 0; k < fogged; k++) kinds[draw(pool, k)] = 'blur';
+
+  const board = { w, h, levels: new Array(n).fill(0), kinds, start, hp, ease };
   let k = 0;
   counts.forEach((count, at) => {
-    for (let c = 0; c < count; c++, k++) {
-      const j = k + Math.floor(random() * (pool.length - k));
-      [pool[k], pool[j]] = [pool[j], pool[k]];
-      board.levels[pool[k]] = at + 1;
-    }
+    for (let c = 0; c < count; c++, k++) board.levels[draw(pool, k)] = at + 1;
   });
   return board;
 }

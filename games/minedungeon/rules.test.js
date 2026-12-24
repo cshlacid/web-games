@@ -33,6 +33,39 @@ const fill = (b, kind) => ({ ...b, kinds: b.kinds.map(() => kind) });
   assert.deepStrictEqual(R.scope(s.board, 2).sort(), [0, 1, 3, 4]);
 }
 
+{
+  // 대각은 비스듬히 두 칸까지. 가장 약한 놈은 빈 칸을 세지 않는다.
+  const s = R.start(fill(board(['S000', '0200', '0030', '0000']), 'diag'));
+  assert.strictEqual(R.clue(s, 0), 5);
+  const m = R.start(fill(board(['2S3', '000']), 'min'));
+  assert.strictEqual(R.clue(m, 1), 2);
+  R.openCell(m, 0);
+  assert.strictEqual(R.clue(m, 1), 3, '약한 놈을 잡으면 그다음 놈이 드러난다');
+}
+
+// --- 벽 ---
+{
+  const b = fill(board(['S0012']), 'cross');
+  b.kinds[3] = R.WALL;
+  b.levels[3] = 0;
+  const s = R.start(b);
+  assert.deepStrictEqual(R.scope(b, 2).sort(), [0, 1], '십자는 벽 너머를 보지 못한다');
+  assert.ok(!R.hidden(s).includes(3), '벽은 열 칸이 아니다');
+  assert.ok(!s.open[4], '벽이 옆 칸을 저절로 열지 않는다');
+}
+
+// --- 흐린 숫자 ---
+{
+  const b = board(['0S0', '000', '002']);
+  b.kinds[1] = 'sum';
+  b.kinds[4] = 'blur';
+  const s = R.start(b);
+  assert.strictEqual(R.clue(s, 4), null, '0이 아니라 모르는 것이다');
+  const alone = board(['S0', '00']);
+  alone.kinds.fill('blur');
+  assert.strictEqual(R.hidden(R.start(alone)).length, 3, '흐린 칸은 둘레가 비었어도 저절로 열지 않는다');
+}
+
 // --- 잡은 괴물은 숫자에서 빠지고, 0이 되면 둘레가 저절로 열린다 ---
 {
   const s = R.start(board(['S100', '0000', '0003']));

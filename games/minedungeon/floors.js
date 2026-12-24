@@ -1,30 +1,88 @@
 'use strict';
 
-// 층의 자료. 이름과 설명은 사전에 있다(`md.clue.*`).
+// 쉰 층의 자료. 다섯 층이 한 구역이고, 구역마다 새로운 것이 하나씩 나온다. 이름과 설명은 사전에
+// 있다(`md.clue.*`, `md.zone.*`).
 //
-//   clues:  그 층의 칸들이 쓰는 단서. 둘이면 체크무늬로 번갈아 놓는다.
-//   counts: 레벨 1부터 차례로 마릿수.
-//   ease:   레벨업 경험치 깎기(rules.js).
+//   room:   방의 모양(rooms.js). 없으면 벽이 없는 네모난 방
+//   clues:  그 층의 칸들이 쓰는 단서(rules.js의 CLUES). 여럿이면 번갈아 놓는다
+//   blur:   숫자가 흐려 읽지 못하는 칸의 비율
+//   counts: 레벨 1부터 차례로 마릿수
 //
-// 단서 규칙은 앞의 다섯 층에서 하나씩 처음 나오고, 뒤의 다섯 층에서 큰 판으로 다시 나온다.
+// **마릿수는 감으로 고치지 않는다.** 봇이 끝내는 비율이 층마다 정한 값에 가장 가까운 것을 골라
+// 적은 것이다. 재는 법과 목표는 CLAUDE.md에 있다.
+//
 // **마릿수만 쓰는 층은 두지 않는다.** 레벨을 알 길이 없어 6×8에서도 찍지 않고 끝나는 판이
-// 백에 한둘이었다. 합과 번갈아 두면 옆 칸의 합이 레벨을 짚어 준다.
+// 백에 한둘이었다. 다른 단서와 번갈아 두면 옆 칸의 숫자가 레벨을 짚어 준다.
 (function (root) {
 
-const FLOORS = [
-  { w: 5, h: 6, clues: ['sum'], counts: [4, 2], hp: 5, ease: 2 },
-  { w: 6, h: 8, clues: ['sum'], counts: [4, 3, 2], hp: 5, ease: 2 },
-  { w: 6, h: 8, clues: ['max'], counts: [4, 3, 2], hp: 5, ease: 2 },
-  { w: 6, h: 8, clues: ['cross'], counts: [5, 4, 2, 1], hp: 5, ease: 2 },
-  { w: 7, h: 9, clues: ['sum', 'count'], counts: [5, 4, 2, 1], hp: 5, ease: 2 },
-  { w: 7, h: 9, clues: ['sum'], counts: [4, 4, 3, 2, 1], hp: 5, ease: 2 },
-  { w: 8, h: 10, clues: ['max'], counts: [5, 4, 4, 3, 2], hp: 5, ease: 2 },
-  { w: 8, h: 10, clues: ['cross'], counts: [4, 3, 3, 3, 3, 1], hp: 5, ease: 2 },
-  { w: 8, h: 10, clues: ['sum', 'count'], counts: [4, 3, 3, 3, 2, 2], hp: 5, ease: 2 },
-  { w: 8, h: 10, clues: ['cross', 'max'], counts: [5, 4, 3, 3, 2, 2, 1], hp: 5, ease: 2 },
-];
+const ZONE_SIZE = 5;
 
-if (typeof module !== 'undefined' && module.exports) module.exports = FLOORS;
-root.MineDungeonFloors = FLOORS;
+const FLOORS = [
+  // 1~5 이끼 낀 돌방: 합
+  { w: 5, h: 6, clues: ['sum'], counts: [4, 2] },
+  { w: 6, h: 7, clues: ['sum'], counts: [4, 4] },
+  { w: 6, h: 8, clues: ['sum'], counts: [5, 3, 2] },
+  { w: 6, h: 8, clues: ['sum'], counts: [5, 3, 2] },
+  { w: 7, h: 9, clues: ['sum'], counts: [5, 3, 3, 3] },
+  // 6~10 물 고인 굴: 가장 센 놈
+  { w: 6, h: 8, clues: ['max'], counts: [5, 3, 2] },
+  { w: 6, h: 8, clues: ['max'], counts: [4, 3, 3] },
+  { w: 7, h: 9, clues: ['max'], counts: [6, 3, 2, 1] },
+  { w: 6, h: 8, clues: ['sum', 'max'], counts: [4, 2, 2, 2] },
+  { w: 7, h: 9, clues: ['sum', 'max'], counts: [6, 4, 3, 2] },
+  // 11~15 무너진 회랑: 벽
+  { w: 6, h: 8, room: 'round', clues: ['sum'], counts: [3, 2, 2] },
+  { w: 7, h: 9, room: 'pillars', clues: ['sum'], counts: [5, 3, 2, 2] },
+  { w: 7, h: 9, room: 'waist', clues: ['max'], counts: [5, 3, 2, 2] },
+  { w: 7, h: 9, room: 'teeth', clues: ['sum', 'max'], counts: [6, 3, 2, 2, 1] },
+  { w: 8, h: 10, room: 'pillars', clues: ['sum'], counts: [6, 3, 3, 2, 2] },
+  // 16~20 갈림길: 십자
+  { w: 6, h: 8, clues: ['cross'], counts: [5, 3, 2] },
+  { w: 7, h: 9, clues: ['cross'], counts: [6, 4, 3, 2] },
+  { w: 7, h: 9, room: 'round', clues: ['cross'], counts: [4, 2, 2, 1, 1] },
+  { w: 7, h: 9, clues: ['sum', 'cross'], counts: [4, 3, 2, 2, 2] },
+  { w: 8, h: 10, room: 'pillars', clues: ['cross'], counts: [6, 3, 3, 2, 2] },
+  // 21~25 박쥐 둥지: 마릿수
+  { w: 6, h: 8, clues: ['sum', 'count'], counts: [6, 3, 2] },
+  { w: 7, h: 9, clues: ['sum', 'count'], counts: [7, 3, 3, 2] },
+  { w: 7, h: 9, room: 'teeth', clues: ['sum', 'count'], counts: [4, 3, 2, 2, 2] },
+  { w: 7, h: 9, clues: ['cross', 'count'], counts: [5, 4, 2, 2, 1] },
+  { w: 8, h: 10, room: 'halls', clues: ['sum', 'count'], counts: [4, 3, 3, 3, 2] },
+  // 26~30 거미줄 방: 대각
+  { w: 7, h: 9, clues: ['diag'], counts: [5, 4, 3, 3] },
+  { w: 7, h: 9, clues: ['diag'], counts: [6, 3, 2, 2, 1] },
+  { w: 7, h: 9, clues: ['cross', 'diag'], counts: [5, 3, 3, 3, 2] },
+  { w: 8, h: 10, room: 'round', clues: ['sum', 'diag'], counts: [6, 3, 2, 2, 1] },
+  { w: 8, h: 10, clues: ['cross', 'diag'], counts: [7, 4, 3, 3, 2, 2] },
+  // 31~35 안개 낀 못: 흐린 숫자
+  { w: 7, h: 9, clues: ['sum'], blur: 0.12, counts: [5, 4, 3, 2] },
+  { w: 7, h: 9, clues: ['max'], blur: 0.12, counts: [4, 4, 3, 2, 2] },
+  { w: 8, h: 10, room: 'pillars', clues: ['sum'], blur: 0.16, counts: [6, 4, 4, 3, 3] },
+  { w: 8, h: 10, clues: ['cross'], blur: 0.18, counts: [6, 4, 3, 2, 2, 2] },
+  { w: 8, h: 10, clues: ['sum', 'diag'], blur: 0.2, counts: [7, 4, 3, 2, 2, 1] },
+  // 36~40 뼈 묻힌 방: 가장 약한 놈
+  { w: 7, h: 9, clues: ['min'], counts: [6, 3, 3, 2, 2] },
+  { w: 7, h: 9, clues: ['sum', 'min'], counts: [7, 3, 3, 2, 2] },
+  { w: 8, h: 10, clues: ['max', 'min'], counts: [6, 4, 3, 3, 2, 3] },
+  { w: 8, h: 10, room: 'waist', clues: ['cross', 'min'], counts: [4, 3, 3, 3, 2, 2] },
+  { w: 8, h: 10, clues: ['sum', 'min'], blur: 0.12, counts: [6, 5, 3, 3, 2, 2] },
+  // 41~45 뒤엉킨 미로: 셋을 한 판에
+  { w: 7, h: 9, clues: ['sum', 'max', 'cross'], counts: [7, 3, 2, 2, 1] },
+  { w: 8, h: 10, clues: ['sum', 'cross', 'diag'], counts: [6, 5, 3, 3, 3, 3] },
+  { w: 8, h: 10, room: 'halls', clues: ['sum', 'max', 'min'], counts: [7, 4, 3, 2, 2, 1] },
+  { w: 8, h: 10, room: 'pillars', clues: ['max', 'cross', 'diag'], counts: [6, 3, 2, 2, 2, 2] },
+  { w: 8, h: 10, clues: ['sum', 'count', 'diag'], blur: 0.1, counts: [6, 4, 3, 2, 2, 2, 1] },
+  // 46~50 가장 깊은 어둠: 모두
+  { w: 8, h: 10, clues: ['cross', 'max'], counts: [7, 3, 3, 2, 2, 2, 1] },
+  { w: 8, h: 10, room: 'teeth', clues: ['sum', 'min', 'diag'], counts: [8, 3, 2, 1, 1, 1, 1] },
+  { w: 8, h: 10, room: 'pillars', clues: ['cross', 'max', 'count'], counts: [5, 4, 3, 3, 2, 2, 2] },
+  { w: 8, h: 10, room: 'round', clues: ['diag', 'max', 'min'], blur: 0.12, counts: [5, 4, 3, 3, 2, 2, 2] },
+  { w: 8, h: 10, clues: ['sum', 'max', 'cross', 'diag'], blur: 0.12, counts: [5, 4, 3, 3, 3, 2, 3] },
+].map((floor) => ({ hp: 5, ease: 2, ...floor }));
+
+const api = { FLOORS, ZONE_SIZE };
+
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+root.MineDungeonFloors = api;
 
 })(typeof window !== 'undefined' ? window : globalThis);

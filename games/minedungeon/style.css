@@ -18,6 +18,8 @@
   --max: #a3261f;
   --cross: #0d5c57;
   --count: #30429a;
+  --diag: #702a84;
+  --min: #7a4300;
   --btn-bg: #6b4a22;
   --btn-fg: #fff3d6;
   --sheet-bg: #1f1829;
@@ -89,13 +91,15 @@ h1 {
 }
 .back:hover { opacity: 1; }
 
-/* 층 고르개는 오른쪽으로 한 단씩 내려가는 계단이다(단 높이는 main.js의 --drop). 지난 층에는
-   등불빛 줄이 남는다. */
-.floors { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 2px; align-items: end; }
+/* 층 고르개는 구역마다 한 줄이고, 줄 안에서 오른쪽으로 한 단씩 내려가는 계단이다(단 높이는
+   main.js의 --drop). 지난 층에는 등불빛 줄이 남는다. */
+.floors { display: flex; flex-direction: column; gap: 8px; }
+.zone-row { display: grid; grid-template-columns: 84px repeat(5, minmax(0, 1fr)); gap: 3px; align-items: end; }
+.zone-label { align-self: center; font-size: 12px; font-weight: 700; line-height: 1.3; word-break: keep-all; color: var(--fg); }
 .floor {
   position: relative;
   margin-top: var(--drop);
-  height: 48px;
+  height: 44px;
   border: 0;
   border-top: 3px solid var(--step-edge);
   border-radius: 3px 3px 0 0;
@@ -124,7 +128,14 @@ h1 {
 .legend { display: flex; flex-direction: column; gap: 1px; }
 .legend > span { display: flex; align-items: center; justify-content: center; gap: 5px; line-height: 17px; }
 .legend .ico { flex: none; color: var(--glow); width: 14px; height: 14px; }
-.legend b { font-weight: 800; margin-inline-end: 4px; color: #ffd98f; }
+.legend b, .toast b { font-weight: 800; margin-inline-end: 5px; color: #ffd98f; }
+.legend .short { flex-wrap: wrap; gap: 0 10px; }
+.legend .short > span { display: inline-flex; align-items: center; gap: 3px; }
+.legend .short b { margin: 0; }
+.clue-list { display: grid; gap: 3px; }
+.clue-list > span { display: flex; align-items: center; gap: 6px; line-height: 1.5; }
+.clue-list .ico { flex: none; width: 15px; height: 15px; color: var(--glow); }
+.clue-list b { margin-inline-end: 5px; }
 
 /* 판이 화면보다 길 때 체력 줄은 위에, 후보 줄(.dock)은 아래에 붙어 따라온다. 판을 어디까지
    밀어 보든 체력과 후보가 손 닿는 데 있다. */
@@ -221,6 +232,7 @@ h1 {
 }
 .cell > * { pointer-events: none; }
 .cell .num, .cell .mark, .cell .kind { z-index: 2; }
+.cell.wall { background: var(--block) center / 100% 100% no-repeat; cursor: default; }
 .cell::before {
   content: "";
   position: absolute;
@@ -279,6 +291,9 @@ h1 {
 .cell.open.k-max { color: var(--max); }
 .cell.open.k-cross { color: var(--cross); }
 .cell.open.k-count { color: var(--count); }
+.cell.open.k-diag { color: var(--diag); }
+.cell.open.k-min { color: var(--min); }
+.cell.open.blurred { color: rgba(35, 26, 43, 0.42); }
 
 .mark {
   position: absolute;
@@ -295,7 +310,7 @@ h1 {
 }
 /* 등불 바로 옆의 밝아진 돌에서도 후보가 읽히게 바탕을 깐다(없으면 대비가 3 아래로 떨어진다). */
 .mark:not(:empty) { background: rgba(7, 4, 11, 0.5); border-radius: 5px; }
-.mark.many { font-size: calc(var(--cell) * 0.27); }
+.mark.many { font-size: calc(var(--cell) * 0.27); line-height: 1.2; white-space: pre-line; }
 .cell.open .mark { visibility: hidden; }
 
 .board.over .cell { cursor: default; }
@@ -354,7 +369,6 @@ h1 {
   word-break: keep-all;
   color: var(--muted);
 }
-.toast b { color: var(--fg); }
 
 .modes { display: flex; gap: 4px; }
 .mode {

@@ -7,46 +7,65 @@
 (function (root) {
 
 // 단서 하나가 어느 칸을(shape) 어떻게(read) 읽는가.
-//   sum: 레벨 합, max: 가장 높은 레벨, count: 마릿수
+//   sum: 레벨 합, max: 가장 높은 레벨, min: 가장 낮은 레벨, count: 마릿수, none: 읽지 못한다
+//
+// **어느 것이든 0이면 세는 자리에 괴물이 없다는 뜻이어야 한다.** 그래야 0에서 저절로 열린다.
+// '홀수 레벨의 수'나 '가장 센 놈과 약한 놈의 차이' 같은 것은 0이어도 괴물이 있을 수 있어 뺐다.
 const CLUES = {
   sum: { shape: 'ring', read: 'sum' },
   max: { shape: 'ring', read: 'max' },
   cross: { shape: 'cross', read: 'sum' },
   count: { shape: 'ring', read: 'count' },
+  diag: { shape: 'diag', read: 'sum' },
+  min: { shape: 'ring', read: 'min' },
+  blur: { shape: 'ring', read: 'none' },
 };
 
 // 가장 높은 레벨. 후보를 적는 단추가 폰 폭에 한 줄로 들어가는 한계이기도 하다.
 const TOP = 7;
 
 const RING = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
-// 십자는 줄 끝까지 가지 않고 두 칸씩이다. 끝까지 더하면 8×10에서 숫자가 서른을 넘어
+// 십자와 대각은 끝까지 가지 않고 두 칸씩이다. 끝까지 더하면 8×10에서 숫자가 서른을 넘어
 // 손으로 나눠 볼 수 없고, 두 칸이면 둘레와 똑같이 여덟 칸이라 숫자의 크기가 비슷하다.
-const CROSS = [[0, -1], [0, -2], [0, 1], [0, 2], [-1, 0], [-2, 0], [1, 0], [2, 0]];
+const RAYS = {
+  cross: [[0, -1], [0, 1], [-1, 0], [1, 0]],
+  diag: [[-1, -1], [1, -1], [-1, 1], [1, 1]],
+};
 
-function reach(w, h, shape) {
-  const steps = shape === 'cross' ? CROSS : RING;
-  return Array.from({ length: w * h }, (_, i) => {
+// 칸마다 세는 자리. 벽은 세지 않고, 십자와 대각은 벽 너머를 보지 못한다.
+function look({ w, h, kinds }) {
+  const inside = (x, y) => x >= 0 && y >= 0 && x < w && y < h && kinds[y * w + x] !== WALL;
+  return kinds.map((kind, i) => {
+    if (kind === WALL) return [];
     const x = i % w;
     const y = (i - x) / w;
+    const { shape } = CLUES[kind];
     const out = [];
-    for (const [dx, dy] of steps) {
-      const a = x + dx;
-      const b = y + dy;
-      if (a >= 0 && b >= 0 && a < w && b < h) out.push(b * w + a);
+    if (shape === 'ring') {
+      for (const [dx, dy] of RING) if (inside(x + dx, y + dy)) out.push((y + dy) * w + x + dx);
+    } else {
+      for (const [dx, dy] of RAYS[shape]) {
+        for (let far = 1; far <= 2 && inside(x + dx * far, y + dy * far); far++) {
+          out.push((y + dy * far) * w + x + dx * far);
+        }
+      }
     }
     return out;
   });
 }
 
-const reachCache = new Map();
-function reachOf(w, h, shape) {
-  const key = `${w}x${h}${shape}`;
-  if (!reachCache.has(key)) reachCache.set(key, reach(w, h, shape));
-  return reachCache.get(key);
+// 벽의 자리. kinds에 단서 이름 대신 적는다.
+const WALL = 'wall';
+
+// 판은 한 번 만들면 바뀌지 않으므로 판마다 한 번만 센다.
+const looks = new WeakMap();
+function scope(board, i) {
+  if (!looks.has(board)) looks.set(board, look(board));
+  return looks.get(board)[i];
 }
 
 // board: { w, h, levels, kinds, start, hp, ease }
-//   levels[i]: 0이면 빈 칸, kinds[i]: 그 칸이 어떤 단서를 보여 주는지(CLUES의 이름)
+//   levels[i]: 0이면 빈 칸, kinds[i]: 그 칸이 어떤 단서를 보여 주는지(CLUES의 이름) 또는 WALL
 //   ease: 레벨업에 드는 경험치를 최대 체력에서 얼마나 깎아 주는가
 //
 // **레벨업에 드는 경험치는 최대 체력에 묶고, 순서에 여유가 남게 깎는다.** 체력을 잃은 만큼
@@ -54,10 +73,10 @@ function reachOf(w, h, shape) {
 // 1만 깎으면 체력을 1만 남기고 다 써야 레벨업에 닿아 잡는 순서가 하나로 굳는다. 2를 깎으면
 // 채울 때마다 1을 흘려도 된다.
 function start(board) {
-  const n = board.w * board.h;
-  const state = {
+    const state = {
     board,
-    open: new Uint8Array(n),
+    // 벽은 처음부터 연 칸으로 친다. 숨은 칸을 세는 자리마다 벽을 따로 거르지 않아도 된다.
+    open: Uint8Array.from(board.kinds, (kind) => (kind === WALL ? 1 : 0)),
     hp: board.hp,
     max: board.hp,
     xp: 0,
@@ -70,20 +89,21 @@ function start(board) {
   return state;
 }
 
-function scope(board, i) {
-  return reachOf(board.w, board.h, CLUES[board.kinds[i]].shape)[i];
-}
+const readOf = (board, i) => (board.kinds[i] === WALL ? 'none' : CLUES[board.kinds[i]].read);
 
+// 칸이 보여 주는 숫자. 읽지 못하는 칸은 null이다 — 0과 섞이면 저절로 열려 버린다.
 function clue(state, i) {
   const { board, open } = state;
-  const read = CLUES[board.kinds[i]].read;
+  const read = readOf(board, i);
+  if (read === 'none') return null;
   let value = 0;
   for (const j of scope(board, i)) {
     const lv = board.levels[j];
     if (open[j] || !lv) continue;
     if (read === 'sum') value += lv;
     else if (read === 'count') value += 1;
-    else if (lv > value) value = lv;
+    else if (read === 'max') value = Math.max(value, lv);
+    else value = value ? Math.min(value, lv) : lv;
   }
   return value;
 }
@@ -99,7 +119,7 @@ function spread(state, cells) {
   for (let changed = true; changed;) {
     changed = false;
     for (let i = 0; i < open.length; i++) {
-      if (!open[i] || clue(state, i)) continue;
+      if (!open[i] || clue(state, i) !== 0) continue;
       for (const j of scope(board, i)) if (!open[j]) { show(j); changed = true; }
     }
   }
@@ -163,7 +183,7 @@ function tally(state) {
   return out;
 }
 
-const api = { CLUES, TOP, start, scope, clue, openCell, levelUp, canLevel, need, bears, tally, hidden };
+const api = { CLUES, TOP, WALL, start, readOf, scope, clue, openCell, levelUp, canLevel, need, bears, tally, hidden };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.MineDungeonRules = api;

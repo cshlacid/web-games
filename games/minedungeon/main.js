@@ -15,8 +15,9 @@ const NS = 'http://www.w3.org/2000/svg';
 const SAVE_KEY = 'web-games.minedungeon';
 // 규칙이나 체력 값을 고치면 올린다. 옛 규칙으로 두던 판을 새 규칙으로 다시 두면 여는 순간
 // 져 있을 수 있다. 두던 판만 버리고 지난 층 기록은 그대로 읽는다.
-const RULES = 2;
+const RULES = 3;
 const { GAP } = window.MineDungeonLayout;
+const { ZONE_SIZE } = window.MineDungeonFloors;
 const OPEN = 'open';
 
 const $ = (id) => document.getElementById(id);
@@ -31,6 +32,7 @@ const el = {
 
 let game = null;   // { floor, seed, board, state, marks, log, hints, ups }
 let cells = [];    // 칸마다 { node, foe, num, mark }
+let floorNodes = [];
 let lights = null; // 판 위에 얹는 빛 { layer, halo, lamp }
 let mode = OPEN;
 let risky = -1;    // 한 번 더 누르면 여는 칸
@@ -72,19 +74,30 @@ function toast(html) {
   el.toast.innerHTML = html ? `<span>${html}</span>` : legend(G.FLOORS[game.floor]);
 }
 
-const legend = (floor) => `<span class="legend">${floor.clues
-  .map((name) => `<span>${Art.kind(name)}<span>${t(`md.clue.${name}`)}</span></span>`).join('')}</span>`;
+const meaning = (name) => `<span>${Art.kind(name)}<span><b>${t(`md.clue.${name}`)}</b>${t(`md.mean.${name}`)}</span></span>`;
+
+// 뜻이 둘까지는 풀어 적고, 셋부터는 이름만 늘어놓는다. 두 줄을 넘기면 판이 밀린다.
+function legend(floor) {
+  const names = floor.clues.concat(floor.blur ? ['blur'] : []);
+  if (names.length < 3) return `<span class="legend">${names.map(meaning).join('')}</span>`;
+  const short = names.map((name) => `<span>${Art.kind(name)}<b>${t(`md.clue.${name}`)}</b></span>`).join('');
+  return `<span class="legend"><span class="short">${short}</span><span>${t('md.tapMean')}</span></span>`;
+}
 
 const join = (parts) => parts.filter(Boolean).join(' ');
 
-// 후보를 짧게 적는다. 셋 넘게 이어지면 0~3처럼 줄인다.
+// 후보를 짧게 적는다. 셋 넘게 이어지는 토막은 0~3처럼 줄이고, 그래도 토막이 넷을 넘으면 옆 칸을
+// 덮으므로 두 줄로 접는다.
 function markText(mask) {
-  const list = [];
-  for (let lv = 0; lv <= R.TOP; lv++) if (mask & S.bit(lv)) list.push(lv);
-  if (list.length > 2 && list[list.length - 1] - list[0] === list.length - 1) {
-    return `${list[0]}~${list[list.length - 1]}`;
+  const runs = [];
+  for (let lv = 0; lv <= R.TOP; lv++) {
+    if (!(mask & S.bit(lv))) continue;
+    const last = runs[runs.length - 1];
+    if (last && last[1] === lv - 1) last[1] = lv; else runs.push([lv, lv]);
   }
-  return list.join(' ');
+  const parts = runs.flatMap(([a, b]) => (b - a > 1 ? [`${a}~${b}`] : a === b ? [a] : [a, b]));
+  if (parts.length < 5) return parts.join(' ');
+  return `${parts.slice(0, 3).join(' ')}\n${parts.slice(3).join(' ')}`;
 }
 
 // --- 판 만들기 ---
@@ -109,18 +122,21 @@ function build() {
   const { board } = game;
   el.board.textContent = '';
   el.board.style.gridTemplateColumns = `repeat(${board.w}, auto)`;
-  el.board.classList.toggle('mixed', new Set(board.kinds).size > 1);
+  el.board.classList.toggle('mixed', G.FLOORS[game.floor].clues.length > 1);
   cells = board.levels.map((_, i) => {
     const node = document.createElement('button');
     node.type = 'button';
-    node.className = `cell k-${board.kinds[i]}`;
+    const kindName = board.kinds[i];
+    const isWall = kindName === R.WALL;
+    node.className = isWall ? 'cell wall' : `cell k-${kindName}`;
+    node.disabled = isWall;
     node.dataset.i = i;
     const foe = document.createElementNS(NS, 'svg');
     foe.setAttribute('class', 'foe');
     foe.setAttribute('viewBox', '0 0 48 48');
     const kind = document.createElement('span');
     kind.className = 'kind';
-    kind.innerHTML = Art.kind(board.kinds[i]);
+    if (!isWall) kind.innerHTML = Art.kind(kindName);
     const num = document.createElement('span');
     num.className = 'num';
     const mark = document.createElement('span');
@@ -163,8 +179,8 @@ function moveLamp() {
 
 // 닫힌 칸이 밝힌 자리에서 얼마나 떨어졌나. 1이면 바로 옆이다.
 function depths() {
-  const { w, h } = game.board;
-  const depth = Array.from(game.state.open, (open) => (open ? 0 : -1));
+  const { w, h, kinds } = game.board;
+  const depth = Array.from(game.state.open, (open, i) => (open && kinds[i] !== R.WALL ? 0 : -1));
   let edge = depth.flatMap((d, i) => (d ? [] : [i]));
   for (let d = 1; edge.length; d++) {
     const next = [];
@@ -206,6 +222,10 @@ function paint() {
   const over = state.won || state.lost;
   const depth = depths();
   cells.forEach(({ node, foe, num, mark }, i) => {
+    if (board.kinds[i] === R.WALL) {
+      node.setAttribute('aria-label', t('md.cell.wall', { r: Math.floor(i / board.w) + 1, c: (i % board.w) + 1 }));
+      return;
+    }
     const open = Boolean(state.open[i]);
     const level = board.levels[i];
     const clue = open ? R.clue(state, i) : 0;
@@ -214,19 +234,20 @@ function paint() {
     node.classList.toggle('slain', open && level > 0 && !killer);
     node.classList.toggle('killer', killer);
     node.classList.toggle('has-num', clue > 0);
-    node.classList.toggle('bare', open && !clue && !level);
+    node.classList.toggle('bare', open && clue === 0 && !level);
+    node.classList.toggle('blurred', open && clue === null);
     node.classList.toggle('fog-1', depth[i] === 2);
     node.classList.toggle('fog-2', depth[i] > 2);
     if (open && level && !foe.childNodes.length) {
       foe.innerHTML = `<g class="alive">${Art.figure(level)}</g><g class="dead">${Art.remains(level)}</g>`;
     }
-    num.textContent = clue ? String(clue) : '';
+    num.textContent = clue === null ? '?' : clue ? String(clue) : '';
     const text = open ? '' : markText(marks[i]);
     mark.textContent = text;
     mark.classList.toggle('many', text.length > 3);
     const at = { r: Math.floor(i / board.w) + 1, c: (i % board.w) + 1, level, clue, marks: text };
     node.setAttribute('aria-label', t(killer ? 'md.cell.shown'
-      : open ? (level ? 'md.cell.foe' : 'md.cell.open')
+      : open ? (clue === null ? 'md.cell.blur' : level ? 'md.cell.foe' : 'md.cell.open')
         : text ? 'md.cell.marked' : 'md.cell.hidden', at));
   });
 
@@ -253,7 +274,7 @@ function paint() {
 }
 
 function paintFloors() {
-  Array.from(el.floors.children).forEach((node, k) => {
+  floorNodes.forEach((node, k) => {
     node.setAttribute('aria-pressed', String(k === game.floor));
     node.classList.toggle('done', done.has(k));
     node.setAttribute('aria-label', t(done.has(k) ? 'md.floorDone' : 'md.floor', { n: k + 1 }));
@@ -322,6 +343,7 @@ function dressZone() {
   page.setProperty('--bricks', Art.wall(zone));
   for (let k = 0; k < Art.SLABS; k++) page.setProperty(`--slab-${k}`, Art.slab(zone, k));
   for (let k = 0; k < Art.GROUNDS; k++) page.setProperty(`--ground-${k}`, Art.ground(zone, k));
+  page.setProperty('--block', Art.block(zone));
   for (let k = 0; k < Art.PROPS; k++) page.setProperty(`--prop-${k}`, Art.prop(zone, k));
   el.zoneName.textContent = t('md.zone', { n: game.floor + 1, name: t(`md.zone.${zone.name}`) });
 }
@@ -367,7 +389,8 @@ function begin(floor, made, now) {
   build();
   paint();
   paintFloors();
-  toast('');
+  // 구역의 첫 층에서는 새로 나온 것을 먼저 알린다. 한 수 두면 층의 뜻으로 돌아간다.
+  toast(floor % ZONE_SIZE === 0 && !game.log.length ? t(`md.new.${Art.zoneOf(floor).name}`) : '');
   // 말이 들어간 뒤에야 판 둘레의 높이가 정해진다.
   fitBoard();
   play(el.chamber, 'descend', 520);
@@ -389,7 +412,8 @@ const again = () => begin(game.floor, { seed: game.seed, board: game.board });
 
 function openCell(i) {
   const { state } = game;
-  const mask = game.marks[i];
+  // 다 잡아 없는 레벨은 적은 뒤에 사라졌어도 후보에 남아 있다. 걷어 내지 않으면 안전한 칸에서 막아선다.
+  const mask = R.tally(state).reduce((m, count, lv) => (count ? m : m & ~S.bit(lv)), game.marks[i]);
   if (mask && !R.bears(state, S.top(mask)) && risky !== i) {
     risky = i;
     clearGlow();
@@ -442,7 +466,9 @@ function tap(i) {
   if (state.open[i]) {
     clearGlow();
     risky = -1;
-    if (R.clue(state, i)) glow(R.scope(game.board, i).filter((j) => !state.open[j]), 'reach');
+    const clue = R.clue(state, i);
+    if (clue) glow(R.scope(game.board, i).filter((j) => !state.open[j]), 'reach');
+    if (clue !== 0) toast(`<span class="legend">${meaning(game.board.kinds[i])}</span>`);
     return;
   }
   if (state.won || state.lost) return;
@@ -547,7 +573,9 @@ document.addEventListener('keydown', (event) => {
   const { w } = game.board;
   const move = { ArrowUp: -w, ArrowDown: w, ArrowLeft: -1, ArrowRight: 1 }[event.key];
   if (move && at >= 0) {
-    const next = at + move;
+    // 벽은 건너뛴다.
+    let next = at + move;
+    while (cells[next] && cells[next].node.disabled) next += move;
     const wraps = Math.abs(move) === 1 && Math.floor(next / w) !== Math.floor(at / w);
     if (cells[next] && !wraps) cells[next].node.focus();
     event.preventDefault();
@@ -556,24 +584,36 @@ document.addEventListener('keydown', (event) => {
   else if (event.key === 'l' || event.key === 'L') levelUp();
 });
 
-G.FLOORS.forEach((_, k) => {
-  const node = document.createElement('button');
-  node.type = 'button';
-  node.className = 'floor';
-  const zone = Art.zoneOf(k);
-  node.style.setProperty('--drop', `${k * 3}px`);
-  node.style.setProperty('--step', zone.stone);
-  node.style.setProperty('--step-edge', zone.light);
-  node.textContent = String(k + 1);
-  node.addEventListener('click', () => {
-    // 지금 층을 다시 누른 것은 대개 실수다. 두던 판을 날리지 않는다.
-    if (k === game.floor) return;
-    Sound.play('click');
-    floorSheet.close();
-    fresh(k);
-  });
-  el.floors.append(node);
+// 구역마다 한 줄, 그 안에서 다섯 층이 한 단씩 내려간다.
+Art.ZONES.forEach((zone, z) => {
+  const row = document.createElement('div');
+  row.className = 'zone-row';
+  row.style.setProperty('--step', zone.stone);
+  row.style.setProperty('--step-edge', zone.light);
+  const name = document.createElement('span');
+  name.className = 'zone-label';
+  name.textContent = t(`md.zone.${zone.name}`);
+  row.append(name);
+  for (let k = z * ZONE_SIZE; k < (z + 1) * ZONE_SIZE; k++) {
+    const node = document.createElement('button');
+    node.type = 'button';
+    node.className = 'floor';
+    node.style.setProperty('--drop', `${(k % ZONE_SIZE) * 3}px`);
+    node.textContent = String(k + 1);
+    node.addEventListener('click', () => {
+      // 지금 층을 다시 누른 것은 대개 실수다. 두던 판을 날리지 않는다.
+      if (k === game.floor) return;
+      Sound.play('click');
+      floorSheet.close();
+      fresh(k);
+    });
+    floorNodes.push(node);
+    row.append(node);
+  }
+  el.floors.append(row);
 });
+
+$('help-clues').innerHTML = Object.keys(R.CLUES).map(meaning).join('');
 
 let resizeTimer = null;
 window.addEventListener('resize', () => {
@@ -581,7 +621,8 @@ window.addEventListener('resize', () => {
   resizeTimer = setTimeout(() => { if (game) fitBoard(); }, 150);
 });
 
-const floorSheet = window.SharedSheet.bind({ sheet: $('floor-sheet'), opener: el.zone, closer: $('floor-close') });
+const floorSheet = window.SharedSheet.bind({ sheet: $('floor-sheet'), opener: el.zone, closer: $('floor-close'),
+  onOpen: () => floorNodes[game.floor].scrollIntoView({ block: 'center' }) });
 window.SharedSheet.bind({ sheet: $('help'), opener: $('help-open'), closer: $('help-close') });
 
 function bindSoundToggle(node, key, apply) {

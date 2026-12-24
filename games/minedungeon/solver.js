@@ -30,18 +30,20 @@ function blank(state) {
 function facts(state) {
   const out = [];
   for (let i = 0; i < state.open.length; i++) {
-    if (!state.open[i]) continue;
+    const read = R.readOf(state.board, i);
+    if (!state.open[i] || read === 'none') continue;
     const cells = R.scope(state.board, i).filter((j) => !state.open[j]);
     if (!cells.length) continue;
-    out.push({ at: i, read: R.CLUES[state.board.kinds[i]].read, value: R.clue(state, i), cells });
+    out.push({ at: i, read, value: R.clue(state, i), cells });
   }
   return out;
 }
 
 // 칸 묶음 하나가 value를 만족하도록 칸마다 남길 수 있는 레벨. 바뀌는 칸만 [칸, 비트]로.
 function fit(read, value, cells, cands) {
-  const out = [];
-  const put = (i, mask) => { if ((cands[i] & mask) !== cands[i]) out.push([i, cands[i] & mask]); };
+  // 한 칸이 두 까닭으로 좁혀질 수 있어 모아 두었다가 한 번만 내보낸다.
+  const kept = new Map();
+  const put = (i, mask) => kept.set(i, (kept.has(i) ? kept.get(i) : cands[i]) & mask);
   if (read === 'sum') {
     let lo = 0;
     let hi = 0;
@@ -53,13 +55,18 @@ function fit(read, value, cells, cands) {
     const able = cells.filter((i) => cands[i] & bit(value));
     for (const i of cells) put(i, between(0, value));
     if (able.length === 1) put(able[0], bit(value));
+  } else if (read === 'min') {
+    // 괴물이 있다면 이보다 약하지 않고, 어딘가에 꼭 이만한 놈이 하나는 있다.
+    const able = cells.filter((i) => cands[i] & bit(value));
+    for (const i of cells) put(i, 1 | between(value, R.TOP));
+    if (able.length === 1) put(able[0], bit(value));
   } else {
     const sure = cells.filter((i) => !(cands[i] & 1));
     const able = cells.filter((i) => cands[i] !== 1);
     if (sure.length === value) for (const i of able) if (cands[i] & 1) put(i, 1);
     if (able.length === value) for (const i of able) put(i, FULL & ~1);
   }
-  return out;
+  return [...kept].filter(([i, mask]) => mask !== cands[i]);
 }
 
 // 규칙을 쉬운 것부터 보고, 무언가 좁혀지는 자리를 만날 때마다 visit(바뀐 칸들, 까닭)을
@@ -86,9 +93,9 @@ function sweep(state, cands, visit) {
   }
 
   // 한 숫자의 칸이 다른 숫자의 칸 안에 다 들어 있으면, 남는 칸이 두 숫자의 차이를 맡는다.
-  // 가장 센 놈은 빼기가 안 되므로 해당하지 않는다(숫자 하나 규칙이 이미 다 말해 준다).
+  // 가장 센 놈과 약한 놈은 빼기가 안 되므로 해당하지 않는다(숫자 하나 규칙이 이미 다 말해 준다).
   for (const a of list) {
-    if (a.read === 'max') continue;
+    if (a.read === 'max' || a.read === 'min') continue;
     for (const b of list) {
       if (a === b || a.read !== b.read || a.cells.length >= b.cells.length) continue;
       if (!a.cells.every((i) => b.cells.includes(i))) continue;

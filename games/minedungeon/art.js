@@ -92,15 +92,21 @@ const foe = (level) => `<svg class="foe-ico" viewBox="0 0 48 48" aria-hidden="tr
 
 // --- 굴의 구역 ---
 //
-// 세 층마다 돌의 빛깔이 바뀌고 갈수록 어둡고 붉어진다. 층 번호만 오르면 같은 방을 열 번
-// 도는 것처럼 보인다. 바닥은 어느 구역에서도 밝은 돌로 둔다 — 숫자가 놓이는 자리다.
+// 다섯 층마다 돌의 빛깔과 바닥에 놓인 것이 바뀐다. 층 번호만 오르면 같은 방을 쉰 번 도는 것처럼
+// 보인다. 바닥은 어느 구역에서도 밝은 돌로 둔다 — 숫자가 놓이는 자리다.
 const ZONES = [
-  { upto: 2, name: 'moss', stone: '#5d6b5c', dark: '#3f4b41', light: '#7f8f78', wall: '#262f29', joint: '#171d19', accent: '#6f9a4e', floor: '#e6dcb9', chip: '#c9bd94' },
-  { upto: 5, name: 'water', stone: '#4d667a', dark: '#334859', light: '#7391a5', wall: '#1d2a36', joint: '#111a22', accent: '#55a3b5', floor: '#dde0c8', chip: '#b9c0a8' },
-  { upto: 8, name: 'bone', stone: '#64587c', dark: '#443a58', light: '#8a7ca4', wall: '#292237', joint: '#181321', accent: '#cbbf9d', floor: '#e6d8bf', chip: '#c9b799' },
-  { upto: 9, name: 'deep', stone: '#74454a', dark: '#4d2a31', light: '#9c6460', wall: '#30181f', joint: '#1b0c12', accent: '#e0703a', floor: '#ecd4b2', chip: '#cfae88' },
+  { name: 'moss', stone: '#5d6b5c', dark: '#3f4b41', light: '#7f8f78', wall: '#262f29', joint: '#171d19', accent: '#6f9a4e', floor: '#e6dcb9', chip: '#c9bd94', props: ['bone', 'rubble', 'puddle'] },
+  { name: 'water', stone: '#4d667a', dark: '#334859', light: '#7391a5', wall: '#1d2a36', joint: '#111a22', accent: '#55a3b5', floor: '#dde0c8', chip: '#b9c0a8', props: ['puddle', 'puddle', 'rubble'] },
+  { name: 'ruin', stone: '#75694f', dark: '#52492f', light: '#9b8d6c', wall: '#342d1f', joint: '#1d1910', accent: '#b89a55', floor: '#ebdfc0', chip: '#ccbc92', props: ['rubble', 'rubble', 'crack'] },
+  { name: 'fork', stone: '#5b6370', dark: '#3f4652', light: '#838c9b', wall: '#262b34', joint: '#15181e', accent: '#8aa0c0', floor: '#e2dfd2', chip: '#c0bcab', props: ['arrow', 'crack', 'bone'] },
+  { name: 'bat', stone: '#505486', dark: '#373a60', light: '#767bb0', wall: '#23253f', joint: '#141525', accent: '#8b8fd6', floor: '#dfdccd', chip: '#bdb9ab', props: ['wing', 'bone', 'crack'] },
+  { name: 'web', stone: '#646b45', dark: '#444a2c', light: '#8b9363', wall: '#2b2f1b', joint: '#181a0e', accent: '#b9c06a', floor: '#e6e0c0', chip: '#c4bd95', props: ['web', 'web', 'bone'] },
+  { name: 'mist', stone: '#47706c', dark: '#2f4f4c', light: '#6c9a95', wall: '#1c302e', joint: '#0f1c1b', accent: '#7fc4bb', floor: '#dbe2d3', chip: '#b4c0ae', props: ['puddle', 'mist', 'mist'] },
+  { name: 'bone', stone: '#64587c', dark: '#443a58', light: '#8a7ca4', wall: '#292237', joint: '#181321', accent: '#cbbf9d', floor: '#e6d8bf', chip: '#c9b799', props: ['bone', 'skull', 'skull'] },
+  { name: 'maze', stone: '#80573a', dark: '#5a3a24', light: '#a97c58', wall: '#38241a', joint: '#20130c', accent: '#e09a4a', floor: '#ecdcbd', chip: '#cdb68c', props: ['arrow', 'web', 'rubble'] },
+  { name: 'deep', stone: '#74454a', dark: '#4d2a31', light: '#9c6460', wall: '#30181f', joint: '#1b0c12', accent: '#e0703a', floor: '#ecd4b2', chip: '#cfae88', props: ['skull', 'ember', 'crack'] },
 ];
-const zoneOf = (floor) => ZONES.find((zone) => floor <= zone.upto);
+const zoneOf = (floor) => ZONES[Math.min(ZONES.length - 1, Math.floor(floor / 5))];
 
 const uri = (w, h, inner) => `url("data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${inner}</svg>`)}")`;
@@ -127,12 +133,25 @@ const ground = (z, k) => uri(40, 40, `<rect width="40" height="40" rx="3" fill="
   + `<rect x="1" y="1" width="38" height="37" rx="3" fill="${z.floor}"/>${FLOOR_MARKS[k](z)}`);
 
 // 빈 바닥에 드문드문 놓이는 것. 숫자가 있는 칸에는 두지 않는다.
-const PROPS = [
-  (z) => `<g fill="none" stroke="${z.chip}" stroke-width="3" stroke-linecap="round"><path d="M13 25 L27 17"/></g><g fill="${z.chip}"><circle cx="11.4" cy="24" r="2.4"/><circle cx="13.6" cy="27.4" r="2.4"/><circle cx="26.6" cy="14.8" r="2.4"/><circle cx="28.8" cy="18" r="2.4"/></g>`,
-  (z) => `<g fill="${z.chip}"><path d="M11 27 L14 21 L20 22 L21 28 Z"/><path d="M22 28 L24 23 L29 25 L29 28 Z"/><path d="M17 20 L19 16 L23 18 L22 21 Z"/></g>`,
-  (z) => `<ellipse cx="20" cy="22" rx="10" ry="5.4" fill="${z.accent}" opacity="0.35"/><path d="M14 21 Q17 19 20 20.4" fill="none" stroke="#fff" stroke-width="1.2" opacity="0.6"/>`,
-];
-const prop = (z, k) => uri(40, 40, PROPS[k](z));
+const PROPS = {
+  bone: (z) => `<g fill="none" stroke="${z.chip}" stroke-width="3" stroke-linecap="round"><path d="M13 25 L27 17"/></g><g fill="${z.chip}"><circle cx="11.4" cy="24" r="2.4"/><circle cx="13.6" cy="27.4" r="2.4"/><circle cx="26.6" cy="14.8" r="2.4"/><circle cx="28.8" cy="18" r="2.4"/></g>`,
+  rubble: (z) => `<g fill="${z.chip}"><path d="M11 27 L14 21 L20 22 L21 28 Z"/><path d="M22 28 L24 23 L29 25 L29 28 Z"/><path d="M17 20 L19 16 L23 18 L22 21 Z"/></g>`,
+  puddle: (z) => `<ellipse cx="20" cy="22" rx="10" ry="5.4" fill="${z.accent}" opacity="0.35"/><path d="M14 21 Q17 19 20 20.4" fill="none" stroke="#fff" stroke-width="1.2" opacity="0.6"/>`,
+  crack: (z) => `<path d="M10 14 L16 18 L15 23 L22 25 L25 31 M16 18 L23 15 L30 18" fill="none" stroke="${z.chip}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`,
+  arrow: (z) => `<path d="M11 28 L28 13 M20 12.6 L28.4 12.6 L28.4 21" fill="none" stroke="${z.chip}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`,
+  wing: (z) => `<path d="M20 17 C17 12 12 11 6 13 C9 16 8 19 9 23 C12 21 15 22 17 25 L20 22 L23 25 C25 22 28 21 31 23 C32 19 31 16 34 13 C28 11 23 12 20 17 Z" fill="${z.chip}"/>`,
+  web: (z) => `<path d="M1 1 L30 9 M1 1 L22 22 M1 1 L9 30 M15 5 Q14 14 5 16 M23 7 Q21 20 7 24" fill="none" stroke="${z.chip}" stroke-width="1.7" stroke-linecap="round"/>`,
+  mist: (z) => `<path d="M7 15 Q12 11 17 15 T27 15 T34 14 M9 22 Q14 18 19 22 T31 22 M6 29 Q11 25 16 29 T27 28" fill="none" stroke="${z.chip}" stroke-width="2.4" stroke-linecap="round"/>`,
+  skull: (z) => `<path d="M20 10 C27 10 30 15 29 20 C29 23 26 24 26 27 V30 H14 V27 C14 24 11 23 11 20 C10 15 13 10 20 10 Z" fill="${z.chip}"/><g fill="${z.floor}"><circle cx="16" cy="19.4" r="2.6"/><circle cx="24" cy="19.4" r="2.6"/><path d="M18.4 25 L20 22.6 L21.6 25 Z"/></g>`,
+  ember: (z) => `<path d="M20 9 C22 15 28 17 26.6 24 A7 7 0 0 1 13.2 23.4 C13 18.6 18.4 16.4 20 9 Z" fill="${z.accent}" opacity="0.32"/><path d="M20 18 C21 21 23.6 22 22.8 25.4 A3 3 0 0 1 17 25 C17 22.6 19.4 21.4 20 18 Z" fill="${z.accent}" opacity="0.4"/>`,
+};
+const prop = (z, k) => uri(40, 40, PROPS[z.props[k]](z));
+
+// 방 안의 벽. 닫힌 돌과 헷갈리면 헛손질을 하므로 돌처럼 도드라지지 않고 벽돌로 꺼져 있다.
+const block = (z) => uri(40, 40, `<rect width="40" height="40" rx="3" fill="${z.joint}"/><g fill="${z.wall}" stroke="${z.dark}" stroke-width="0.9">`
+  + '<rect x="1" y="1" width="18" height="11.4" rx="1.6"/><rect x="21" y="1" width="18" height="11.4" rx="1.6"/>'
+  + '<rect x="1" y="14.2" width="8" height="11.4" rx="1.6"/><rect x="11" y="14.2" width="18" height="11.4" rx="1.6"/><rect x="31" y="14.2" width="8" height="11.4" rx="1.6"/>'
+  + '<rect x="1" y="27.4" width="18" height="11.4" rx="1.6"/><rect x="21" y="27.4" width="18" height="11.4" rx="1.6"/></g>');
 
 // 방을 두른 돌벽. 벽돌 두 줄이 되풀이된다.
 const wall = (z) => uri(48, 28, `<rect width="48" height="28" fill="${z.joint}"/><g fill="${z.wall}" stroke="${z.dark}" stroke-width="0.8" stroke-opacity="0.5">`
@@ -187,6 +206,9 @@ const KINDS = {
   sum: '<path d="M12 5 V19 M5 12 H19"/>',
   max: '<path d="M4 17 L4 8 L8.5 12 L12 5.5 L15.5 12 L20 8 L20 17 Z" fill="currentColor"/>',
   cross: '<path d="M12 2.5 V21.5 M2.5 12 H21.5 M9 5.5 L12 2.5 L15 5.5 M9 18.5 L12 21.5 L15 18.5 M5.5 9 L2.5 12 L5.5 15 M18.5 9 L21.5 12 L18.5 15"/>',
+  diag: '<path d="M4 4 L20 20 M20 4 L4 20 M4 9 V4 H9 M15 4 H20 V9 M20 15 V20 H15 M9 20 H4 V15"/>',
+  min: '<path d="M4 7 H20 L12 18 Z" fill="currentColor"/>',
+  blur: '<path d="M3 8 Q7.5 4.5 12 8 T21 8 M3 16 Q7.5 12.5 12 16 T21 16"/>',
   count: '<g fill="currentColor" stroke="none"><circle cx="6" cy="8" r="3"/><circle cx="18" cy="8" r="3"/><circle cx="12" cy="17" r="3"/></g>',
 };
 const LANTERN = '<path d="M9 5 A3 3 0 0 1 15 5"/><path d="M7 7.5 H17"/><path d="M8 7.5 L7 18 H17 L16 7.5"/><path d="M6.5 20.5 H17.5"/><path d="M12 15.8 C10 14.4 11.2 12.6 12 11 C12.8 12.6 14 14.4 12 15.8 Z" fill="currentColor"/>';
@@ -197,9 +219,9 @@ const kind = (name) => line(KINDS[name]);
 const lantern = () => line(LANTERN);
 
 const api = {
-  figure, remains, foe, ZONES, zoneOf, slab, ground, prop, wall, torch, lamp,
+  figure, remains, foe, ZONES, zoneOf, slab, ground, prop, block, wall, torch, lamp,
   stairs, darkness, rubble, treasure, kind, lantern,
-  SLABS: SLAB_MARKS.length, GROUNDS: FLOOR_MARKS.length, PROPS: PROPS.length,
+  SLABS: SLAB_MARKS.length, GROUNDS: FLOOR_MARKS.length, PROPS: 3,
 };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = api;

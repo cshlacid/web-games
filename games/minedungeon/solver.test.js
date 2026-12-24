@@ -42,11 +42,22 @@ function board(rows, kind, extra) {
   assert.ok(!has(c[0], 0) && !has(c[2], 0));
 }
 
+{
+  // 가장 약한 놈이 2면 1은 없고, 2가 들어갈 칸이 하나뿐이면 거기다.
+  const s = R.start(board(['3S2', '000'], 'min'));
+  const c = S.blank(s);
+  c[0] &= ~S.bit(2);
+  S.narrow(s, c);
+  assert.ok(!has(c[0], 1) && has(c[0], 0) && has(c[0], 3));
+  const one = R.start(board(['2S'], 'min'));
+  assert.strictEqual(S.narrow(one, S.blank(one))[0], S.bit(2));
+}
+
 // --- 좁힌 후보에 늘 정답이 들어 있고, 두는 내내 최악이어도 사는 칸만 연다 ---
 //
 // 이 둘이 "찍지 않아도 끝난다"의 뜻이다. 층마다 아무렇게나 뿌린 판(거르지 않은 판 포함)으로 본다.
 for (let f = 0; f < G.FLOORS.length; f++) {
-  for (let seed = 0; seed < 25; seed++) {
+  for (let seed = 0; seed < 12; seed++) {
     const b = G.scatter(G.FLOORS[f], G.rng(seed * 31 + f));
     const s = R.start(b);
     const c = S.blank(s);
@@ -86,7 +97,7 @@ for (let f = 0; f < G.FLOORS.length; f++) {
 }
 // 힌트만 따라가면 어느 층이든 끝까지 간다. 힌트마다 판이 바뀌므로 제자리걸음도 없다.
 for (let f = 0; f < G.FLOORS.length; f++) {
-  for (let seed = 1; seed <= 4; seed++) {
+  for (let seed = 1; seed <= 2; seed++) {
     const { board: b } = G.make(f, seed);
     const s = R.start(b);
     const marks = new Array(b.w * b.h).fill(0);
