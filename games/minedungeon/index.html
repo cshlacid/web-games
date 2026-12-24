@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="../../shared/result.css">
 <link rel="stylesheet" href="../../shared/sheet.css">
+<link rel="stylesheet" href="../../shared/daily.css">
 <script src="../../shared/analytics.js"></script>
 <script src="../../shared/offline.js"></script>
 <script src="../../shared/i18n.js"></script>
@@ -68,6 +69,16 @@
     </div>
   </div>
 
+  <div class="coach" id="coach" role="status" aria-live="polite" hidden>
+    <div id="coach-say"></div>
+    <div class="coach-foot">
+      <button class="coach-skip" id="coach-skip" type="button" data-i18n="md.tour.skip">건너뛰기</button>
+      <span class="coach-count" id="coach-count"></span>
+      <span class="coach-do" id="coach-do" data-i18n="md.tour.do">빛나는 곳을 누르세요</span>
+      <button class="btn" id="coach-next" type="button"></button>
+    </div>
+  </div>
+
   <div class="dock">
     <p class="more" id="more-down" aria-hidden="true"></p>
     <p class="toast" id="toast" role="status" aria-live="polite"></p>
@@ -91,8 +102,18 @@
     </div>
   </div>
 
+  <div class="sheet" id="guide" hidden>
+    <p class="sheet-title" id="guide-title"></p>
+    <div class="guide-picture" id="guide-picture"></div>
+    <p class="guide-body" id="guide-body"></p>
+    <div class="sheet-actions">
+      <button class="btn" id="guide-next" type="button"></button>
+    </div>
+  </div>
+
   <div class="sheet" id="help" hidden>
     <p class="sheet-title" data-i18n="ui.rules">규칙</p>
+    <button class="btn" id="tour-again" type="button" data-i18n="md.tour.again">처음 안내 해 보기</button>
     <ul class="help-list">
       <li data-i18n-html="md.rule1"></li>
       <li data-i18n-html="md.rule2"></li>
@@ -106,6 +127,8 @@
       <li data-i18n-html="md.rule7"></li>
       <li data-i18n-html="md.rule8"></li>
     </ul>
+    <p class="sheet-note" data-i18n="md.guide.index">그림으로 다시 보기</p>
+    <div class="guide-index" id="guide-index"></div>
     <div class="sheet-actions">
       <button class="btn" id="help-close" type="button" data-i18n="ui.close">닫기</button>
     </div>
@@ -116,6 +139,8 @@
 <script src="../../shared/base.js"></script>
 <script src="../../shared/icons.js"></script>
 <script src="../../shared/snap.js"></script>
+<script src="../../shared/daily.js"></script>
+<script src="../../shared/daily-ui.js"></script>
 <script src="rules.js"></script>
 <script src="solver.js"></script>
 <script src="rooms.js"></script>
@@ -126,6 +151,8 @@
 <script src="../../shared/audio.js"></script>
 <script src="audio.js"></script>
 <script src="../../shared/sheet.js"></script>
+<script src="guide.js"></script>
+<script src="guide-view.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

@@ -18,6 +18,8 @@ const SAVE_KEY = 'web-games.minedungeon';
 const RULES = 4;
 const { GAP } = window.MineDungeonLayout;
 const Floors = window.MineDungeonFloors;
+const Guide = window.MineDungeonGuide;
+const GuideView = window.MineDungeonGuideView;
 const { ZONE_SIZE } = Floors;
 const OPEN = 'open';
 
@@ -33,7 +35,7 @@ const el = {
   result: $('result'), resultTitle: $('result-title'), resultNote: $('result-note'), resultActions: $('result-actions'), resultScene: $('result-scene'),
 };
 
-let game = null;   // { floor, seed, board, state, marks, log, hints, ups }
+let game = null;   // { floor, plan, practice, seed, board, state, marks, log, hints, ups }
 let cells = [];    // 칸마다 { node, foe, num, mark }
 let floorNodes = [];
 const zoneRows = []; // 구역마다 { row, gate }
@@ -54,6 +56,8 @@ const saved = load();
 const done = new Set(Array.isArray(saved.done) ? saved.done : []);
 
 function save() {
+  // 연습은 적지 않는다. 연습하다 창을 닫아도 두던 판이 그대로 있다.
+  if (game.practice) return;
   const over = game.state.won || game.state.lost;
   const now = over ? null : {
     rules: RULES, seed: game.seed, board: game.board, log: game.log, marks: game.marks, hints: game.hints,
@@ -75,7 +79,7 @@ function replay(game, log) {
 // 말할 것이 없을 때는 같은 자리에 이 층의 숫자가 무슨 뜻인지를 둔다. 줄을 따로 두면 그만큼
 // 판이 밀려 내려간다.
 function toast(html) {
-  el.toast.innerHTML = html ? `<span>${html}</span>` : legend(G.FLOORS[game.floor]);
+  el.toast.innerHTML = html ? `<span>${html}</span>` : legend(game.plan);
 }
 
 const meaning = (name) => `<span>${Art.kind(name)}<span><b>${t(`md.clue.${name}`)}</b>${t(`md.mean.${name}`)}</span></span>`;
@@ -88,7 +92,7 @@ function legend(floor) {
   return `<span class="legend"><span class="short">${short}</span><span>${t('md.tapMean')}</span></span>`;
 }
 
-const join = (parts) => parts.filter(Boolean).join(' ');
+const join = (parts) => parts.join(t('md.gap'));
 
 // 후보를 짧게 적는다. 셋 넘게 이어지는 토막은 0~3처럼 줄이고, 그래도 토막이 넷을 넘으면 옆 칸을
 // 덮으므로 두 줄로 접는다.
@@ -110,13 +114,15 @@ function markText(mask) {
 // 재면 처음의 작은 크기가 그대로 굳는다 — 실제로 그래서 칸이 20px쯤으로 나간 적이 있다.
 function measure({ w, h }) {
   const pad = getComputedStyle(document.body);
-  return window.MineDungeonLayout.cellSize({
+  const cell = window.MineDungeonLayout.cellSize({
     room: el.wrap.clientWidth,
     width: window.innerWidth,
     height: window.innerHeight,
     chrome: el.app.offsetHeight - el.board.offsetHeight + parseFloat(pad.paddingTop) + parseFloat(pad.paddingBottom),
     w, h,
   });
+  // 연습에서는 말이 들어갈 자리를 남긴다. 380은 판을 뺀 줄들과 말 한 자리를 더한 어림이다.
+  return game.practice ? Math.min(cell, Math.max(40, Math.floor((window.innerHeight - 380) / h) - GAP)) : cell;
 }
 
 // 칸마다 돌 모양을 고르는 수. 판을 다시 그려도 같은 칸은 같은 돌이어야 한다.
@@ -126,7 +132,7 @@ function build() {
   const { board } = game;
   el.board.textContent = '';
   el.board.style.gridTemplateColumns = `repeat(${board.w}, auto)`;
-  el.board.classList.toggle('mixed', G.FLOORS[game.floor].clues.length > 1);
+  el.board.classList.toggle('mixed', game.plan.clues.length > 1);
   cells = board.levels.map((_, i) => {
     const node = document.createElement('button');
     node.type = 'button';
@@ -211,7 +217,7 @@ function fitBoard(anew) {
   if (anew || window.innerWidth !== fittedWidth) el.app.classList.remove('tall');
   fittedWidth = window.innerWidth;
   el.board.style.setProperty('--cell', `${measure(game.board)}px`);
-  if (el.app.offsetHeight > window.innerHeight) el.app.classList.add('tall');
+  if (!game.practice && el.app.offsetHeight > window.innerHeight) el.app.classList.add('tall');
   SharedSnap.snap(el.board);
   moveLamp();
   paintMore();
@@ -392,11 +398,11 @@ function dressZone() {
   for (let k = 0; k < Art.GROUNDS; k++) page.setProperty(`--ground-${k}`, Art.ground(zone, k));
   page.setProperty('--block', Art.block(zone));
   for (let k = 0; k < Art.PROPS; k++) page.setProperty(`--prop-${k}`, Art.prop(zone, k));
-  el.zoneName.textContent = t('md.zone', { n: game.floor + 1, name: t(`md.zone.${zone.name}`) });
+  el.zoneName.textContent = game.practice ? t('md.practice') : t('md.zone', { n: game.floor + 1, name: t(`md.zone.${zone.name}`) });
 }
 
 function dressFloor() {
-  const floor = G.FLOORS[game.floor];
+  const floor = game.plan;
   el.modes.textContent = '';
   const add = (value, html, label) => {
     const node = document.createElement('button');
@@ -419,9 +425,9 @@ function setMode(value) {
   paintModes();
 }
 
-function begin(floor, made, now) {
+function begin(floor, made, now, practice = false) {
   game = {
-    floor, seed: made.seed, board: made.board,
+    floor, practice, plan: practice ? Guide.PRACTICE : G.FLOORS[floor], seed: made.seed, board: made.board,
     state: R.start(made.board),
     marks: now ? now.marks : new Array(made.board.levels.length).fill(0),
     log: [], hints: now ? now.hints : 0, ups: 0, killer: -1, at: made.board.start,
@@ -436,13 +442,44 @@ function begin(floor, made, now) {
   build();
   paint();
   paintFloors();
-  // 구역의 첫 층에서는 새로 나온 것을 먼저 알린다. 한 수 두면 층의 뜻으로 돌아간다.
-  toast(floor % ZONE_SIZE === 0 && !game.log.length ? t(`md.new.${Art.zoneOf(floor).name}`) : '');
+  toast('');
   // 말이 들어간 뒤에야 판 둘레의 높이가 정해진다.
   fitBoard(true);
   play(el.chamber, 'descend', 520);
   settleScroll();
   save();
+  if (!practice) announce();
+}
+
+// 이 층에서 처음 만나는 것을 알린다. 방이 다 올라온 뒤에 띄워 무엇이 달라졌는지 먼저 보이게 한다.
+function announce() {
+  const { state, board } = game;
+  if (state.won || state.lost) return;
+  const room = window.innerHeight - el.status.offsetHeight - el.dock.offsetHeight;
+  // 한 줄도 다 가려지지 않을 만큼만 넘치는 판은 굳이 알리지 않는다.
+  const cell = cells[0].node.offsetHeight;
+  const tall = board.h * (cell + GAP) > room + cell / 2;
+  const items = Guide.due(game.floor, GuideView.seen(), { done: [...done], tall });
+  const at = game;
+  if (items.length) setTimeout(() => { if (game === at) GuideView.show(items); }, 560);
+}
+
+// 연습 판을 깔고, 끝나면 두던 판을 둔 수 그대로 되돌린다.
+let kept = null;
+function practise() {
+  if (!game || !game.practice) kept = game;
+  const back = kept && !kept.state.won && !kept.state.lost ? kept : null;
+  begin(0, { seed: 1, board: Guide.practiceBoard() }, null, true);
+  GuideView.startTour({
+    app: el.app,
+    endLabel: back ? 'md.tour.resume' : 'md.tour.start',
+    read: () => ({ state: game.state, marks: game.marks, mode }),
+    onEnd: () => {
+      if (back) begin(back.floor, back, { marks: back.marks, log: back.log, hints: back.hints });
+      else fresh(kept ? kept.floor : 0);
+      kept = null;
+    },
+  });
 }
 
 // 판이 화면보다 길면 머리줄을 밀어 올려 체력 줄부터 보이게 하고, 등불이 선 자리까지 내려간다.
@@ -565,8 +602,10 @@ function showResult(scene, title, note, actions) {
 }
 
 function win() {
+  if (game.practice) return;
   const { floor, state } = game;
   const last = floor === G.FLOORS.length - 1;
+  SharedDailyUI.report('minedungeon', { floor: floor + 1, hints: game.hints });
   const before = Floors.openZones([...done]);
   done.add(floor);
   const open = Floors.openZones([...done]);
@@ -581,7 +620,7 @@ function win() {
   if (open > before) note.push(t('md.winOpen', { name: t(`md.zone.${Art.ZONES[open - 1].name}`) }));
   else if (!last && to !== floor + 1) note.push(t('md.winGate', { left: Floors.GATE - Floors.cleared([...done], Math.floor(floor / ZONE_SIZE)) }));
   const next = Art.zoneOf(last ? floor : to);
-  showResult(last ? Art.treasure(next) : Art.stairs(next), t(last ? 'md.winLast' : 'md.win', { n: floor + 1 }), note.join(' '),
+  showResult(last ? Art.treasure(next) : Art.stairs(next), t(last ? 'md.winLast' : 'md.win', { n: floor + 1 }), join(note),
     last ? [more] : [[to === floor + 1 ? t('md.nextFloor') : t('md.goFloor', { n: to + 1 }), () => fresh(to)], more]);
 }
 
@@ -625,6 +664,8 @@ function hint() {
   } else toast(t(step.kind === 'levelUp' ? 'md.hint.levelUp' : 'md.hint.dead'));
   reveal(cells.flatMap(({ node }, i) => (node.matches('.lit, .source') ? [i] : [])), true);
   save();
+  // 힌트가 적은 노란 숫자를 처음 볼 때 한 번
+  if (step.kind === 'marks' && !GuideView.seen().has('range')) GuideView.show(['range']);
 }
 
 // --- 묶기 ---
@@ -645,7 +686,7 @@ el.same.addEventListener('click', () => { Sound.play('click'); floorSheet.close(
 el.newGame.addEventListener('click', () => { Sound.play('click'); floorSheet.close(); fresh(game.floor); });
 
 document.addEventListener('keydown', (event) => {
-  if (event.altKey || event.ctrlKey || event.metaKey || !game) return;
+  if (event.altKey || event.ctrlKey || event.metaKey || !game || game.practice) return;
   const at = cells.findIndex(({ node }) => node === document.activeElement);
   const { w } = game.board;
   const move = { ArrowUp: -w, ArrowDown: w, ArrowLeft: -1, ArrowRight: 1 }[event.key];
@@ -656,7 +697,7 @@ document.addEventListener('keydown', (event) => {
     const wraps = Math.abs(move) === 1 && Math.floor(next / w) !== Math.floor(at / w);
     if (cells[next] && !wraps) cells[next].node.focus();
     event.preventDefault();
-  } else if (/^[0-7]$/.test(event.key) && Number(event.key) <= G.FLOORS[game.floor].counts.length) setMode(Number(event.key));
+  } else if (/^[0-7]$/.test(event.key) && Number(event.key) <= game.plan.counts.length) setMode(Number(event.key));
   else if (event.key === 'Escape') setMode(OPEN);
   else if (event.key === 'l' || event.key === 'L') levelUp();
 });
@@ -707,7 +748,7 @@ window.addEventListener('resize', () => {
 
 const floorSheet = window.SharedSheet.bind({ sheet: $('floor-sheet'), opener: el.zone, closer: $('floor-close'),
   onOpen: () => floorNodes[game.floor].scrollIntoView({ block: 'center' }) });
-window.SharedSheet.bind({ sheet: $('help'), opener: $('help-open'), closer: $('help-close') });
+const helpSheet = window.SharedSheet.bind({ sheet: $('help'), opener: $('help-open'), closer: $('help-close') });
 
 function bindSoundToggle(node, key, apply) {
   node.setAttribute('aria-pressed', String(Sound.prefs[key]));
@@ -726,10 +767,23 @@ window.SharedIcons.paint();
 for (const slot of el.zone.querySelectorAll('.torch-slot')) slot.innerHTML = Art.torch();
 
 // 두던 판은 잠긴 층이어도 이어 한다. 새로 시작할 때만 열린 구역으로 돌린다.
+GuideView.bindTour(el.app);
+GuideView.paintIndex($('guide-index'), () => helpSheet.close());
+$('tour-again').addEventListener('click', () => { Sound.play('click'); helpSheet.close(); practise(); });
+
+// 안내가 생기기 전부터 하던 사람에게는 연습을 들이밀지 않고, 이미 만난 것도 새것으로 치지 않는다.
+const begun = saved.now && Array.isArray(saved.now.log) && saved.now.log.length > 0;
+const isNew = !GuideView.load() && !done.size && !begun;
+if (!GuideView.seen().size && !isNew) {
+  const played = [...done, ...(begun ? [saved.floor] : [])].filter((floor) => G.FLOORS[floor]);
+  GuideView.remember(['sum', ...Guide.known(played, { done: [...done], hints: begun ? saved.now.hints : 0 })]);
+}
+
 const floorAt = G.FLOORS[saved.floor] ? saved.floor : 0;
-if (saved.now && saved.now.board && saved.now.rules === RULES) begin(floorAt, saved.now, saved.now);
+if (isNew) practise();
+else if (saved.now && saved.now.board && saved.now.rules === RULES) begin(floorAt, saved.now, saved.now);
 else fresh(Math.floor(floorAt / ZONE_SIZE) < Floors.openZones([...done]) ? floorAt : 0);
 
-window.MineDungeonDebug = { game: () => game, tap, hint, levelUp, fresh };
+window.MineDungeonDebug = { game: () => game, practise, tap, hint, levelUp, fresh };
 
 })();

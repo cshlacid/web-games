@@ -166,6 +166,11 @@ const MISSIONS = [
   { id: 'knit.any', game: 'knit', tier: 1, text: 'anyLevel', test: () => true },
   { id: 'knit.medium', game: 'knit', tier: 2, text: 'medium', test: (r) => r.level !== 'easy' },
   { id: 'knit.hard', game: 'knit', tier: 3, text: 'hard', test: (r) => r.level === 'hard' || r.level === 'veryhard' },
+
+  // 구역이 차례로 열려 사람마다 갈 수 있는 층이 다르다. 깊은 층이나 큰 판을 어려움으로 내면 갓
+  // 시작한 사람은 그날 끝낼 길이 없으므로 어려움 자리는 비워 둔다.
+  { id: 'minedungeon.any', game: 'minedungeon', tier: 1, text: 'any', test: () => true },
+  { id: 'minedungeon.clean', game: 'minedungeon', tier: 2, text: 'clean', test: (r) => r.hints === 0 },
 ];
 
 const BY_ID = new Map(MISSIONS.map((m) => [m.id, m]));

@@ -135,7 +135,8 @@ h1 {
 .legend { display: flex; flex-direction: column; gap: 1px; }
 .legend > span { display: flex; align-items: center; justify-content: center; gap: 5px; line-height: 17px; }
 .legend .ico { flex: none; color: var(--glow); width: 14px; height: 14px; }
-.legend b, .toast b { font-weight: 800; margin-inline-end: 5px; color: #ffd98f; }
+.legend b, .toast b { font-weight: 800; color: #ffd98f; }
+.legend b { margin-inline-end: 5px; }
 .legend .short { flex-wrap: wrap; gap: 0 10px; }
 .legend .short > span { display: inline-flex; align-items: center; gap: 3px; }
 .legend .short b { margin: 0; }
@@ -468,6 +469,66 @@ h1 {
 /* 긴 판에서는 판 한가운데가 화면 밖일 수 있다. 결과가 위아래에 붙은 줄 사이를 떠나지 않게 한다. */
 .result-card { position: sticky; top: 64px; bottom: 120px; }
 
+/* --- 안내 --- */
+
+/* 처음 시작할 때의 연습. 말은 판과 단추 사이에 자리를 잡고, 짚는 곳이 없는 줄은 어두워진다. */
+.coach { padding: 10px 14px; border: 1px solid var(--glow); border-radius: 12px; background: var(--sheet-bg); }
+.coach[hidden] { display: none; }
+.coach p { margin: 0; font-size: 14px; line-height: 1.55; word-break: keep-all; }
+.coach b, .guide-body b { color: #ffd98f; }
+.coach-foot { display: flex; align-items: center; gap: 10px; min-height: 40px; margin-top: 6px; font-size: 13px; }
+.coach-foot .btn { margin-inline-start: auto; }
+.coach-foot [hidden] { display: none; }
+.coach-skip { border: 0; padding: 10px 4px; background: none; color: var(--muted); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.coach-count { color: var(--muted); font-variant-numeric: tabular-nums; }
+.coach-skip, .coach-do { white-space: nowrap; }
+.coach-do { margin-inline-start: auto; font-weight: 700; color: #ffd98f; }
+.touring .toast { display: none; }
+/* 작은 폰에서 붙은 단추 줄이 말을 덮지 않게, 연습하는 동안은 위아래 줄을 떼어 둔다. */
+.touring .status, .touring .dock { position: relative; }
+.touring .guide-dim { opacity: 0.32; }
+.guide-ring { outline: 3px solid var(--glow); outline-offset: 1px; border-radius: 6px; }
+.cell.guide-ring { z-index: 4; }
+
+/* 새것이 나올 때의 그림. 돌과 바닥은 지금 층의 것을 그대로 쓴다. */
+.guide-picture { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 8px; border-radius: 12px; background: var(--joint); }
+.guide-body { margin: 0; font-size: 15px; line-height: 1.6; word-break: keep-all; }
+.ex-board { --ex: 38px; display: grid; grid-template-columns: repeat(var(--cols), var(--ex)); gap: 2px; }
+.ex { position: relative; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 5px; background: var(--stone) var(--slab-0) center / 100% 100% no-repeat; }
+.ex .foe-ico { width: 32px; height: 32px; }
+.ex-counted { box-shadow: 0 0 0 2px var(--glow); z-index: 1; }
+/* 세지 않는 칸은 어둡다. */
+.ex-far { opacity: 0.38; }
+.ex-wall { background: var(--block) center / 100% 100% no-repeat; }
+.ex-open { background: var(--floor) var(--ground-0) center / 100% 100% no-repeat; color: var(--sum); font-size: 20px; font-weight: 800; }
+.ex-open.k-max { color: var(--max); }
+.ex-open.k-cross { color: var(--cross); }
+.ex-open.k-count { color: var(--count); }
+.ex-open.k-diag { color: var(--diag); }
+.ex-open.k-min { color: var(--min); }
+.ex-open.k-blur { color: rgba(35, 26, 43, 0.55); }
+.ex-open .ico { position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; }
+.ex-say { margin: 0; font-size: 14px; font-weight: 700; color: var(--fg); }
+.ex-say b { font-size: 17px; color: #ffd98f; }
+.ex-foe .foe-ico { width: 96px; height: 96px; }
+.ex-note { color: #ffe27a; font-size: 13px; font-weight: 700; }
+.ex-range { display: flex; gap: 22px; }
+.ex-range > span { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
+.more-demo { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0; padding: 7px 0 0; font-size: 13px; font-weight: 800; color: #ffd98f; }
+.ex-gate { display: flex; align-items: center; gap: 12px; color: var(--glow); }
+.ex-gate svg { width: 26px; height: 13px; }
+.ex-steps { display: flex; gap: 3px; }
+.ex-steps i { width: 20px; height: 30px; border-top: 3px solid var(--edge); border-radius: 3px 3px 0 0; background: var(--stone); box-shadow: inset 0 -4px 0 var(--stone); }
+.ex-steps i.on { box-shadow: inset 0 -4px 0 var(--glow); }
+.ex-steps.next i { border-top-color: var(--glow); }
+.ex-mode { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+.ex-mode .mode { flex: none; width: 54px; height: 58px; cursor: default; }
+.ex-mode ul { margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.6; word-break: keep-all; }
+.ex-mode li b { margin-inline-end: 6px; }
+.guide-index { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.guide-pick { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 42px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, 0.04); color: inherit; font: inherit; font-size: 13px; font-weight: 600; text-align: start; word-break: keep-all; cursor: pointer; }
+.guide-pick i { flex: none; font-style: normal; font-size: 12px; color: var(--muted); }
+
 /* 도움말 시트. 껍데기는 shared/sheet.css, 결과 덮개는 shared/result.css. */
 .sheet {
   border: 1px solid var(--line);
@@ -493,6 +554,8 @@ h1 {
   .torch:last-child .flame { animation-delay: -0.45s; }
   .cell::before { transition: opacity 0.35s ease-out; }
   .status::after, .dock::before { transition: opacity 0.2s ease-out; }
+  .touring .status, .touring .board-wrap, .touring .dock { transition: opacity 0.2s ease-out; }
+  .guide-ring { animation: md-ring 1.3s ease-in-out infinite; }
   .more-on #more-down .chevron { animation: md-nudge 1.4s ease-in-out infinite; }
   .more-on #more-up .chevron { animation: md-nudge 1.4s ease-in-out infinite reverse; }
 
@@ -526,6 +589,7 @@ h1 {
   /* 층을 옮기면 방이 아래에서 올라온다 — 사람이 내려간 것이다. */
   .chamber.descend { animation: md-descend 0.5s ease-out both; }
 }
+@keyframes md-ring { 50% { outline-offset: 4px; outline-color: #ffe6b0; } }
 @keyframes md-nudge { 0%, 100% { transform: translateY(-1.5px); } 50% { transform: translateY(2.5px); } }
 @keyframes md-breathe { 50% { opacity: 0.78; } }
 @keyframes md-flame { from { transform: scale(1, 0.92) skewX(-3deg); } to { transform: scale(0.94, 1.08) skewX(4deg); } }
