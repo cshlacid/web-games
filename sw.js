@@ -220,7 +220,7 @@ const FILES = {
   "games/minedungeon/rules.js": 'ecf02f4afa18',
   "games/minedungeon/solver.js": 'c496a9751875',
   "games/minedungeon/strings.js": '9a397cef2ef3',
-  "games/minedungeon/style.css": '6628cd167f0e',
+  "games/minedungeon/style.css": '020e9d843e1f',
   "games/nonogram/audio.js": '7622b6c8af59',
   "games/nonogram/generator.js": '06dae3ab395e',
   "games/nonogram/index.html": '8c16e79fe6ff',

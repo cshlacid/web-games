@@ -121,8 +121,10 @@ h1 {
   border-radius: 8px;
   background: none;
   color: inherit;
-  font: 700 13px/1 inherit;
   font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
   height: 32px;
   padding: 0;
