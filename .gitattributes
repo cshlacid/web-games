@@ -1,0 +1,3 @@
+# 윈도우의 autocrlf가 작업본을 CRLF로 바꾸면 shared/offline-bake.js의 내용 해시가 통째로
+# 달라져, 배포했을 때 방문자가 사이트 전체를 다시 받는다.
+* text=auto eol=lf
