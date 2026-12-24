@@ -114,6 +114,8 @@
   옛것인데 `shared/`는 새것이면 오프라인에서만 깨진다. 뜨개질 퍼즐의 히든 사진만은 미리
   담지 않고 처음 볼 때 담는다(`sw.js`의 `LATER`). 새 페이지에도
   `shared/offline.js`를 부른다.
+- **구글 서치 콘솔에 낼 `sitemap.xml`도 `shared/offline-bake.js`가 같이 굽는다.** 손으로
+  고치지 않는다.
 
 ## 명령
 
