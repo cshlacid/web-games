@@ -26,8 +26,8 @@
   --joint: #171d19;
   --edge: #7f8f78;
 
-  --pad-x: clamp(8px, 2.6vmin, 28px);
-  --app-max: 460px;
+  --pad-x: 6px;
+  --app-max: 640px;
 }
 
 * { box-sizing: border-box; }
@@ -41,18 +41,18 @@ body {
     "Helvetica Neue", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   display: flex;
   justify-content: center;
-  padding: clamp(10px, 3vmin, 24px) var(--pad-x);
+  padding: 8px var(--pad-x) 0;
 }
 
 .app {
   width: min(100%, var(--app-max));
   display: flex;
   flex-direction: column;
-  gap: clamp(7px, 1.8vmin, 12px);
+  gap: 5px;
 }
 
 /* 헤더 배치는 모든 게임이 같다. */
-.head { display: flex; flex-direction: column; gap: 10px; }
+.head { padding: 0 6px; }
 .title-row {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -66,7 +66,8 @@ body {
 
 h1 {
   margin: 0;
-  font-size: clamp(20px, 5.2vmin, 30px);
+  font-size: clamp(20px, 5.2vmin, 26px);
+  line-height: 1.2;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -94,7 +95,7 @@ h1 {
 .floor {
   position: relative;
   margin-top: var(--drop);
-  height: 34px;
+  height: 48px;
   border: 0;
   border-top: 3px solid var(--step-edge);
   border-radius: 3px 3px 0 0;
@@ -119,12 +120,25 @@ h1 {
 .floor[aria-pressed="true"] { background: var(--glow); border-top-color: #ffe6b0; color: var(--ink); }
 .floor[aria-pressed="true"].done::after { background: var(--ink); }
 
-.legend { display: flex; flex-direction: column; gap: 3px; font-size: 13px; line-height: 1.4; }
-.legend p { margin: 0; display: flex; align-items: flex-start; gap: 6px; }
-.legend .ico { flex: none; color: var(--glow); width: 15px; height: 15px; margin-top: 2px; }
+/* 말하는 자리에 얹히는 층의 뜻. */
+.legend { display: flex; flex-direction: column; gap: 1px; }
+.legend > span { display: flex; align-items: center; justify-content: center; gap: 5px; line-height: 17px; }
+.legend .ico { flex: none; color: var(--glow); width: 14px; height: 14px; }
 .legend b { font-weight: 800; margin-inline-end: 4px; color: #ffd98f; }
 
-.status { display: flex; align-items: stretch; gap: 10px; }
+/* 판이 화면보다 길 때 체력 줄은 위에, 후보 줄(.dock)은 아래에 붙어 따라온다. 판을 어디까지
+   밀어 보든 체력과 후보가 손 닿는 데 있다. */
+.status {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  margin: 0 calc(var(--pad-x) * -1);
+  padding: 4px 12px;
+  background: var(--joint);
+}
 .gauges { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .gauge { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; }
 .gauge-name { flex: none; width: 3.3em; color: var(--muted); }
@@ -136,7 +150,7 @@ h1 {
 
 .level-up {
   flex: none;
-  min-width: 74px;
+  min-width: 66px;
   border: 0;
   border-radius: 10px;
   background: linear-gradient(#ffd98f, var(--glow));
@@ -151,22 +165,37 @@ h1 {
 /* 돌벽으로 두른 방. 위쪽 문틀에 방 이름이 있고 양옆에 횃불이 걸린다. */
 .board-wrap { position: relative; display: flex; justify-content: center; }
 .chamber {
-  padding: 0 6px 6px;
-  border-radius: 10px 10px 6px 6px;
+  padding: 0 3px 3px;
+  border-radius: 8px 8px 6px 6px;
   background-color: var(--wall);
   background-image: var(--bricks);
   background-size: 48px 28px;
-  border: 1px solid var(--edge);
 }
-.lintel { height: 26px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; }
+/* 문틀은 층을 고르는 시트를 여는 단추이기도 하다. */
+.lintel {
+  width: 100%;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font-family: inherit;
+  cursor: pointer;
+}
 .lintel b {
-  padding: 2px 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px;
   border-radius: 999px;
   background: var(--joint);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  color: var(--fg);
 }
+.lintel b svg { width: 10px; height: 7px; }
 .torch { width: 16px; height: 24px; display: block; }
 
 /* 빛은 돌과 바닥 위, 숫자와 후보 아래에 깔린다(z-index 1과 2). 숫자까지 덮으면 등불 옆의
@@ -304,16 +333,25 @@ h1 {
 }
 
 /* 두 줄 자리를 늘 비워 둔다. 말이 길어질 때마다 아래 단추가 밀리면 잘못 누른다. */
+.dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin: 0 calc(var(--pad-x) * -1);
+  padding: 4px var(--pad-x) 6px;
+  background: var(--joint);
+}
 .toast {
-  margin: 0;
-  min-height: 42px;
+  margin: 0 0 4px;
+  min-height: 38px;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
-  line-height: 1.5;
+  line-height: 1.45;
+  word-break: keep-all;
   color: var(--muted);
 }
 .toast b { color: var(--fg); }
@@ -348,7 +386,8 @@ h1 {
 .mode .ico { width: 20px; height: 20px; }
 .mode[aria-pressed="true"] { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-fg); }
 
-.tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tools { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.status .tool { flex: none; width: 44px; min-height: 0; padding: 0; }
 .tool {
   display: flex; align-items: center; justify-content: center; gap: 6px;
   border: 1px solid var(--line);

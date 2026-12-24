@@ -16,20 +16,15 @@ const SAVE_KEY = 'web-games.minedungeon';
 // 규칙이나 체력 값을 고치면 올린다. 옛 규칙으로 두던 판을 새 규칙으로 다시 두면 여는 순간
 // 져 있을 수 있다. 두던 판만 버리고 지난 층 기록은 그대로 읽는다.
 const RULES = 2;
-const GAP = 2;
-const FRAME = 14;   // 판을 두른 돌벽의 좌우 두께(style.css의 .chamber)
-// 높이에 맞추느라 칸을 이보다 줄이지는 않는다. 모자라면 아래 도구줄이 밀려나 스크롤된다 —
-// 칸을 잘못 누르면 판이 끝나는 게임이라 한 화면에 다 넣는 것보다 칸 크기가 먼저다.
-const MIN_CELL = 36;
-const MAX_CELL = 58;
+const { GAP } = window.MineDungeonLayout;
 const OPEN = 'open';
 
 const $ = (id) => document.getElementById(id);
 const el = {
   app: document.querySelector('.app'),
-  floors: $('floors'), legend: $('legend'), status: document.querySelector('.status'),
+  head: document.querySelector('.head'), floors: $('floors'), status: document.querySelector('.status'),
   hp: $('hp'), xp: $('xp'), hpPips: $('hp-pips'), xpPips: $('xp-pips'), levelUp: $('level-up'),
-  board: $('board'), chamber: $('chamber'), zone: $('zone'), toast: $('toast'), modes: $('modes'),
+  wrap: $('board-wrap'), board: $('board'), chamber: $('chamber'), zone: $('zone'), zoneName: $('zone-name'), toast: $('toast'), modes: $('modes'),
   hint: $('hint'), same: $('same'), newGame: $('new-game'),
   result: $('result'), resultTitle: $('result-title'), resultNote: $('result-note'), resultActions: $('result-actions'), resultScene: $('result-scene'),
 };
@@ -71,7 +66,14 @@ function replay(game, log) {
 
 // --- 말 ---
 
-function toast(html) { el.toast.innerHTML = `<span>${html}</span>`; }
+// 말할 것이 없을 때는 같은 자리에 이 층의 숫자가 무슨 뜻인지를 둔다. 줄을 따로 두면 그만큼
+// 판이 밀려 내려간다.
+function toast(html) {
+  el.toast.innerHTML = html ? `<span>${html}</span>` : legend(G.FLOORS[game.floor]);
+}
+
+const legend = (floor) => `<span class="legend">${floor.clues
+  .map((name) => `<span>${Art.kind(name)}<span>${t(`md.clue.${name}`)}</span></span>`).join('')}</span>`;
 
 const join = (parts) => parts.filter(Boolean).join(' ');
 
@@ -87,14 +89,17 @@ function markText(mask) {
 
 // --- 판 만들기 ---
 
+// 너비는 판을 감싼 .board-wrap에서 잰다. 그 안의 돌벽(.chamber)은 판의 크기를 따라가므로 거기서
+// 재면 처음의 작은 크기가 그대로 굳는다 — 실제로 그래서 칸이 20px쯤으로 나간 적이 있다.
 function measure({ w, h }) {
-  const room = el.board.parentElement.clientWidth;
   const pad = getComputedStyle(document.body);
-  const rest = el.app.offsetHeight - el.board.offsetHeight
-    + parseFloat(pad.paddingTop) + parseFloat(pad.paddingBottom);
-  const wide = Math.floor((room - FRAME - GAP * (w - 1)) / w);
-  const tall = Math.floor((window.innerHeight - rest - GAP * (h - 1)) / h);
-  return Math.min(MAX_CELL, wide, Math.max(MIN_CELL, tall));
+  return window.MineDungeonLayout.cellSize({
+    room: el.wrap.clientWidth,
+    width: window.innerWidth,
+    height: window.innerHeight,
+    chrome: el.app.offsetHeight - el.board.offsetHeight + parseFloat(pad.paddingTop) + parseFloat(pad.paddingBottom),
+    w, h,
+  });
 }
 
 // 칸마다 돌 모양을 고르는 수. 판을 다시 그려도 같은 칸은 같은 돌이어야 한다.
@@ -318,13 +323,11 @@ function dressZone() {
   for (let k = 0; k < Art.SLABS; k++) page.setProperty(`--slab-${k}`, Art.slab(zone, k));
   for (let k = 0; k < Art.GROUNDS; k++) page.setProperty(`--ground-${k}`, Art.ground(zone, k));
   for (let k = 0; k < Art.PROPS; k++) page.setProperty(`--prop-${k}`, Art.prop(zone, k));
-  el.zone.innerHTML = `${Art.torch()}<b>${t('md.zone', { n: game.floor + 1, name: t(`md.zone.${zone.name}`) })}</b>${Art.torch()}`;
+  el.zoneName.textContent = t('md.zone', { n: game.floor + 1, name: t(`md.zone.${zone.name}`) });
 }
 
 function dressFloor() {
   const floor = G.FLOORS[game.floor];
-  el.legend.innerHTML = floor.clues
-    .map((name) => `<p class="k-${name}">${Art.kind(name)}<span>${t(`md.clue.${name}`)}</span></p>`).join('');
   el.modes.textContent = '';
   const add = (value, html, label) => {
     const node = document.createElement('button');
@@ -364,11 +367,19 @@ function begin(floor, made, now) {
   build();
   paint();
   paintFloors();
-  toast(t('md.say.start'));
+  toast('');
   // 말이 들어간 뒤에야 판 둘레의 높이가 정해진다.
   fitBoard();
   play(el.chamber, 'descend', 520);
+  settleScroll();
   save();
+}
+
+// 판이 화면보다 길면 머리줄만 밀어 올려 체력 줄부터 보이게 한다. 처음 여는 순간에는 그대로 둔다.
+let opened = false;
+function settleScroll() {
+  if (opened && el.app.offsetHeight > window.innerHeight) window.scrollTo(0, el.head.offsetHeight + 4);
+  opened = true;
 }
 
 const fresh = (floor) => begin(floor, G.make(floor, Math.floor(Math.random() * 2 ** 31)));
@@ -400,10 +411,7 @@ function openCell(i) {
   if (seen.level) {
     Sound.play('hit', seen.level);
     if (!seen.died) strike(i, seen.level);
-    toast(join([
-      seen.died ? '' : t('md.say.fight', { level: seen.level }),
-      R.canLevel(state) ? `<b>${t('md.say.canLevel')}</b>` : '',
-    ]));
+    toast(R.canLevel(state) ? `<b>${t('md.say.canLevel')}</b>` : '');
   } else {
     Sound.play('open');
     toast('');
@@ -530,8 +538,8 @@ el.board.addEventListener('click', (event) => {
 });
 el.levelUp.addEventListener('click', levelUp);
 el.hint.addEventListener('click', hint);
-el.same.addEventListener('click', () => { Sound.play('click'); again(); });
-el.newGame.addEventListener('click', () => { Sound.play('click'); fresh(game.floor); });
+el.same.addEventListener('click', () => { Sound.play('click'); floorSheet.close(); again(); });
+el.newGame.addEventListener('click', () => { Sound.play('click'); floorSheet.close(); fresh(game.floor); });
 
 document.addEventListener('keydown', (event) => {
   if (event.altKey || event.ctrlKey || event.metaKey || !game) return;
@@ -553,7 +561,7 @@ G.FLOORS.forEach((_, k) => {
   node.type = 'button';
   node.className = 'floor';
   const zone = Art.zoneOf(k);
-  node.style.setProperty('--drop', `${k * 1.5}px`);
+  node.style.setProperty('--drop', `${k * 3}px`);
   node.style.setProperty('--step', zone.stone);
   node.style.setProperty('--step-edge', zone.light);
   node.textContent = String(k + 1);
@@ -561,6 +569,7 @@ G.FLOORS.forEach((_, k) => {
     // 지금 층을 다시 누른 것은 대개 실수다. 두던 판을 날리지 않는다.
     if (k === game.floor) return;
     Sound.play('click');
+    floorSheet.close();
     fresh(k);
   });
   el.floors.append(node);
@@ -572,6 +581,7 @@ window.addEventListener('resize', () => {
   resizeTimer = setTimeout(() => { if (game) fitBoard(); }, 150);
 });
 
+const floorSheet = window.SharedSheet.bind({ sheet: $('floor-sheet'), opener: el.zone, closer: $('floor-close') });
 window.SharedSheet.bind({ sheet: $('help'), opener: $('help-open'), closer: $('help-close') });
 
 function bindSoundToggle(node, key, apply) {
@@ -588,6 +598,7 @@ bindSoundToggle($('toggle-bgm'), 'bgm', (on) => Sound.setBgm(on));
 bindSoundToggle($('toggle-sfx'), 'sfx', (on) => Sound.setSfx(on));
 
 window.SharedIcons.paint();
+for (const slot of el.zone.querySelectorAll('.torch-slot')) slot.innerHTML = Art.torch();
 
 const floorAt = G.FLOORS[saved.floor] ? saved.floor : 0;
 if (saved.now && saved.now.board && saved.now.rules === RULES) begin(floorAt, saved.now, saved.now); else fresh(floorAt);

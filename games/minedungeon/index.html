@@ -37,22 +37,24 @@
         <button class="toggle sound" id="toggle-sfx" type="button" aria-pressed="true" data-i18n="ui.sfx">효과음</button>
       </div>
     </div>
-    <div class="floors" id="floors" role="group" aria-label="층" data-i18n-attr="aria-label=md.floors"></div>
   </header>
-
-  <div class="legend" id="legend"></div>
 
   <div class="status">
     <div class="gauges">
       <div class="gauge hp"><span class="gauge-name" data-i18n="md.hp">체력</span><span class="pips" id="hp-pips"></span><span class="gauge-num" id="hp"></span></div>
       <div class="gauge xp"><span class="gauge-name" data-i18n="md.xp">경험치</span><span class="pips" id="xp-pips"></span><span class="gauge-num" id="xp"></span></div>
     </div>
+    <button class="tool" id="hint" type="button" aria-label="힌트" data-i18n-attr="aria-label=ui.hint"><span class="tool-icon" data-icon="hint"></span></button>
     <button class="level-up" id="level-up" type="button" data-i18n="md.levelUp">레벨업</button>
   </div>
 
-  <div class="board-wrap">
+  <div class="board-wrap" id="board-wrap">
     <div class="chamber" id="chamber">
-      <div class="lintel" id="zone"></div>
+      <button class="lintel" id="zone" type="button" aria-pressed="false">
+        <span class="torch-slot"></span>
+        <b><span id="zone-name"></span><svg viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2 L6 6 L10 2"/></svg></b>
+        <span class="torch-slot"></span>
+      </button>
       <div class="board" id="board" role="group" aria-label="굴" data-i18n-attr="aria-label=md.board"></div>
     </div>
     <div class="result" id="result" role="status" aria-live="polite" hidden>
@@ -65,19 +67,26 @@
     </div>
   </div>
 
-  <p class="toast" id="toast" role="status" aria-live="polite"></p>
+  <div class="dock">
+    <p class="toast" id="toast" role="status" aria-live="polite"></p>
+    <div class="modes" id="modes" role="group" aria-label="누르면 할 일" data-i18n-attr="aria-label=md.mode"></div>
+  </div>
 
-  <div class="modes" id="modes" role="group" aria-label="누르면 할 일" data-i18n-attr="aria-label=md.mode"></div>
-  <div class="tools">
-    <button class="tool" id="hint" type="button">
-      <span class="tool-icon" data-icon="hint"></span><span class="tool-label" data-i18n="ui.hint">힌트</span>
-    </button>
-    <button class="tool" id="same" type="button">
-      <span class="tool-icon" data-icon="restart"></span><span class="tool-label" data-i18n="md.sameBoard">같은 판</span>
-    </button>
-    <button class="tool" id="new-game" type="button">
-      <span class="tool-icon" data-icon="plus"></span><span class="tool-label" data-i18n="ui.newBoard">새 판</span>
-    </button>
+  <div class="sheet" id="floor-sheet" hidden>
+    <p class="sheet-title" data-i18n="md.pickFloor">어느 층으로 갈까요?</p>
+    <div class="floors" id="floors" role="group" aria-label="층" data-i18n-attr="aria-label=md.floors"></div>
+    <p class="sheet-note" data-i18n="md.pickNote">층이나 판을 바꾸면 두던 판은 사라집니다.</p>
+    <div class="tools">
+      <button class="tool" id="same" type="button">
+        <span class="tool-icon" data-icon="restart"></span><span class="tool-label" data-i18n="md.sameBoard">같은 판</span>
+      </button>
+      <button class="tool" id="new-game" type="button">
+        <span class="tool-icon" data-icon="plus"></span><span class="tool-label" data-i18n="ui.newBoard">새 판</span>
+      </button>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn ghost" id="floor-close" type="button" data-i18n="ui.close">닫기</button>
+    </div>
   </div>
 
   <div class="sheet" id="help" hidden>
@@ -105,6 +114,7 @@
 <script src="rules.js"></script>
 <script src="solver.js"></script>
 <script src="floors.js"></script>
+<script src="layout.js"></script>
 <script src="generator.js"></script>
 <script src="art.js"></script>
 <script src="../../shared/audio.js"></script>
