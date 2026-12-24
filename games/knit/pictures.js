@@ -20968,7 +20968,7 @@
     {
       id: 'hiddenphotographer',
       photo: 'photos/hiddenphotographer.jpg',
-      palette: { '.': '#2b2020', a: '#d25c68', b: '#c2ddf8', c: '#dfbcac', d: '#3d4232', e: '#ffa4ad', f: '#e35932', g: '#79715f', h: '#64433a', i: '#a57663', j: '#b4b29a' },
+      palette: { '.': '#2b2020', a: '#d25c68', b: '#c2ddf8', c: '#dfbcac', d: '#3d4232', e: '#ffa4ad', f: '#e35932', g: '#79715f', h: '#64433a', i: '#a57663', j: '#a8af8d' },
       rows: [
         'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
         'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
