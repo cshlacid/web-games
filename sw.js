@@ -7,6 +7,9 @@
 //
 // 사본은 첫 방문에 사이트 전체를 담는다. 들어가 본 게임만 담으면 오프라인에서 처음
 // 여는 게임이 안 뜬다. 목록은 shared/offline-bake.js가 굽는다.
+//
+// 뜨개질 퍼즐의 히든 사진만 예외다(LATER). 다 뜬 사람만 보는 것이 수 MB라, 미리 받지 않고
+// 한 번 본 것만 담는다.
 
 const CACHE = 'web-games-offline';
 
@@ -183,69 +186,11 @@ const FILES = {
   "games/knit/audio.js": 'd84f3a6e4113',
   "games/knit/generator.js": '162f879f79ba',
   "games/knit/index.html": '64f51efe9444',
-  "games/knit/main.js": 'bc1bb1d9c210',
-  "games/knit/photos/hiddenarcher.jpg": '5911fcb8499f',
-  "games/knit/photos/hiddenastronaut.jpg": '659cc78f593f',
-  "games/knit/photos/hiddenbaker.jpg": 'e1693f3aaf8a',
-  "games/knit/photos/hiddenballet.jpg": '377fc525b410',
-  "games/knit/photos/hiddenbeachblack.jpg": 'f579331d5aa9',
-  "games/knit/photos/hiddenbeekeeper.jpg": 'efe88e8366ed',
-  "games/knit/photos/hiddenboxer.jpg": '8dd85b64d0d8',
-  "games/knit/photos/hiddencafe.jpg": '892d0022f08e',
-  "games/knit/photos/hiddencamper.jpg": '7938ba14ce1d',
-  "games/knit/photos/hiddencatsuit.jpg": '51434929133a',
-  "games/knit/photos/hiddenchef.jpg": '7d2eee2ee7dd',
-  "games/knit/photos/hiddencheongsam.jpg": '95e2b2c27227',
-  "games/knit/photos/hiddenconductor.jpg": '844bb281f228',
-  "games/knit/photos/hiddencyclist.jpg": '27f97cf64e69',
-  "games/knit/photos/hiddendancer.jpg": '27e8c93ba884',
-  "games/knit/photos/hiddendetective.jpg": 'c46024643641',
-  "games/knit/photos/hiddendressingroom.jpg": '69e91c6f5cc9',
-  "games/knit/photos/hiddendrummer.jpg": 'ff81ce2e7c87',
-  "games/knit/photos/hiddenelevator.jpg": '2f56b4133f90',
-  "games/knit/photos/hiddenelf.jpg": '65e458b077e0',
-  "games/knit/photos/hiddenexplorer.jpg": '3e0d765b126c',
-  "games/knit/photos/hiddenfarmer.jpg": '73ee4af87ded',
-  "games/knit/photos/hiddenfirefighter.jpg": '1d3945a10bff',
-  "games/knit/photos/hiddengardener.jpg": '24a6336c1a75',
-  "games/knit/photos/hiddengolfer.jpg": '8bb52912433f',
-  "games/knit/photos/hiddenguitarist.jpg": '6ad705aa7854',
-  "games/knit/photos/hiddengym.jpg": '6aac204fef9c',
-  "games/knit/photos/hiddenhanbok.jpg": 'ac0415f021b7',
-  "games/knit/photos/hiddenheadphone.jpg": 'e121cb4f84bf',
-  "games/knit/photos/hiddenicecream.jpg": '1a0a55dafaf5',
-  "games/knit/photos/hiddenjudo.jpg": '863acf0e04c4',
-  "games/knit/photos/hiddenkaraoke.jpg": '7011145733ef',
-  "games/knit/photos/hiddenkimchi.jpg": '1fcab90be928',
-  "games/knit/photos/hiddenleather.jpg": '0a05e88220ab',
-  "games/knit/photos/hiddenmechanic.jpg": 'e2e5a2896718',
-  "games/knit/photos/hiddenoffice.jpg": '435f1d72e248',
-  "games/knit/photos/hiddenpainter.jpg": '58b56fdb2825',
-  "games/knit/photos/hiddenpark.jpg": 'b7be17d14ea7',
-  "games/knit/photos/hiddenphotographer.jpg": '02363ac03226',
-  "games/knit/photos/hiddenpicnic.jpg": 'c70856e8a566',
-  "games/knit/photos/hiddenpilates.jpg": 'ebe02bef79d6',
-  "games/knit/photos/hiddenpilot.jpg": '67440df305dd',
-  "games/knit/photos/hiddenpoolsunset.jpg": 'b13b51b59bd6',
-  "games/knit/photos/hiddenpoolwall.jpg": '07cf9851ddfe',
-  "games/knit/photos/hiddenpotter.jpg": '6ba7b4ae1e4d',
-  "games/knit/photos/hiddenraincoat.jpg": '9c94d0f87e53',
-  "games/knit/photos/hiddenreclinebeach.jpg": '334485f110b1',
-  "games/knit/photos/hiddenriding.jpg": '43dec6318feb',
-  "games/knit/photos/hiddenscientist.jpg": '0ab40a7a4da5',
-  "games/knit/photos/hiddensinger.jpg": 'b38eafd340a1',
-  "games/knit/photos/hiddenskater.jpg": 'a4810d13348e',
-  "games/knit/photos/hiddenskier.jpg": 'c126d2017554',
-  "games/knit/photos/hiddensnorkel.jpg": 'aa3cb680d4b3',
-  "games/knit/photos/hiddenswimmer.jpg": '09aec32dc5c5',
-  "games/knit/photos/hiddentea.jpg": 'dffc400de127',
-  "games/knit/photos/hiddentennis.jpg": 'ecba53f78c66',
-  "games/knit/photos/hiddenwinter.jpg": 'babfe779fd68',
-  "games/knit/photos/hiddenyogablack.jpg": '67f256922375',
-  "games/knit/pictures.js": '9c66ca8a2a56',
+  "games/knit/main.js": '61917a48c509',
+  "games/knit/pictures.js": 'a98edaa96509',
   "games/knit/rules.js": '1b0ed6145dc2',
   "games/knit/strings.js": '4494f07ef04f',
-  "games/knit/style.css": '02274839b1de',
+  "games/knit/style.css": '8aeff4c971f9',
   "games/lightup/audio.js": '5936c87a0dde',
   "games/lightup/generator.js": 'b5d30d06e97a',
   "games/lightup/index.html": '602ae3877af2',
@@ -436,12 +381,77 @@ const FILES = {
   "shared/strings.js": '5dfec5a53d23',
   "strings.js": 'ba11b173832b',
 };
+const LATER = {
+  "games/knit/photos/hiddenagent.jpg": '4a68b082e5b2',
+  "games/knit/photos/hiddenarcher.jpg": '5911fcb8499f',
+  "games/knit/photos/hiddenastronaut.jpg": '659cc78f593f',
+  "games/knit/photos/hiddenbaker.jpg": 'e1693f3aaf8a',
+  "games/knit/photos/hiddenballet.jpg": '377fc525b410',
+  "games/knit/photos/hiddenbeachblack.jpg": 'f579331d5aa9',
+  "games/knit/photos/hiddenbeekeeper.jpg": 'efe88e8366ed',
+  "games/knit/photos/hiddenboxer.jpg": '8dd85b64d0d8',
+  "games/knit/photos/hiddencafe.jpg": '892d0022f08e',
+  "games/knit/photos/hiddencamper.jpg": '7938ba14ce1d',
+  "games/knit/photos/hiddencatsuit.jpg": '51434929133a',
+  "games/knit/photos/hiddenchef.jpg": '7d2eee2ee7dd',
+  "games/knit/photos/hiddencheongsam.jpg": '95e2b2c27227',
+  "games/knit/photos/hiddenconductor.jpg": '844bb281f228',
+  "games/knit/photos/hiddencyclist.jpg": '27f97cf64e69',
+  "games/knit/photos/hiddendancer.jpg": '27e8c93ba884',
+  "games/knit/photos/hiddendetective.jpg": 'c46024643641',
+  "games/knit/photos/hiddendisco.jpg": 'ac6e7706dc4c',
+  "games/knit/photos/hiddendressingroom.jpg": '69e91c6f5cc9',
+  "games/knit/photos/hiddendrummer.jpg": 'ff81ce2e7c87',
+  "games/knit/photos/hiddenelevator.jpg": '2f56b4133f90',
+  "games/knit/photos/hiddenelf.jpg": '65e458b077e0',
+  "games/knit/photos/hiddenexplorer.jpg": '3e0d765b126c',
+  "games/knit/photos/hiddenfarmer.jpg": '73ee4af87ded',
+  "games/knit/photos/hiddenfirefighter.jpg": '1d3945a10bff',
+  "games/knit/photos/hiddengardener.jpg": '24a6336c1a75',
+  "games/knit/photos/hiddengolfer.jpg": '8bb52912433f',
+  "games/knit/photos/hiddenguitarist.jpg": '6ad705aa7854',
+  "games/knit/photos/hiddengym.jpg": '6aac204fef9c',
+  "games/knit/photos/hiddenhanbok.jpg": 'ac0415f021b7',
+  "games/knit/photos/hiddenheadphone.jpg": 'e121cb4f84bf',
+  "games/knit/photos/hiddenicecream.jpg": '1a0a55dafaf5',
+  "games/knit/photos/hiddenjudo.jpg": '863acf0e04c4',
+  "games/knit/photos/hiddenkaraoke.jpg": '7011145733ef',
+  "games/knit/photos/hiddenkimchi.jpg": '1fcab90be928',
+  "games/knit/photos/hiddenleather.jpg": '0a05e88220ab',
+  "games/knit/photos/hiddenmasquerade.jpg": '7e925e3f0192',
+  "games/knit/photos/hiddenmechanic.jpg": 'e2e5a2896718',
+  "games/knit/photos/hiddenoffice.jpg": '435f1d72e248',
+  "games/knit/photos/hiddenpainter.jpg": '58b56fdb2825',
+  "games/knit/photos/hiddenpark.jpg": 'b7be17d14ea7',
+  "games/knit/photos/hiddenphotographer.jpg": '02363ac03226',
+  "games/knit/photos/hiddenpicnic.jpg": 'c70856e8a566',
+  "games/knit/photos/hiddenpilates.jpg": 'ebe02bef79d6',
+  "games/knit/photos/hiddenpilot.jpg": '67440df305dd',
+  "games/knit/photos/hiddenpoolsunset.jpg": 'b13b51b59bd6',
+  "games/knit/photos/hiddenpoolwall.jpg": '07cf9851ddfe',
+  "games/knit/photos/hiddenpotter.jpg": '6ba7b4ae1e4d',
+  "games/knit/photos/hiddenraincoat.jpg": '9c94d0f87e53',
+  "games/knit/photos/hiddenreclinebeach.jpg": '334485f110b1',
+  "games/knit/photos/hiddenredcarpet.jpg": '4171a1a53349',
+  "games/knit/photos/hiddenriding.jpg": '43dec6318feb',
+  "games/knit/photos/hiddenscientist.jpg": '0ab40a7a4da5',
+  "games/knit/photos/hiddensilkscarf.jpg": '8c98869d97d1',
+  "games/knit/photos/hiddensinger.jpg": 'b38eafd340a1',
+  "games/knit/photos/hiddenskater.jpg": 'a4810d13348e',
+  "games/knit/photos/hiddenskier.jpg": 'c126d2017554',
+  "games/knit/photos/hiddensnorkel.jpg": 'aa3cb680d4b3',
+  "games/knit/photos/hiddenswimmer.jpg": '09aec32dc5c5',
+  "games/knit/photos/hiddentea.jpg": 'dffc400de127',
+  "games/knit/photos/hiddentennis.jpg": 'ecba53f78c66',
+  "games/knit/photos/hiddenwinter.jpg": 'babfe779fd68',
+  "games/knit/photos/hiddenyogablack.jpg": '67f256922375',
+};
 // </files>
 
 // 해시를 열쇠에 넣는다. 바뀐 파일만 다시 받게 되고, 주소가 새로우니 브라우저와 CDN의
 // HTTP 캐시가 옛 내용을 돌려주지도 않는다(Pages는 쿼리를 무시하고 같은 파일을 준다).
 function keyOf(file) {
-  return new URL(file + '?v=' + FILES[file], self.registration.scope).href;
+  return new URL(file + '?v=' + (FILES[file] || LATER[file]), self.registration.scope).href;
 }
 
 function fileOf(url) {
@@ -451,7 +461,7 @@ function fileOf(url) {
   if (!bare.startsWith(scope)) return null;
   let rel = decodeURIComponent(bare.slice(scope.length));
   if (rel === '' || rel.endsWith('/')) rel += 'index.html';
-  return Object.prototype.hasOwnProperty.call(FILES, rel) ? rel : null;
+  return Object.hasOwn(FILES, rel) || Object.hasOwn(LATER, rel) ? rel : null;
 }
 
 async function each(items, width, fn) {
@@ -485,7 +495,7 @@ self.addEventListener('activate', (event) => {
       if (name !== CACHE) await caches.delete(name);
     }
     const cache = await caches.open(CACHE);
-    const want = new Set(Object.keys(FILES).map(keyOf));
+    const want = new Set([...Object.keys(FILES), ...Object.keys(LATER)].map(keyOf));
     for (const req of await cache.keys()) {
       if (!want.has(req.url)) await cache.delete(req);
     }
@@ -493,12 +503,23 @@ self.addEventListener('activate', (event) => {
   })());
 });
 
+async function fetchAndKeep(event, file) {
+  const res = await fetch(event.request);
+  if (res.status === 200) {
+    const copy = res.clone();
+    // 담지 못해도(저장 공간이 찼을 때 따위) 지금 보는 사진은 그대로 보인다.
+    event.waitUntil(caches.open(CACHE).then((c) => c.put(keyOf(file), copy)).catch(() => {}));
+  }
+  return res;
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const file = fileOf(req.url);
   if (!file) return;
-  event.respondWith(fetch(req).catch(async (err) => {
+  const network = Object.hasOwn(LATER, file) ? fetchAndKeep(event, file) : fetch(req);
+  event.respondWith(network.catch(async (err) => {
     const hit = await caches.match(keyOf(file), { cacheName: CACHE });
     if (hit) return hit;
     throw err;

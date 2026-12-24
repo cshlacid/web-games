@@ -413,6 +413,8 @@ function showPhoto() {
   if (!photo) return false;
   const image = svg('image', { href: photo, x: 0, y: 0, width: p.w * CELL, height: p.h * CELL, preserveAspectRatio: 'xMidYMid slice', class: 'photo' }, game.layers.fx);
   image.addEventListener('load', () => image.classList.add('on'));
+  // 사진은 미리 받아 두지 않아 오프라인이면 못 받는다. 그때는 다 뜬 그림이 그대로 남는다.
+  image.addEventListener('error', () => { image.remove(); el.photoView.hidden = true; });
   return true;
 }
 
@@ -688,6 +690,14 @@ function setAlbumPhoto(open) {
 
 function showAlbumPhoto(picture, index) {
   albumPick = index;
+  const old = el.albumPhoto.querySelector('svg');
+  if (old) old.remove();
+  el.albumPhotoImg.hidden = false;
+  // 오프라인에서 받은 적 없는 사진이면 뜬 그림을 대신 크게 보여준다.
+  el.albumPhotoImg.onerror = () => {
+    el.albumPhotoImg.hidden = true;
+    if (albumPick === index && !el.albumPhoto.querySelector('svg')) el.albumPhoto.appendChild(thumb(picture));
+  };
   el.albumPhotoImg.src = picture.photo;
   el.albumPhotoImg.alt = t(`knit.pic.${picture.id}`);
   setAlbumPhoto(true);

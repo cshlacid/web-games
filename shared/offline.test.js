@@ -4,7 +4,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const { served, manifest, isFresh } = require('./offline-bake.js');
+const { served, later, manifest, isFresh } = require('./offline-bake.js');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -22,6 +22,10 @@ const hub = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const games = [...hub.matchAll(/href="(games\/[^"]+?)\/?"/g)].map((m) => m[1]);
 assert.ok(games.length > 0);
 for (const g of games) assert.ok(files[g + '/index.html'], g + '이 목록에 없다');
+
+// 나중에 담는 것은 히든 사진뿐이다. 게임을 여는 데 필요한 파일이 새면 오프라인에서 안 뜬다.
+assert.ok(Object.keys(files).filter(later).every((f) => f.endsWith('.jpg')));
+assert.ok(!later('games/knit/pictures.js'));
 
 // 모든 페이지가 워커를 등록해야 그 페이지에서 처음 들어온 사람도 사본을 받는다.
 for (const f of Object.keys(files).filter((f) => f.endsWith('.html'))) {

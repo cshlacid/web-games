@@ -24,6 +24,11 @@ function served(file) {
   return true;
 }
 
+// 미리 받지 않고 처음 볼 때 담는 파일(sw.js의 LATER).
+function later(file) {
+  return file.startsWith('games/knit/photos/');
+}
+
 // 아직 add하지 않은 새 파일도 넣되 .gitignore에 걸린 것(굽는 원본)은 뺀다.
 function listFiles() {
   const out = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'],
@@ -48,8 +53,10 @@ const START = '// <files>';
 const END = '// </files>';
 
 function render(files) {
-  const lines = Object.keys(files).map((f) => `  ${JSON.stringify(f)}: '${files[f]}',`);
-  return `${START}\nconst FILES = {\n${lines.join('\n')}\n};\n${END}`;
+  const table = (list) => list.map((f) => `  ${JSON.stringify(f)}: '${files[f]}',`).join('\n');
+  const all = Object.keys(files);
+  return `${START}\nconst FILES = {\n${table(all.filter((f) => !later(f)))}\n};\n` +
+    `const LATER = {\n${table(all.filter(later))}\n};\n${END}`;
 }
 
 function current() {
@@ -76,4 +83,4 @@ if (require.main === module) {
   console.log(bake() ? 'sw.js 목록을 새로 구웠다' : 'sw.js 목록이 이미 최신이다');
 }
 
-module.exports = { served, manifest, isFresh };
+module.exports = { served, later, manifest, isFresh };
