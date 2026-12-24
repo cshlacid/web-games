@@ -15,7 +15,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const SAVE_KEY = 'web-games.minedungeon';
 // 규칙이나 체력 값을 고치면 올린다. 옛 규칙으로 두던 판을 새 규칙으로 다시 두면 여는 순간
 // 져 있을 수 있다. 두던 판만 버리고 지난 층 기록은 그대로 읽는다.
-const RULES = 3;
+const RULES = 4;
 const { GAP } = window.MineDungeonLayout;
 const { ZONE_SIZE } = window.MineDungeonFloors;
 const OPEN = 'open';
@@ -24,6 +24,7 @@ const $ = (id) => document.getElementById(id);
 const el = {
   app: document.querySelector('.app'),
   head: document.querySelector('.head'), floors: $('floors'), status: document.querySelector('.status'),
+  dock: document.querySelector('.dock'),
   hp: $('hp'), xp: $('xp'), hpPips: $('hp-pips'), xpPips: $('xp-pips'), levelUp: $('level-up'),
   wrap: $('board-wrap'), board: $('board'), chamber: $('chamber'), zone: $('zone'), zoneName: $('zone-name'), toast: $('toast'), modes: $('modes'),
   hint: $('hint'), same: $('same'), newGame: $('new-game'),
@@ -398,11 +399,29 @@ function begin(floor, made, now) {
   save();
 }
 
-// 판이 화면보다 길면 머리줄만 밀어 올려 체력 줄부터 보이게 한다. 처음 여는 순간에는 그대로 둔다.
+// 판이 화면보다 길면 머리줄을 밀어 올려 체력 줄부터 보이게 하고, 등불이 선 자리까지 내려간다.
+// 처음 여는 순간에는 머리줄을 그대로 둔다.
 let opened = false;
 function settleScroll() {
   if (opened && el.app.offsetHeight > window.innerHeight) window.scrollTo(0, el.head.offsetHeight + 4);
   opened = true;
+  reveal([game.at]);
+}
+
+// 위아래에 붙은 줄 사이로 칸들이 보이게 민다. 긴 판에서는 힌트가 짚은 칸이 화면 밖일 수 있다.
+// 이미 보이면 움직이지 않고, 둘레 한 줄까지 함께 보이게 한다.
+function reveal(list, smooth) {
+  if (!list.length) return;
+  const boxes = list.map((i) => cells[i].node.getBoundingClientRect());
+  const around = boxes[0].height + GAP;
+  const above = Math.min(...boxes.map((box) => box.top)) - el.status.offsetHeight;
+  const below = Math.max(...boxes.map((box) => box.bottom)) - (window.innerHeight - el.dock.offsetHeight);
+  // 다 들지 않으면 둘레 한 줄을 먼저 포기하고, 그래도 넘치면 위쪽을 보인다.
+  const by = above < around ? Math.min(0, Math.max(above - around, below))
+    : below > -around ? Math.max(0, Math.min(below + around, above)) : 0;
+  if (!by) return;
+  const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollBy({ top: by, behavior: smooth && !still ? 'smooth' : 'auto' });
 }
 
 const fresh = (floor) => begin(floor, G.make(floor, Math.floor(Math.random() * 2 ** 31)));
@@ -553,14 +572,21 @@ function hint() {
     glow([step.cell], 'lit');
     toast(step.worst ? t('md.hint.fight', { worst: step.worst }) : t('md.hint.free'));
   } else toast(t(step.kind === 'levelUp' ? 'md.hint.levelUp' : 'md.hint.dead'));
+  reveal(cells.flatMap(({ node }, i) => (node.matches('.lit, .source') ? [i] : [])), true);
   save();
 }
 
 // --- 묶기 ---
 
+// 판이 미끄러지는 동안의 두드림은 멈추려는 것이거나, 누르려던 칸이 이미 지나간 것이다. 열면
+// 되돌릴 수 없으므로 받지 않는다.
+let slid = -Infinity;
+window.addEventListener('scroll', () => { slid = performance.now(); }, { passive: true });
+
 el.board.addEventListener('click', (event) => {
   const node = event.target.closest('.cell');
-  if (node) tap(Number(node.dataset.i));
+  // 자판으로 누른 것(detail이 0)은 자리를 잘못 짚을 일이 없다.
+  if (node && (!event.detail || performance.now() - slid > 120)) tap(Number(node.dataset.i));
 });
 el.levelUp.addEventListener('click', levelUp);
 el.hint.addEventListener('click', hint);

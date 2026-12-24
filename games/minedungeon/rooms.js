@@ -16,6 +16,8 @@ const ROOMS = {
   waist: (ax, ay, w, h) => ax === 0 && ay >= Math.floor((h - 1) / 2) - 1,
   // 옆 벽이 들쭉날쭉한 방
   teeth: (ax, ay) => ax === 0 && ay % 2 === 1,
+  // 기둥이 줄지어 선 긴 방. 너비 9칸부터 쓴다 — 더 좁으면 기둥이 시작 칸 둘레에 걸린다
+  columns: (ax, ay) => (ax === 2 && ay % 4 === 2) || (ax === 0 && ay > 0 && ay % 4 === 0),
   // 위아래로 나뉜 세 방. 가운데로만 통한다
   halls: (ax, ay, w, h) => ay === Math.floor(h / 4) && ax < Math.floor(w / 2) - 1,
 };
