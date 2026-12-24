@@ -1,0 +1,114 @@
+'use strict';
+
+// node games/minedungeon/solver.test.js
+const assert = require('assert');
+const R = require('./rules.js');
+const S = require('./solver.js');
+const G = require('./generator.js');
+
+const has = (mask, lv) => Boolean(mask & S.bit(lv));
+
+function board(rows, kind, extra) {
+  const text = rows.join('');
+  return {
+    w: rows[0].length, h: rows.length,
+    levels: Array.from(text, (c) => (c === 'S' ? 0 : Number(c))),
+    kinds: new Array(text.length).fill(kind || 'sum'),
+    start: text.indexOf('S'), hp: 4, ease: 0, ...extra,
+  };
+}
+
+// --- 규칙마다 한 번씩 ---
+{
+  // 숫자 하나: 합이 2면 둘레에 3 이상은 없다.
+  const s = R.start(board(['200', '0S0', '000', '005']));
+  const c = S.blank(s);
+  S.sweep(s, c, (changes, why) => {
+    assert.strictEqual(why.code, 'sum');
+    for (const [i, mask] of changes) c[i] &= mask;
+    return true;
+  });
+  assert.strictEqual(S.top(c[0]), 2);
+}
+{
+  // 가장 센 놈: 들어갈 칸이 하나뿐이면 거기다.
+  const s = R.start(board(['3S'], 'max'));
+  assert.strictEqual(S.narrow(s, S.blank(s))[0], S.bit(3));
+}
+{
+  // 마릿수: 닫힌 칸 수와 같으면 모두 괴물이다.
+  const s = R.start(board(['1S2'], 'count'));
+  const c = S.narrow(s, S.blank(s));
+  assert.ok(!has(c[0], 0) && !has(c[2], 0));
+}
+
+// --- 좁힌 후보에 늘 정답이 들어 있고, 두는 내내 최악이어도 사는 칸만 연다 ---
+//
+// 이 둘이 "찍지 않아도 끝난다"의 뜻이다. 층마다 아무렇게나 뿌린 판(거르지 않은 판 포함)으로 본다.
+for (let f = 0; f < G.FLOORS.length; f++) {
+  for (let seed = 0; seed < 25; seed++) {
+    const b = G.scatter(G.FLOORS[f], G.rng(seed * 31 + f));
+    const s = R.start(b);
+    const c = S.blank(s);
+    while (!s.won && !s.lost) {
+      S.sync(s, c);
+      S.narrow(s, c);
+      for (const i of R.hidden(s)) assert.ok(has(c[i], b.levels[i]), `${f + 1}층 씨앗 ${seed} 칸 ${i}`);
+      const move = S.choose(s, c);
+      if (!move) break;
+      if (move.levelUp) assert.ok(R.levelUp(s));
+      else {
+        assert.ok(S.top(c[move.open]) <= s.hp);
+        assert.ok(!R.openCell(s, move.open).died);
+      }
+    }
+  }
+}
+
+// --- 풀이기는 닫힌 칸의 레벨을 엿보지 않는다 ---
+//
+// 보이는 것이 똑같은 두 판을 주면 고르는 수도 같아야 한다.
+{
+  const a = R.start(board(['12', 'S0']));
+  const b = R.start(board(['21', 'S0']));
+  assert.strictEqual(R.clue(a, 2), R.clue(b, 2));
+  const pick = (s) => S.choose(s, S.narrow(s, S.blank(s)));
+  assert.deepStrictEqual(pick(a), pick(b));
+}
+
+// --- 힌트 ---
+{
+  // 어긋난 표시부터 짚는다.
+  const s = R.start(board(['3S2', '000']));
+  const marks = new Array(6).fill(0);
+  marks[0] = S.bit(1);
+  assert.deepStrictEqual(S.hint(s, marks), { kind: 'wrong', cells: [0] });
+}
+// 힌트만 따라가면 어느 층이든 끝까지 간다. 힌트마다 판이 바뀌므로 제자리걸음도 없다.
+for (let f = 0; f < G.FLOORS.length; f++) {
+  for (let seed = 1; seed <= 4; seed++) {
+    const { board: b } = G.make(f, seed);
+    const s = R.start(b);
+    const marks = new Array(b.w * b.h).fill(0);
+    let count = 0;
+    while (!s.won) {
+      const h = S.hint(s, marks);
+      assert.ok(++count < 400, '제자리걸음');
+      assert.ok(['marks', 'open', 'levelUp'].includes(h.kind), `${f + 1}층 씨앗 ${seed}: ${h.kind}`);
+      if (h.kind === 'marks') {
+        for (const [i, mask] of h.cells) {
+          assert.notStrictEqual(marks[i], mask);
+          assert.ok(has(mask, b.levels[i]));
+          marks[i] = mask;
+        }
+      } else if (h.kind === 'levelUp') R.levelUp(s);
+      else {
+        assert.ok(b.levels[h.cell] <= h.worst);
+        assert.ok(!R.openCell(s, h.cell).died);
+      }
+      assert.ok(!s.lost);
+    }
+  }
+}
+
+console.log('solver: ok');
