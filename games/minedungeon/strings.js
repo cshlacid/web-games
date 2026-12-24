@@ -4,7 +4,7 @@
 (function () {
   SharedI18n.add({
     ko: {
-      'meta.desc': '약한 괴물부터 잡으며 강해지는 지뢰찾기 던전',
+      'meta.desc': '숫자를 읽고 약한 괴물부터 잡으며 내려가는 던전',
 
       // 이어 붙이는 두 문장의 사이. 일본어와 중국어는 띄우지 않는다.
       'md.gap': ' ',
@@ -180,7 +180,7 @@
       'md.rule8': '<b>힌트</b>는 지금 알아낼 수 있는 것을 하나 적어 주고 그 까닭을 알려 줍니다.',
     },
     en: {
-      'meta.desc': 'A minesweeper dungeon: slay the weak first and grow stronger',
+      'meta.desc': 'A dungeon puzzle: read the numbers, slay the weak first and head deeper',
 
       'md.gap': ' ',
       'md.floors': 'Floors',
@@ -353,7 +353,7 @@
       'md.rule8': 'A <b>hint</b> writes down one thing you can work out now and tells you why.',
     },
     ja: {
-      'meta.desc': '弱い怪物から倒して強くなるマインスイーパーのダンジョン',
+      'meta.desc': '数字を読み、弱い怪物から倒して降りていくダンジョン',
 
       'md.gap': '',
       'md.floors': '階',
@@ -526,7 +526,7 @@
       'md.rule8': '<b>ヒント</b>は、いま分かることをひとつ書き込み、その理由を教えます。',
     },
     'zh-CN': {
-      'meta.desc': '先打弱小怪物、逐步变强的扫雷地下城',
+      'meta.desc': '读懂数字，先打弱小怪物，一路向下的地下城',
 
       'md.gap': '',
       'md.floors': '层',
@@ -699,7 +699,7 @@
       'md.rule8': '<b>提示</b>会写下一件现在能推出的事，并告诉你理由。',
     },
     'zh-TW': {
-      'meta.desc': '先打弱小怪物、逐步變強的踩地雷地下城',
+      'meta.desc': '讀懂數字，先打弱小怪物，一路向下的地下城',
 
       'md.gap': '',
       'md.floors': '層',
@@ -872,7 +872,7 @@
       'md.rule8': '<b>提示</b>會寫下一件現在能推出的事，並告訴你理由。',
     },
     es: {
-      'meta.desc': 'Buscaminas en una mazmorra: vence primero a los débiles y hazte más fuerte',
+      'meta.desc': 'Un puzle de mazmorras: lee los números, vence primero a los débiles y baja más hondo',
 
       'md.gap': ' ',
       'md.floors': 'Pisos',
