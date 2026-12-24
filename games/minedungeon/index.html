@@ -46,6 +46,7 @@
     </div>
     <button class="tool" id="hint" type="button" aria-label="힌트" data-i18n-attr="aria-label=ui.hint"><span class="tool-icon" data-icon="hint"></span></button>
     <button class="level-up" id="level-up" type="button" data-i18n="md.levelUp">레벨업</button>
+    <p class="more" id="more-up" aria-hidden="true"></p>
   </div>
 
   <div class="board-wrap" id="board-wrap">
@@ -68,6 +69,7 @@
   </div>
 
   <div class="dock">
+    <p class="more" id="more-down" aria-hidden="true"></p>
     <p class="toast" id="toast" role="status" aria-live="polite"></p>
     <div class="modes" id="modes" role="group" aria-label="누르면 할 일" data-i18n-attr="aria-label=md.mode"></div>
   </div>
@@ -82,7 +84,7 @@
         <span class="tool-icon" data-icon="plus"></span><span class="tool-label" data-i18n="ui.newBoard">새 판</span>
       </button>
     </div>
-    <p class="sheet-note" data-i18n="md.pickNote">층이나 판을 바꾸면 두던 판은 사라집니다.</p>
+    <p class="sheet-note" data-i18n="md.pickNote">한 구역에서 세 층을 지나면 다음 구역이 열립니다. 층이나 판을 바꾸면 두던 판은 사라집니다.</p>
     <div class="floors" id="floors" role="group" aria-label="층" data-i18n-attr="aria-label=md.floors"></div>
     <div class="sheet-actions">
       <button class="btn ghost" id="floor-close" type="button" data-i18n="ui.close">닫기</button>

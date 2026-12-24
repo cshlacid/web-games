@@ -95,6 +95,13 @@ h1 {
    main.js의 --drop). 지난 층에는 등불빛 줄이 남는다. */
 .floors { display: flex; flex-direction: column; gap: 8px; }
 .zone-row { display: grid; grid-template-columns: 84px repeat(5, minmax(0, 1fr)); gap: 3px; align-items: end; }
+.zone-gate { grid-column: 1 / -1; margin: 4px 0 0; font-size: 12px; font-weight: 700; line-height: 1.4; color: #ffd98f; }
+.zone-gate[hidden] { display: none; }
+.zone-label .lock { display: none; width: 11px; height: 13px; margin-inline-end: 5px; vertical-align: -2px; }
+.zone-row.locked .zone-label { color: var(--muted); }
+.zone-row.locked .zone-label .lock { display: inline-block; }
+/* 잠긴 계단은 등불이 닿지 않아 돌만 어렴풋하다. */
+.zone-row.locked .floor:not([aria-pressed="true"]) { background: #2a2333; border-top-color: #3a3146; color: #8d8299; cursor: default; }
 .zone-label { align-self: center; font-size: 12px; font-weight: 700; line-height: 1.3; word-break: keep-all; color: var(--fg); }
 .floor {
   position: relative;
@@ -145,11 +152,32 @@ h1 {
   z-index: 3;
   display: flex;
   align-items: stretch;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 0 6px;
   margin: 0 calc(var(--pad-x) * -1);
   padding: 4px 12px;
   background: var(--joint);
 }
+
+/* 화면 밖에 줄이 더 있다는 표시. 붙은 줄 안에 적어 숫자를 덮지 않고, 판 가장자리의 어둠은 칸의
+   여백만큼(9px)만 드리운다. 그 어둠은 두드림을 받지 않아 밑의 칸이 그대로 눌린다. */
+.more { display: none; flex: 0 0 100%; margin: 0; height: 18px; align-items: center; justify-content: center; gap: 10px;
+  font-size: 12px; font-weight: 800; line-height: 1; color: #ffd98f; visibility: hidden; }
+.tall .more { display: flex; }
+.more-on > .more { visibility: visible; }
+.status .more { height: 16px; margin-top: 3px; margin-bottom: -2px; }
+.chevron { flex: none; width: 15px; height: 9px; color: var(--glow); }
+.status::after, .dock::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0;
+  height: 9px;
+  opacity: 0;
+  pointer-events: none;
+}
+.status::after { top: 100%; background: linear-gradient(#0b0710, rgba(11, 7, 16, 0)); }
+.dock::before { bottom: 100%; background: linear-gradient(rgba(11, 7, 16, 0), #0b0710); }
+.tall .more-on.status::after, .tall .more-on.dock::before { opacity: 0.9; }
 .gauges { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .gauge { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; }
 .gauge-name { flex: none; width: 3.3em; color: var(--muted); }
@@ -464,6 +492,9 @@ h1 {
   .flame { transform-origin: 10px 18px; animation: md-flame 0.9s ease-in-out infinite alternate; }
   .torch:last-child .flame { animation-delay: -0.45s; }
   .cell::before { transition: opacity 0.35s ease-out; }
+  .status::after, .dock::before { transition: opacity 0.2s ease-out; }
+  .more-on #more-down .chevron { animation: md-nudge 1.4s ease-in-out infinite; }
+  .more-on #more-up .chevron { animation: md-nudge 1.4s ease-in-out infinite reverse; }
 
   .cell.crumble .rock { animation: md-crumble 0.3s ease-in var(--wait, 0s) both; }
   .cell.crumble .num, .cell.crumble .kind { animation: md-show 0.2s ease-out var(--wait, 0s) both; }
@@ -495,6 +526,7 @@ h1 {
   /* 층을 옮기면 방이 아래에서 올라온다 — 사람이 내려간 것이다. */
   .chamber.descend { animation: md-descend 0.5s ease-out both; }
 }
+@keyframes md-nudge { 0%, 100% { transform: translateY(-1.5px); } 50% { transform: translateY(2.5px); } }
 @keyframes md-breathe { 50% { opacity: 0.78; } }
 @keyframes md-flame { from { transform: scale(1, 0.92) skewX(-3deg); } to { transform: scale(0.94, 1.08) skewX(4deg); } }
 @keyframes md-crumble { 0% { opacity: 1; transform: none; } 40% { opacity: 1; transform: scale(0.94) rotate(-2deg); } 100% { opacity: 0; transform: scale(0.5) rotate(5deg); } }

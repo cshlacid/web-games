@@ -17,7 +17,8 @@ const SAVE_KEY = 'web-games.minedungeon';
 // 져 있을 수 있다. 두던 판만 버리고 지난 층 기록은 그대로 읽는다.
 const RULES = 4;
 const { GAP } = window.MineDungeonLayout;
-const { ZONE_SIZE } = window.MineDungeonFloors;
+const Floors = window.MineDungeonFloors;
+const { ZONE_SIZE } = Floors;
 const OPEN = 'open';
 
 const $ = (id) => document.getElementById(id);
@@ -26,6 +27,7 @@ const el = {
   head: document.querySelector('.head'), floors: $('floors'), status: document.querySelector('.status'),
   dock: document.querySelector('.dock'),
   hp: $('hp'), xp: $('xp'), hpPips: $('hp-pips'), xpPips: $('xp-pips'), levelUp: $('level-up'),
+  moreUp: $('more-up'), moreDown: $('more-down'),
   wrap: $('board-wrap'), board: $('board'), chamber: $('chamber'), zone: $('zone'), zoneName: $('zone-name'), toast: $('toast'), modes: $('modes'),
   hint: $('hint'), same: $('same'), newGame: $('new-game'),
   result: $('result'), resultTitle: $('result-title'), resultNote: $('result-note'), resultActions: $('result-actions'), resultScene: $('result-scene'),
@@ -34,6 +36,7 @@ const el = {
 let game = null;   // { floor, seed, board, state, marks, log, hints, ups }
 let cells = [];    // 칸마다 { node, foe, num, mark }
 let floorNodes = [];
+const zoneRows = []; // 구역마다 { row, gate }
 let lights = null; // 판 위에 얹는 빛 { layer, halo, lamp }
 let mode = OPEN;
 let risky = -1;    // 한 번 더 누르면 여는 칸
@@ -200,10 +203,42 @@ function depths() {
   return depth;
 }
 
-function fitBoard() {
+// 판이 화면보다 길면(.tall) 위아래에 붙은 줄이 "몇 줄 더"를 적을 자리를 한 줄씩 늘 비워 둔다. 밀 때마다
+// 생겼다 없어지면 판이 흔들린다. 사파리는 미는 동안 주소창이 접혀 높이가 바뀌므로, 같은 너비에서는
+// 한번 정한 것을 도로 물리지 않는다.
+let fittedWidth = 0;
+function fitBoard(anew) {
+  if (anew || window.innerWidth !== fittedWidth) el.app.classList.remove('tall');
+  fittedWidth = window.innerWidth;
   el.board.style.setProperty('--cell', `${measure(game.board)}px`);
+  if (el.app.offsetHeight > window.innerHeight) el.app.classList.add('tall');
   SharedSnap.snap(el.board);
   moveLamp();
+  paintMore();
+}
+
+// 화면 밖에 줄이 남은 쪽에만 화살표와 줄 수를 띄운다. 판을 덮지 않고 붙은 줄 안에 적는다.
+function paintMore() {
+  const { above, below } = window.MineDungeonLayout.offscreen({
+    top: el.board.getBoundingClientRect().top,
+    cell: cells[0].node.offsetWidth,
+    h: game.board.h,
+    from: el.status.getBoundingClientRect().bottom,
+    to: el.dock.getBoundingClientRect().top,
+  });
+  for (const [node, bar, n, way] of [[el.moreUp, el.status, above, 'up'], [el.moreDown, el.dock, below, 'down']]) {
+    bar.classList.toggle('more-on', n > 0);
+    const arrow = Art.chevron(way === 'up');
+    if (n && node.dataset.n !== String(n)) node.innerHTML = `${arrow}<span>${t(`md.more.${way}`, { n })}</span>${arrow}`;
+    node.dataset.n = String(n);
+  }
+}
+
+let moreAsked = false;
+function askMore() {
+  if (moreAsked) return;
+  moreAsked = true;
+  requestAnimationFrame(() => { moreAsked = false; if (game) paintMore(); });
 }
 
 // --- 그리기 ---
@@ -275,10 +310,21 @@ function paint() {
 }
 
 function paintFloors() {
+  const open = Floors.openZones([...done]);
   floorNodes.forEach((node, k) => {
+    const locked = Math.floor(k / ZONE_SIZE) >= open;
     node.setAttribute('aria-pressed', String(k === game.floor));
     node.classList.toggle('done', done.has(k));
-    node.setAttribute('aria-label', t(done.has(k) ? 'md.floorDone' : 'md.floor', { n: k + 1 }));
+    node.disabled = locked;
+    node.setAttribute('aria-label', t(locked ? 'md.floorLocked' : done.has(k) ? 'md.floorDone' : 'md.floor', { n: k + 1 }));
+  });
+  // 여는 조건은 바로 다음 구역에만 적는다. 잠긴 줄마다 적으면 같은 말이 아홉 번 나온다.
+  zoneRows.forEach(({ row, gate }, z) => {
+    row.classList.toggle('locked', z >= open);
+    gate.hidden = z !== open;
+    if (z !== open) return;
+    const now = Floors.cleared([...done], z - 1);
+    gate.textContent = t('md.gate', { name: t(`md.zone.${Art.ZONES[z - 1].name}`), left: Floors.GATE - now, now, all: Floors.GATE });
   });
 }
 
@@ -393,7 +439,7 @@ function begin(floor, made, now) {
   // 구역의 첫 층에서는 새로 나온 것을 먼저 알린다. 한 수 두면 층의 뜻으로 돌아간다.
   toast(floor % ZONE_SIZE === 0 && !game.log.length ? t(`md.new.${Art.zoneOf(floor).name}`) : '');
   // 말이 들어간 뒤에야 판 둘레의 높이가 정해진다.
-  fitBoard();
+  fitBoard(true);
   play(el.chamber, 'descend', 520);
   settleScroll();
   save();
@@ -505,7 +551,7 @@ function tap(i) {
 function showResult(scene, title, note, actions) {
   el.resultScene.innerHTML = scene;
   el.resultTitle.textContent = title;
-  el.resultNote.textContent = note;
+  el.resultNote.innerHTML = note;
   el.resultActions.textContent = '';
   actions.forEach(([label, run], k) => {
     const node = document.createElement('button');
@@ -521,7 +567,9 @@ function showResult(scene, title, note, actions) {
 function win() {
   const { floor, state } = game;
   const last = floor === G.FLOORS.length - 1;
+  const before = Floors.openZones([...done]);
   done.add(floor);
+  const open = Floors.openZones([...done]);
   save();
   paintFloors();
   Sound.play('win');
@@ -529,9 +577,12 @@ function win() {
   const note = [t('md.winNote', { ups: game.ups, hp: state.hp, max: state.max })];
   if (game.hints) note.push(t('md.winHints', { count: game.hints }));
   const more = [t('ui.again'), () => fresh(floor)];
-  const next = Art.zoneOf(Math.min(floor + 1, G.FLOORS.length - 1));
+  const to = Floors.nextFloor(floor, [...done]);
+  if (open > before) note.push(t('md.winOpen', { name: t(`md.zone.${Art.ZONES[open - 1].name}`) }));
+  else if (!last && to !== floor + 1) note.push(t('md.winGate', { left: Floors.GATE - Floors.cleared([...done], Math.floor(floor / ZONE_SIZE)) }));
+  const next = Art.zoneOf(last ? floor : to);
   showResult(last ? Art.treasure(next) : Art.stairs(next), t(last ? 'md.winLast' : 'md.win', { n: floor + 1 }), note.join(' '),
-    last ? [more] : [[t('md.nextFloor'), () => fresh(floor + 1)], more]);
+    last ? [more] : [[to === floor + 1 ? t('md.nextFloor') : t('md.goFloor', { n: to + 1 }), () => fresh(to)], more]);
 }
 
 function lose(seen, before) {
@@ -581,7 +632,7 @@ function hint() {
 // 판이 미끄러지는 동안의 두드림은 멈추려는 것이거나, 누르려던 칸이 이미 지나간 것이다. 열면
 // 되돌릴 수 없으므로 받지 않는다.
 let slid = -Infinity;
-window.addEventListener('scroll', () => { slid = performance.now(); }, { passive: true });
+window.addEventListener('scroll', () => { slid = performance.now(); askMore(); }, { passive: true });
 
 el.board.addEventListener('click', (event) => {
   const node = event.target.closest('.cell');
@@ -619,7 +670,11 @@ Art.ZONES.forEach((zone, z) => {
   const name = document.createElement('span');
   name.className = 'zone-label';
   name.textContent = t(`md.zone.${zone.name}`);
-  row.append(name);
+  name.insertAdjacentHTML('afterbegin', Art.lock());
+  const gate = document.createElement('p');
+  gate.className = 'zone-gate';
+  row.append(gate, name);
+  zoneRows.push({ row, gate });
   for (let k = z * ZONE_SIZE; k < (z + 1) * ZONE_SIZE; k++) {
     const node = document.createElement('button');
     node.type = 'button';
@@ -640,6 +695,9 @@ Art.ZONES.forEach((zone, z) => {
 });
 
 $('help-clues').innerHTML = Object.keys(R.CLUES).map(meaning).join('');
+
+// 방이 올라오는 동안에는 판의 자리가 어긋나 있다. 다 올라온 뒤에 남은 줄을 다시 센다.
+el.chamber.addEventListener('animationend', askMore);
 
 let resizeTimer = null;
 window.addEventListener('resize', () => {
@@ -667,8 +725,10 @@ bindSoundToggle($('toggle-sfx'), 'sfx', (on) => Sound.setSfx(on));
 window.SharedIcons.paint();
 for (const slot of el.zone.querySelectorAll('.torch-slot')) slot.innerHTML = Art.torch();
 
+// 두던 판은 잠긴 층이어도 이어 한다. 새로 시작할 때만 열린 구역으로 돌린다.
 const floorAt = G.FLOORS[saved.floor] ? saved.floor : 0;
-if (saved.now && saved.now.board && saved.now.rules === RULES) begin(floorAt, saved.now, saved.now); else fresh(floorAt);
+if (saved.now && saved.now.board && saved.now.rules === RULES) begin(floorAt, saved.now, saved.now);
+else fresh(Math.floor(floorAt / ZONE_SIZE) < Floors.openZones([...done]) ? floorAt : 0);
 
 window.MineDungeonDebug = { game: () => game, tap, hint, levelUp, fresh };
 

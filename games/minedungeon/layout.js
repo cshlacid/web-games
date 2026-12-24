@@ -21,7 +21,20 @@ function cellSize({ room, width, height, chrome, w, h }) {
   return Math.min(MAX_CELL, wide, Math.max(MIN_WIDE, tall));
 }
 
-const api = { GAP, FRAME, cellSize };
+// 화면 밖에 있는 줄의 수. top: 판의 위 끝, from·to: 위아래에 붙은 줄 사이로 판이 보이는 자리.
+// 칸의 4분의 1까지 가린 것은 숫자가 다 보이므로 세지 않는다.
+function offscreen({ top, cell, h, from, to }) {
+  let above = 0;
+  let below = 0;
+  for (let r = 0; r < h; r++) {
+    const y = top + r * (cell + GAP);
+    if (y + cell / 4 < from) above += 1;
+    else if (y + cell * 3 / 4 > to) below += 1;
+  }
+  return { above, below };
+}
+
+const api = { GAP, FRAME, cellSize, offscreen };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.MineDungeonLayout = api;

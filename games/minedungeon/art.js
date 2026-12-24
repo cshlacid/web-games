@@ -159,6 +159,8 @@ const wall = (z) => uri(48, 28, `<rect width="48" height="28" fill="${z.joint}"/
   + '<rect x="-11" y="15" width="22" height="12" rx="2"/><rect x="13" y="15" width="22" height="12" rx="2"/><rect x="37" y="15" width="22" height="12" rx="2"/></g>');
 
 const FLAME = '<path class="flame" d="M10 2 C11 7 16 9 15 14 A5 5 0 0 1 5 14 C5 10 9 8 10 2 Z" fill="#ff9d2e"/><path class="flame" d="M10 8 C10.6 11 13 12 12.6 14.6 A2.7 2.7 0 0 1 7.4 14.6 C7.4 12.4 9.6 11 10 8 Z" fill="#ffe28a"/>';
+const lock = () => '<svg class="lock" viewBox="0 0 12 14" aria-hidden="true"><path d="M3.4 6.4 V4.2 a2.6 2.6 0 0 1 5.2 0 V6.4" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="1.6" y="6.2" width="8.8" height="6.8" rx="1.6" fill="currentColor"/></svg>';
+const chevron = (up) => `<svg class="chevron" viewBox="0 0 16 10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${up ? 'M2.5 8 L8 2.5 L13.5 8' : 'M2.5 2 L8 7.5 L13.5 2'}"/></svg>`;
 const torch = () => `<svg class="torch" viewBox="0 0 20 30" aria-hidden="true">${FLAME}<path d="M6 18 H14 L12.4 28 H7.6 Z" fill="#8a5a33" stroke="${INK}" stroke-width="1"/></svg>`;
 
 // 지금 서 있는 자리를 알리는 등불.
@@ -219,7 +221,7 @@ const kind = (name) => line(KINDS[name]);
 const lantern = () => line(LANTERN);
 
 const api = {
-  figure, remains, foe, ZONES, zoneOf, slab, ground, prop, block, wall, torch, lamp,
+  figure, remains, foe, ZONES, zoneOf, slab, ground, prop, block, wall, lock, chevron, torch, lamp,
   stairs, darkness, rubble, treasure, kind, lantern,
   SLABS: SLAB_MARKS.length, GROUNDS: FLOOR_MARKS.length, PROPS: 3,
 };

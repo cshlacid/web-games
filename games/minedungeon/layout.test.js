@@ -35,4 +35,32 @@ const pad = L.cellSize({ room: 628, width: 820, height: 1100, chrome: CHROME, w:
 assert.ok(pad > 60 && (pad + L.GAP) * 10 + CHROME <= 1100);
 assert.strictEqual(L.cellSize({ room: 628, width: 844, height: 340, chrome: CHROME, w: 8, h: 10 }), 44);
 
+// 화면 밖의 줄 세기: 칸 40, 줄 간격 42, 보이는 자리 100~500
+const off = (top) => L.offscreen({ top, cell: 40, h: 18, from: 100, to: 500 });
+assert.deepStrictEqual(off(135), { above: 0, below: 10 });
+assert.deepStrictEqual(off(100 - 42 * 3), { above: 3, below: 6 });
+assert.deepStrictEqual(off(500 - 42 * 18 + 2), { above: 9, below: 0 });
+assert.deepStrictEqual(L.offscreen({ top: 110, cell: 40, h: 9, from: 100, to: 500 }), { above: 0, below: 0 }, '다 드는 판에는 표시가 없다');
+
+// --- 구역 열기 ---
+const F = require('./floors.js');
+const span = (a, b) => Array.from({ length: b - a + 1 }, (_, k) => a + k - 1); // 층 번호 a~b
+assert.strictEqual(F.openZones([]), 1);
+assert.strictEqual(F.openZones([0, 4]), 1);
+assert.strictEqual(F.openZones([0, 2, 4]), 2);
+assert.strictEqual(F.openZones(span(1, 10)), 3, '열 층짜리 판을 다 지난 사람');
+assert.strictEqual(F.openZones([7]), 2, '먼저 지난 층의 구역은 잠그지 않는다');
+assert.strictEqual(F.openZones([47]), 10);
+assert.strictEqual(F.openZones(span(1, 50)), 10);
+assert.strictEqual(F.nextFloor(0, [0]), 1);
+assert.strictEqual(F.nextFloor(4, [4]), 0, '다음 구역이 잠겨 있으면 안 지난 첫 층으로');
+assert.strictEqual(F.nextFloor(4, [0, 1, 4]), 5);
+assert.strictEqual(F.nextFloor(49, span(1, 50)), -1);
+// 층마다 지나고 "다음"만 눌러도 끝까지 간다.
+for (let floor = 0, done = []; floor !== -1;) {
+  done.push(floor);
+  floor = F.nextFloor(floor, done);
+  if (floor === -1) assert.strictEqual(done.length, 50);
+}
+
 console.log('layout: ok');

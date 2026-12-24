@@ -80,7 +80,33 @@ const FLOORS = [
   { w: 9, h: 18, room: 'halls', clues: ['sum', 'max', 'cross', 'diag'], blur: 0.12, counts: [12, 9, 6, 5, 4, 4, 3] },
 ].map((floor) => ({ hp: 5, ease: 2, ...floor }));
 
-const api = { FLOORS, ZONE_SIZE };
+// 열린 구역의 수. 한 구역의 다섯 층 가운데 GATE개를 지나면 다음 구역이 열린다.
+//
+// 모두 열려 있던 판에서 깊은 층을 먼저 지난 기록이 있으므로, 지난 층이 있는 구역까지는 늘 열어 둔다.
+const GATE = 3;
+const ZONES = FLOORS.length / ZONE_SIZE;
+const zoneAt = (floor) => Math.floor(floor / ZONE_SIZE);
+const cleared = (done, zone) => done.filter((floor) => zoneAt(floor) === zone).length;
+
+function openZones(done) {
+  let open = 1;
+  for (let z = 0; z < ZONES; z++) {
+    const count = cleared(done, z);
+    if (count) open = Math.max(open, z + 1);
+    if (count >= GATE) open = Math.max(open, z + 2);
+  }
+  return Math.min(open, ZONES);
+}
+
+// 한 층을 지난 뒤 갈 층. 다음 층이 잠겨 있으면 그 구역에서 아직 안 지난 첫 층이고, 끝이면 -1이다.
+function nextFloor(floor, done) {
+  if (floor + 1 >= FLOORS.length) return -1;
+  if (zoneAt(floor + 1) < openZones(done)) return floor + 1;
+  const first = zoneAt(floor) * ZONE_SIZE;
+  return Array.from({ length: ZONE_SIZE }, (_, k) => first + k).find((k) => !done.includes(k));
+}
+
+const api = { FLOORS, ZONE_SIZE, GATE, cleared, openZones, nextFloor };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.MineDungeonFloors = api;
