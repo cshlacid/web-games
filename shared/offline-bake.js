@@ -19,6 +19,7 @@ const SW = path.join(ROOT, 'sw.js');
 function served(file) {
   if (/(^|\/)\./.test(file)) return false;
   if (['CNAME', 'sw.js', 'robots.txt', 'sitemap.xml'].includes(file)) return false;
+  if (/^google[0-9a-f]+\.html$/.test(file)) return false;
   if (/\.md$/.test(file) || /\.test\.js$/.test(file) || /\.zst$/.test(file)) return false;
   if (/(^|\/)bake\.js$/.test(file) || file.startsWith('shared/offline-bake')) return false;
   return true;
