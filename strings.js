@@ -38,6 +38,7 @@
       'desc.amhaeng': '한 줄 길에서 적의 수 읽고 출두하기',
       'desc.eyesbelow': '숫자를 읽고 약한 괴물부터 잡으며 내려가는 던전',
       'desc.tickworld': '쉬지 않고 흐르는 시간 속을 모험하기',
+      'desc.roomsort': '어질러진 방에서 물건을 찾아 상자에 담기',
       'desc.knit': '실타래를 골라 올려 뜨개 그림 완성하기',
 
       'daily.title': '오늘의 도전',

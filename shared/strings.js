@@ -35,6 +35,7 @@
       'game.amhaeng': '암행',
       'game.eyesbelow': 'Eyes Below',
       'game.tickworld': 'Tick World',
+      'game.roomsort': '방 정리',
       'game.knit': '뜨개질 퍼즐',
 
       'ui.back': '← 목록',
@@ -138,6 +139,7 @@
       'game.amhaeng': 'Amhaeng',
       'game.eyesbelow': 'Eyes Below',
       'game.tickworld': 'Tick World',
+      'game.roomsort': 'Room Sort',
       'game.knit': 'Knitting Puzzle',
 
       'ui.back': '← All games',
@@ -242,6 +244,7 @@
       'game.amhaeng': '暗行',
       'game.eyesbelow': 'Eyes Below',
       'game.tickworld': 'Tick World',
+      'game.roomsort': '部屋の片づけ',
 
       'ui.back': '← 一覧',
       'ui.bgm': 'BGM',
@@ -345,6 +348,7 @@
       'game.amhaeng': '暗行',
       'game.eyesbelow': 'Eyes Below',
       'game.tickworld': 'Tick World',
+      'game.roomsort': '整理房间',
 
       'ui.back': '← 列表',
       'ui.bgm': '音乐',
@@ -448,6 +452,7 @@
       'game.amhaeng': '暗行',
       'game.eyesbelow': 'Eyes Below',
       'game.tickworld': 'Tick World',
+      'game.roomsort': '整理房間',
 
       'ui.back': '← 列表',
       'ui.bgm': '音樂',
@@ -551,6 +556,7 @@
       'game.amhaeng': 'Amhaeng',
       'game.eyesbelow': 'Eyes Below',
       'game.tickworld': 'Tick World',
+      'game.roomsort': 'Ordenar la habitación',
 
       'ui.back': '← Lista',
       'ui.bgm': 'Música',
