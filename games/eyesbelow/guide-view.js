@@ -36,7 +36,7 @@ const level = (id) => Number(id.slice(3));
 const isFoe = (id) => id.startsWith('foe');
 
 function board(id) {
-  const { w, cells, values, levels } = Guide.example(id);
+  const { w, h, cells, values, levels } = Guide.example(id);
   const html = cells.map((cell) => {
     if (cell.wall) return '<span class="ex ex-wall"></span>';
     if (cell.open) {
@@ -44,12 +44,19 @@ function board(id) {
     }
     return `<span class="ex${cell.counted ? ' ex-counted' : ' ex-far'}">${cell.level ? Art.foe(cell.level) : ''}</span>`;
   }).join('');
-  const list = levels.join(id === 'max' || id === 'min' ? ', ' : ' + ');
-  return `<div class="ex-board" style="--cols: ${w}">${html}</div>`
+  const list = levels.join(['max', 'min', 'top2'].includes(id) ? ', ' : ' + ');
+  return `<div class="ex-board${h > 5 ? ' ex-small' : ''}" style="--cols: ${w}">${html}</div>`
     + `<p class="ex-say">${t(`md.ex.${id}`, { list, value: values[0], other: values[1] })}</p>`;
 }
 
+// 맞닿은 두 마리와 그래도 되는지
+const pair = (a, b, ok) => `<span class="ex-pair${ok ? '' : ' no'}"><span class="ex-board" style="--cols: 2"><span class="ex">${Art.foe(a)}</span><span class="ex">${Art.foe(b)}</span></span>`
+  + `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ok ? 'M2.5 8.5 L6.5 12.5 L13.5 4' : 'M3.5 3.5 L12.5 12.5 M12.5 3.5 L3.5 12.5'}"/></svg></span>`;
+
 const PICTURES = {
+  apart: () => `<div class="ex-pairs">${pair(2, 3, true)}${pair(2, 2, false)}</div>`,
+  untold: () => `<div class="ex-mode">${[1, 2, 3].map((lv) => `<span class="mode"><b>${lv}</b><span class="left">${Art.foe(lv)}<i>?</i></span></span>`).join('')}</div>`,
+  herb: () => `<div class="ex-foe">${Art.herb()}</div>`,
   tall: () => `<div class="ex-tall"><div class="ex-board" style="--cols: 6">${'<span class="ex ex-counted"></span>'.repeat(12)}</div>`
     + `<p class="more-demo">${Art.chevron(false)}<span>${t('md.more.down', { n: 5 })}</span>${Art.chevron(false)}</p></div>`,
   gate: () => `<div class="ex-gate"><span class="ex-steps">${[1, 1, 1, 0, 0].map((on) => `<i${on ? ' class="on"' : ''}></i>`).join('')}</span>`

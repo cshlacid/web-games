@@ -53,6 +53,12 @@
       mark(now, tone) {
         tone({ freq: 740, at: now, dur: 0.05, type: 'sine', gain: 0.06, attack: 0.004 });
       },
+      eat(now, tone, arg, noise) {
+        noise({ at: now, dur: 0.05, gain: 0.06, type: 'highpass', freq: 2200, q: 0.7 });
+        [392, 523].forEach((freq, i) => {
+          tone({ freq, at: now + 0.05 + i * 0.09, dur: 0.22, type: 'triangle', gain: 0.1, attack: 0.006 });
+        });
+      },
       levelUp(now, tone) {
         [523, 659, 784].forEach((freq, i) => {
           tone({ freq, at: now + i * 0.07, dur: 0.3, type: 'triangle', gain: 0.11, attack: 0.006 });

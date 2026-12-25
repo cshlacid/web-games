@@ -51,6 +51,16 @@ for (const floor of G.FLOORS) {
   }
   assert.strictEqual(seen.size, walls.filter((wall) => !wall).length, `${room} ${w}×${h}: 떨어진 칸이 있다`);
 }
-assert.strictEqual(G.FLOORS.length, 50);
+assert.strictEqual(G.FLOORS.length, 100);
+
+// 층에 걸린 규칙이 판에 그대로 있다.
+for (const [f, floor] of G.FLOORS.entries()) {
+  const { board } = G.make(f, 5);
+  assert.strictEqual(board.kinds.filter((kind) => kind === 'herb').length, floor.herbs || 0);
+  assert.ok(board.kinds.every((kind, i) => kind !== 'herb' || !board.levels[i]), '약초 칸에는 괴물이 없다');
+  assert.strictEqual(Boolean(board.untold), Boolean(floor.untold));
+  if (!floor.apart) continue;
+  board.levels.forEach((lv, i) => assert.ok(!lv || R.around(board, i).every((j) => board.levels[j] !== lv), `${f + 1}층: 같은 레벨이 맞닿았다`));
+}
 
 console.log('generator: ok');

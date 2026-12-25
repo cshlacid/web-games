@@ -20,6 +20,11 @@
   --count: #30429a;
   --diag: #702a84;
   --min: #7a4300;
+  --row: #12557c;
+  --col: #3f5a10;
+  --top2: #8a1d4f;
+  --knight: #55418c;
+  --about: #8a3a12;
   --btn-bg: #6b4a22;
   --btn-fg: #fff3d6;
   --sheet-bg: #1f1829;
@@ -138,7 +143,7 @@ h1 {
 .legend b, .toast b { font-weight: 800; color: #ffd98f; }
 .legend b { margin-inline-end: 5px; }
 .legend .short { flex-wrap: wrap; gap: 0 10px; }
-.legend .short > span { display: inline-flex; align-items: center; gap: 3px; }
+.legend .short > button { display: inline-flex; align-items: center; gap: 3px; border: 0; padding: 3px 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .legend .short b { margin: 0; }
 .clue-list { display: grid; gap: 3px; }
 .clue-list > span { display: flex; align-items: center; gap: 6px; line-height: 1.5; }
@@ -298,6 +303,10 @@ h1 {
 .cell.slain .foe, .cell.killer .foe { visibility: visible; }
 .foe .alive { opacity: 0; }
 .foe .dead { opacity: 0.34; }
+/* 약초는 괴물이 아니라서 옅게 가라앉지 않는다. */
+.cell.grown .foe { visibility: visible; }
+.foe .eaten, .cell.used .foe .fresh { display: none; }
+.cell.used .foe .eaten { display: inline; }
 .cell.killer { background: #5a1418; z-index: 4; }
 .cell.killer .foe .alive { opacity: 1; }
 .cell.killer .foe .dead { opacity: 0; }
@@ -324,6 +333,11 @@ h1 {
 .cell.open.k-count { color: var(--count); }
 .cell.open.k-diag { color: var(--diag); }
 .cell.open.k-min { color: var(--min); }
+.cell.open.k-row { color: var(--row); }
+.cell.open.k-col { color: var(--col); }
+.cell.open.k-top2 { color: var(--top2); }
+.cell.open.k-knight { color: var(--knight); }
+.cell.open.k-about { color: var(--about); }
 .cell.open.blurred { color: rgba(35, 26, 43, 0.42); }
 
 .mark {
@@ -506,10 +520,21 @@ h1 {
 .ex-open.k-count { color: var(--count); }
 .ex-open.k-diag { color: var(--diag); }
 .ex-open.k-min { color: var(--min); }
+.ex-open.k-row { color: var(--row); }
+.ex-open.k-col { color: var(--col); }
+.ex-open.k-top2 { color: var(--top2); }
+.ex-open.k-knight { color: var(--knight); }
+.ex-open.k-about { color: var(--about); }
 .ex-open.k-blur { color: rgba(35, 26, 43, 0.55); }
 .ex-open .ico { position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; }
 .ex-say { margin: 0; font-size: 14px; font-weight: 700; color: var(--fg); }
 .ex-say b { font-size: 17px; color: #ffd98f; }
+.ex-small .ex { width: 28px; height: 28px; }
+.ex-small { --ex: 28px; }
+.ex-pairs { display: flex; gap: 26px; }
+.ex-pair { display: flex; flex-direction: column; align-items: center; gap: 8px; color: #8fd6a0; }
+.ex-pair.no { color: #ff8d7d; }
+.ex-pair > svg { width: 22px; height: 22px; }
 .ex-foe .foe-ico { width: 96px; height: 96px; }
 .ex-note { color: #ffe27a; font-size: 13px; font-weight: 700; }
 .ex-range { display: flex; gap: 22px; }

@@ -88,11 +88,22 @@ const figure = (level) => FOES[level].draw + FOES[level].eyes.map((e) => eye(...
 // 잡은 자국. 납작하게 가라앉아 눈을 감는다. 숫자가 그 위에 놓이므로 옅게 쓴다(style.css).
 const remains = (level) => `<g transform="translate(0 15) scale(1 0.66)">${FOES[level].draw}${FOES[level].eyes.map((e) => shut(...e)).join('')}</g>`;
 
+// 약초. 살아 있는 것과 먹고 남은 그루터기를 함께 넣어 두고 보이기만 바꾼다(style.css).
+const HERB = {
+  fresh: body('M24 44 C23 36 23 30 24 22 C25 30 25 36 24 44 Z', '#3d7a34')
+    + body('M23 34 C14 35 7 30 6 21 C15 20 22 25 23 34 Z', '#6fbf4e') + body('M25 30 C34 31 41 26 42 17 C33 16 26 21 25 30 Z', '#6fbf4e')
+    + body('M24 23 C17 19 16 10 24 4 C32 10 31 19 24 23 Z', '#97dc6a') + shine('M10 24 C14 25 17 27 19 30') + shine('M38 20 C34 21 31 23 29 26')
+    + '<circle cx="24" cy="14" r="3.2" fill="#ff8f6b"/>',
+  eaten: `<path d="M24 44 C23.6 40 23.6 37 24 33 M24 40 L19 36 M24 38 L28 34.6" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" opacity="0.4"/>`,
+};
+const herbCell = () => `<g class="fresh">${HERB.fresh}</g><g class="eaten">${HERB.eaten}</g>`;
+const herb = () => `<svg class="foe-ico" viewBox="0 0 48 48" aria-hidden="true">${HERB.fresh}</svg>`;
+
 const foe = (level) => `<svg class="foe-ico" viewBox="0 0 48 48" aria-hidden="true">${figure(level)}</svg>`;
 
 // --- 굴의 구역 ---
 //
-// 다섯 층마다 돌의 빛깔과 바닥에 놓인 것이 바뀐다. 층 번호만 오르면 같은 방을 쉰 번 도는 것처럼
+// 다섯 층마다 돌의 빛깔과 바닥에 놓인 것이 바뀐다. 층 번호만 오르면 같은 방을 백 번 도는 것처럼
 // 보인다. 바닥은 어느 구역에서도 밝은 돌로 둔다 — 숫자가 놓이는 자리다.
 const ZONES = [
   { name: 'moss', stone: '#5d6b5c', dark: '#3f4b41', light: '#7f8f78', wall: '#262f29', joint: '#171d19', accent: '#6f9a4e', floor: '#e6dcb9', chip: '#c9bd94', props: ['bone', 'rubble', 'puddle'] },
@@ -105,6 +116,16 @@ const ZONES = [
   { name: 'bone', stone: '#64587c', dark: '#443a58', light: '#8a7ca4', wall: '#292237', joint: '#181321', accent: '#cbbf9d', floor: '#e6d8bf', chip: '#c9b799', props: ['bone', 'skull', 'skull'] },
   { name: 'maze', stone: '#80573a', dark: '#5a3a24', light: '#a97c58', wall: '#38241a', joint: '#20130c', accent: '#e09a4a', floor: '#ecdcbd', chip: '#cdb68c', props: ['arrow', 'web', 'rubble'] },
   { name: 'deep', stone: '#74454a', dark: '#4d2a31', light: '#9c6460', wall: '#30181f', joint: '#1b0c12', accent: '#e0703a', floor: '#ecd4b2', chip: '#cfae88', props: ['skull', 'ember', 'crack'] },
+  { name: 'canal', stone: '#3f6a80', dark: '#28495b', light: '#659ab0', wall: '#182b36', joint: '#0e1a21', accent: '#4fb0c8', floor: '#d9e2d6', chip: '#aec2b9', props: ['wave', 'wave', 'puddle'] },
+  { name: 'shaft', stone: '#6d6257', dark: '#4a4139', light: '#94877a', wall: '#2c2620', joint: '#181410', accent: '#c88a3e', floor: '#e8dcc6', chip: '#c8b89b', props: ['rail', 'rail', 'rubble'] },
+  { name: 'crystal', stone: '#4a5f9a', dark: '#31416e', light: '#7590cc', wall: '#1d2643', joint: '#111729', accent: '#7fb4ff', floor: '#dee2ee', chip: '#b5bfd8', props: ['crystal', 'crystal', 'crack'] },
+  { name: 'statue', stone: '#686356', dark: '#494539', light: '#a29c8c', wall: '#312e27', joint: '#1a1814', accent: '#d8c690', floor: '#ebe5d5', chip: '#c8c0aa', props: ['column', 'crack', 'column'] },
+  { name: 'tomb', stone: '#4c5c55', dark: '#33403b', light: '#72867d', wall: '#1f2925', joint: '#111815', accent: '#a8b8a0', floor: '#dfe0d0', chip: '#b8bba5', props: ['sword', 'skull', 'sword'] },
+  { name: 'dim', stone: '#4b4356', dark: '#312b3a', light: '#6d6380', wall: '#1d1924', joint: '#100d15', accent: '#8d7fa8', floor: '#ddd6cc', chip: '#b8afa6', props: ['candle', 'crack', 'candle'] },
+  { name: 'garden', stone: '#4f6f3f', dark: '#364e2a', light: '#7a9f62', wall: '#1f2c18', joint: '#111a0d', accent: '#5fae4a', floor: '#e6e6c4', chip: '#c0c493', props: ['sprout', 'sprout', 'bone'] },
+  { name: 'haze', stone: '#8a5148', dark: '#603530', light: '#b67a6c', wall: '#381d1b', joint: '#20100f', accent: '#f09a5a', floor: '#f0dcc4', chip: '#d3b394', props: ['ember', 'mist', 'ember'] },
+  { name: 'frost', stone: '#4d7382', dark: '#37545f', light: '#8fb8c6', wall: '#22343c', joint: '#142026', accent: '#a8e0f0', floor: '#e4ecec', chip: '#bccdd0', props: ['flake', 'flake', 'crystal'] },
+  { name: 'bottom', stone: '#5a3458', dark: '#3b2039', light: '#83527f', wall: '#241223', joint: '#130811', accent: '#e8b84a', floor: '#ecdbc4', chip: '#c9b096', props: ['crown', 'skull', 'ember'] },
 ];
 const zoneOf = (floor) => ZONES[Math.min(ZONES.length - 1, Math.floor(floor / 5))];
 
@@ -144,6 +165,15 @@ const PROPS = {
   mist: (z) => `<path d="M7 15 Q12 11 17 15 T27 15 T34 14 M9 22 Q14 18 19 22 T31 22 M6 29 Q11 25 16 29 T27 28" fill="none" stroke="${z.chip}" stroke-width="2.4" stroke-linecap="round"/>`,
   skull: (z) => `<path d="M20 10 C27 10 30 15 29 20 C29 23 26 24 26 27 V30 H14 V27 C14 24 11 23 11 20 C10 15 13 10 20 10 Z" fill="${z.chip}"/><g fill="${z.floor}"><circle cx="16" cy="19.4" r="2.6"/><circle cx="24" cy="19.4" r="2.6"/><path d="M18.4 25 L20 22.6 L21.6 25 Z"/></g>`,
   ember: (z) => `<path d="M20 9 C22 15 28 17 26.6 24 A7 7 0 0 1 13.2 23.4 C13 18.6 18.4 16.4 20 9 Z" fill="${z.accent}" opacity="0.32"/><path d="M20 18 C21 21 23.6 22 22.8 25.4 A3 3 0 0 1 17 25 C17 22.6 19.4 21.4 20 18 Z" fill="${z.accent}" opacity="0.4"/>`,
+  wave: (z) => `<path d="M5 14 Q9 10 13 14 T21 14 T29 14 T35 13 M5 21 Q9 17 13 21 T21 21 T29 21 T35 20 M5 28 Q9 24 13 28 T21 28 T29 28 T35 27" fill="none" stroke="${z.accent}" stroke-width="2" stroke-linecap="round" opacity="0.42"/>`,
+  rail: (z) => `<path d="M14 5 V35 M26 5 V35 M10 10 H30 M10 20 H30 M10 30 H30" fill="none" stroke="${z.chip}" stroke-width="2.6" stroke-linecap="round"/>`,
+  crystal: (z) => `<path d="M13 30 L10 20 L14 13 L18 20 L17 30 Z" fill="${z.accent}" opacity="0.38"/><path d="M18 30 L18 15 L23 8 L28 15 L26 30 Z" fill="${z.accent}" opacity="0.55"/><path d="M23 8 V30" stroke="#fff" stroke-width="1.2" opacity="0.7"/>`,
+  column: (z) => `<g fill="${z.chip}"><rect x="11" y="8" width="18" height="4" rx="1"/><rect x="11" y="28" width="18" height="4" rx="1"/><rect x="14" y="13.4" width="3.2" height="13.4"/><rect x="18.4" y="13.4" width="3.2" height="13.4"/><rect x="22.8" y="13.4" width="3.2" height="13.4"/></g>`,
+  sword: (z) => `<path d="M29 9 L16 22" stroke="${z.chip}" stroke-width="3.4" stroke-linecap="round"/><path d="M12 19 L19 26 M15 23 L10 28" stroke="${z.chip}" stroke-width="2.8" stroke-linecap="round" fill="none"/>`,
+  candle: (z) => `<path d="M16 18 H24 V29 H16 Z M12 30 H28 V32 H12 Z" fill="${z.chip}"/><path d="M20 17 C18 14 23 12 20 8" fill="none" stroke="${z.chip}" stroke-width="1.8" stroke-linecap="round"/>`,
+  sprout: (z) => `<path d="M20 31 V18 M20 24 C14 24 11 20 11 15 C17 15 20 18 20 24 M20 20 C26 20 29 16 29 11 C23 11 20 14 20 20" fill="${z.accent}" fill-opacity="0.35" stroke="${z.accent}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>`,
+  flake: (z) => `<path d="M20 8 V32 M9.6 14 L30.4 26 M30.4 14 L9.6 26 M17 10.4 L20 13.4 L23 10.4 M17 29.6 L20 26.6 L23 29.6" fill="none" stroke="${z.chip}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`,
+  crown: (z) => `<path d="M10 28 L8.6 14 L15 19 L20 11 L25 19 L31.4 14 L30 28 Z" fill="${z.accent}" opacity="0.42"/>`,
 };
 const prop = (z, k) => uri(40, 40, PROPS[z.props[k]](z));
 
@@ -212,6 +242,14 @@ const KINDS = {
   min: '<path d="M4 7 H20 L12 18 Z" fill="currentColor"/>',
   blur: '<path d="M3 8 Q7.5 4.5 12 8 T21 8 M3 16 Q7.5 12.5 12 16 T21 16"/>',
   count: '<g fill="currentColor" stroke="none"><circle cx="6" cy="8" r="3"/><circle cx="18" cy="8" r="3"/><circle cx="12" cy="17" r="3"/></g>',
+  row: '<path d="M2.5 12 H21.5 M7 7 L2.5 12 L7 17 M17 7 L21.5 12 L17 17"/>',
+  col: '<path d="M12 2.5 V21.5 M7 7 L12 2.5 L17 7 M7 17 L12 21.5 L17 17"/>',
+  top2: '<path d="M4 11 L8 3.5 L12 11 Z M12 11 L16 3.5 L20 11 Z" fill="currentColor"/><path d="M4 18 H20"/>',
+  knight: '<path d="M7 21 V8 H17"/><path d="M13.5 3.8 L18 8 L13.5 12.2"/>',
+  about: '<path d="M12 3 V13 M7 8 H17 M7 19 H17"/>',
+  herb: '<path d="M12 21 V11 M12 15 C6 15 3.5 11 3.5 6 C9 6 12 9 12 15 C12 9 15 6 20.5 6 C20.5 11 18 15 12 15"/>',
+  apart: '<g fill="currentColor" stroke="none"><circle cx="4.6" cy="12" r="3"/><circle cx="19.4" cy="12" r="3"/></g><path d="M12 4 V20" stroke-dasharray="3 4"/>',
+  untold: '<path d="M8 8.6 A4 4 0 1 1 13.6 12 C12.4 12.6 12 13.4 12 14.8"/><circle cx="12" cy="19.4" r="0.8" fill="currentColor"/>',
 };
 const LANTERN = '<path d="M9 5 A3 3 0 0 1 15 5"/><path d="M7 7.5 H17"/><path d="M8 7.5 L7 18 H17 L16 7.5"/><path d="M6.5 20.5 H17.5"/><path d="M12 15.8 C10 14.4 11.2 12.6 12 11 C12.8 12.6 14 14.4 12 15.8 Z" fill="currentColor"/>';
 
@@ -221,7 +259,7 @@ const kind = (name) => line(KINDS[name]);
 const lantern = () => line(LANTERN);
 
 const api = {
-  figure, remains, foe, ZONES, zoneOf, slab, ground, prop, block, wall, lock, chevron, torch, lamp,
+  figure, remains, foe, herb, herbCell, ZONES, zoneOf, slab, ground, prop, block, wall, lock, chevron, torch, lamp,
   stairs, darkness, rubble, treasure, kind, lantern,
   SLABS: SLAB_MARKS.length, GROUNDS: FLOOR_MARKS.length, PROPS: 3,
 };

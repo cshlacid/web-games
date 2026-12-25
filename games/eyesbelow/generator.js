@@ -26,9 +26,9 @@ function rng(seed) {
 // 거르지 않은 판. 시작 칸과 그 칸이 세는 자리는 비워 처음부터 읽을 숫자가 있게 한다.
 //
 // 단서가 여럿이면 비스듬한 줄무늬로 번갈아 놓는다(둘이면 체크무늬가 된다). blur는 숫자가 흐려
-// 읽지 못하는 칸의 비율이다.
+// 읽지 못하는 칸의 비율이고, herbs는 약초의 수다.
 function scatter(floor, random) {
-  const { w, h, room = 'open', clues, blur = 0, counts, hp, ease } = floor;
+  const { w, h, room = 'open', clues, blur = 0, herbs = 0, apart, untold, counts, hp, ease } = floor;
   const n = w * h;
   const walls = Rooms.walls(room, w, h);
   const start = (h >> 1) * w + (w >> 1);
@@ -46,10 +46,18 @@ function scatter(floor, random) {
   for (let k = 0; k < fogged; k++) kinds[draw(pool, k)] = 'blur';
 
   const board = { w, h, levels: new Array(n).fill(0), kinds, start, hp, ease };
+  if (apart) board.apart = true;
+  if (untold) board.untold = true;
   let k = 0;
   counts.forEach((count, at) => {
-    for (let c = 0; c < count; c++, k++) board.levels[draw(pool, k)] = at + 1;
+    for (let c = 0; c < count; c++, k++) {
+      let i = draw(pool, k);
+      // 한 마리가 막는 자리는 많아야 아홉 칸이라, 한 레벨이 판의 아홉에 하나를 넘지 않으면 늘 자리가 있다.
+      while (apart && R.around(board, i).some((j) => board.levels[j] === at + 1)) i = draw(pool, k);
+      board.levels[i] = at + 1;
+    }
   });
+  for (let c = 0; c < herbs; c++, k++) kinds[draw(pool, k)] = 'herb';
   return board;
 }
 

@@ -18,10 +18,13 @@ const { FLOORS, openZones } = node ? require('./floors.js') : root.EyesBelowFloo
 // 레벨 1과 2는 연습 판에서 직접 잡아 본다.
 const FIRST_FOE = 3;
 
+// 단서 말고 그 층에 따로 걸리는 것
+const traitsOf = ({ apart, untold, herbs }) => [apart && 'apart', untold && 'untold', herbs && 'herb'].filter(Boolean);
+
 // 그 층에 있는 것. 한 층에 새것이 여럿이면 이 차례로 보여 준다.
 function itemsOf(floor) {
   const { w, h, room = 'open', clues, blur, counts } = FLOORS[floor];
-  const items = [...clues];
+  const items = [...clues, ...traitsOf(FLOORS[floor])];
   if (Rooms.walls(room, w, h).some(Boolean)) items.push('wall');
   if (blur) items.push('blur');
   if (clues.length > 1) items.push('mix');
@@ -69,6 +72,11 @@ const EXAMPLES = {
   wall: { w: 3, h: 3, open: { 4: 'sum' }, foes: { 3: 2, 8: 1 }, walls: [1, 2, 6] },
   blur: { w: 3, h: 3, open: { 3: 'sum', 4: 'blur' }, foes: { 0: 2 } },
   mix: { w: 5, h: 3, open: { 6: 'sum', 8: 'max' }, foes: { 2: 2, 12: 3 } },
+  row: { w: 7, h: 3, open: { 10: 'row' }, foes: { 7: 2, 12: 1, 3: 4 } },
+  col: { w: 3, h: 7, open: { 10: 'col' }, foes: { 1: 2, 16: 1, 9: 4 } },
+  top2: { w: 3, h: 3, open: { 4: 'top2' }, foes: { 0: 1, 2: 3, 7: 4 } },
+  knight: { w: 5, h: 5, open: { 12: 'knight' }, foes: { 1: 2, 19: 3, 7: 4 } },
+  about: { w: 3, h: 3, open: { 4: 'about' }, foes: { 0: 1, 5: 3 } },
   many: { w: 7, h: 3, open: { 8: 'sum', 10: 'max', 12: 'cross' }, foes: { 2: 1, 9: 2, 11: 3 } },
 };
 
@@ -126,7 +134,7 @@ const STEPS = [
   { id: 'end', at: ['hint', 'zone'] },
 ];
 
-const api = { ITEMS, itemsOf, firstFloor, due, known, EXAMPLES, example, PRACTICE, practiceBoard, STEPS, OPEN };
+const api = { ITEMS, itemsOf, traitsOf, firstFloor, due, known, EXAMPLES, example, PRACTICE, practiceBoard, STEPS, OPEN };
 
 if (node) module.exports = api;
 root.EyesBelowGuide = api;

@@ -12,6 +12,7 @@ const first = Object.fromEntries([...G.firstFloor].map(([id, k]) => [id, k + 1])
 assert.deepStrictEqual(first, {
   sum: 1, foe3: 3, foe4: 5, max: 6, mix: 9, foe5: 10, wall: 11, cross: 16, foe6: 20,
   count: 21, diag: 26, blur: 31, foe7: 35, min: 36, many: 41,
+  row: 51, col: 56, apart: 61, top2: 66, knight: 71, untold: 76, herb: 81, about: 86,
 });
 
 // 차례로 내려가면 저마다 한 번씩만, 한 층에 셋을 넘지 않게 나온다.
@@ -42,6 +43,11 @@ assert.strictEqual(G.example('diag').values[0], 4, '바로 옆 레벨 4는 세�
 assert.deepStrictEqual(read('wall'), [[3], [2, 1]]);
 assert.deepStrictEqual(read('blur')[0], [2, null]);
 assert.deepStrictEqual(read('mix')[0], [5, 3]);
+assert.deepStrictEqual(read('row'), [[3], [2, 1]]);
+assert.deepStrictEqual(read('col'), [[3], [2, 1]]);
+assert.deepStrictEqual(read('top2'), [[7], [1, 3, 4]]);
+assert.strictEqual(G.example('knight').values[0], 5, '맞닿은 레벨 4는 세지 않는다');
+assert.ok(Math.abs(read('about')[0][0] - 4) === 1);
 assert.ok(read('many')[0].every((v) => v > 0));
 
 // 연습 판: 적힌 차례대로 해 보면 끝나고, 말과 숫자가 맞는다.
