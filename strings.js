@@ -36,7 +36,7 @@
       'desc.pips': '도미노를 놓아 구역의 조건 맞추기',
       'desc.whodunit': '단서로 스무 명 중 범인 가려내기',
       'desc.amhaeng': '한 줄 길에서 적의 수 읽고 출두하기',
-      'desc.minedungeon': '숫자를 읽고 약한 괴물부터 잡으며 내려가는 던전',
+      'desc.eyesbelow': '숫자를 읽고 약한 괴물부터 잡으며 내려가는 던전',
       'desc.tickworld': '쉬지 않고 흐르는 시간 속을 모험하기',
       'desc.knit': '실타래를 골라 올려 뜨개 그림 완성하기',
 
@@ -83,7 +83,7 @@
       'desc.pips': 'Place dominoes to meet each region’s condition',
       'desc.whodunit': 'Use the clues to unmask the criminals among twenty',
       'desc.amhaeng': 'Read the foes on a single road and strike as the secret inspector',
-      'desc.minedungeon': 'Read the numbers, slay the weak first and head deeper',
+      'desc.eyesbelow': 'Read the numbers, slay the weak first and head deeper',
       'desc.tickworld': 'Adventure through a world where time never stops',
       'desc.knit': 'Pick spools of yarn to knit a picture',
 
@@ -131,7 +131,7 @@
       'desc.whodunit': '手がかりから二十人の中の犯人を見抜く',
       'desc.knit': '糸巻きを選んで編み物の絵を仕上げる',
       'desc.amhaeng': '一本道で敵の手を読み、暗行御史として出頭する',
-      'desc.minedungeon': '数字を読み、弱い怪物から倒して降りていくダンジョン',
+      'desc.eyesbelow': '数字を読み、弱い怪物から倒して降りていくダンジョン',
       'desc.tickworld': '止まらない時間の中を冒険する',
 
       'daily.title': '今日のチャレンジ',
@@ -178,7 +178,7 @@
       'desc.whodunit': '根据线索从二十人中找出罪犯',
       'desc.knit': '挑选线轴，织出一幅毛线画',
       'desc.amhaeng': '在一条路上看穿敌人招数，以暗行御史之名出击',
-      'desc.minedungeon': '读懂数字，先打弱小怪物，一路向下的地下城',
+      'desc.eyesbelow': '读懂数字，先打弱小怪物，一路向下的地下城',
       'desc.tickworld': '在永不停歇的时间中冒险',
 
       'daily.title': '今日挑战',
@@ -225,7 +225,7 @@
       'desc.whodunit': '根據線索從二十人中找出罪犯',
       'desc.knit': '挑選線軸，織出一幅毛線畫',
       'desc.amhaeng': '在一條路上看穿敵人招數，以暗行御史之名出擊',
-      'desc.minedungeon': '讀懂數字，先打弱小怪物，一路向下的地下城',
+      'desc.eyesbelow': '讀懂數字，先打弱小怪物，一路向下的地下城',
       'desc.tickworld': '在永不停歇的時間中冒險',
 
       'daily.title': '今日挑戰',
@@ -272,7 +272,7 @@
       'desc.whodunit': 'Usa las pistas para descubrir a los culpables entre veinte',
       'desc.knit': 'Elige carretes de lana para tejer un dibujo',
       'desc.amhaeng': 'Lee los movimientos enemigos en un solo camino y actúa como inspector secreto',
-      'desc.minedungeon': 'Lee los números, vence primero a los débiles y baja más hondo',
+      'desc.eyesbelow': 'Lee los números, vence primero a los débiles y baja más hondo',
       'desc.tickworld': 'Explora un mundo donde el tiempo nunca se detiene',
 
       'daily.title': 'Reto diario',

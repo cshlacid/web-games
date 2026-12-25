@@ -4,8 +4,8 @@
 // 판은 만지지 않는다 — 연습 판을 깔고 두던 판을 되돌리는 것은 main.js가 한다.
 (function () {
 
-const Guide = window.MineDungeonGuide;
-const Art = window.MineDungeonArt;
+const Guide = window.EyesBelowGuide;
+const Art = window.EyesBelowArt;
 const t = SharedI18n.t;
 const $ = (id) => document.getElementById(id);
 
@@ -201,7 +201,7 @@ function bindTour(app) {
   });
 }
 
-window.MineDungeonGuideView = {
+window.EyesBelowGuideView = {
   load, remember, show, paintIndex, startTour, bindTour,
   seen: () => seen || new Set(),
   isOpen: () => sheet.isOpen(),

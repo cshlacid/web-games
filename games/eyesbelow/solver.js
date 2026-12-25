@@ -12,7 +12,7 @@
 
 const R = typeof module !== 'undefined' && module.exports
   ? require('./rules.js')
-  : root.MineDungeonRules;
+  : root.EyesBelowRules;
 
 const FULL = (1 << (R.TOP + 1)) - 1;
 const bit = (lv) => 1 << lv;
@@ -224,6 +224,6 @@ function hint(state, marks) {
 const api = { FULL, bit, top, low, blank, facts, sweep, narrow, sync, choose, finish, playOut, hint };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
-root.MineDungeonSolver = api;
+root.EyesBelowSolver = api;
 
 })(typeof window !== 'undefined' ? window : globalThis);

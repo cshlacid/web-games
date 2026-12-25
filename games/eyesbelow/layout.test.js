@@ -1,6 +1,6 @@
 'use strict';
 
-// node games/minedungeon/layout.test.js
+// node games/eyesbelow/layout.test.js
 const assert = require('assert');
 const L = require('./layout.js');
 const { FLOORS } = require('./floors.js');

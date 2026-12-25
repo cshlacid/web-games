@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title data-i18n="game.eyesbelow">Eyes Below</title>
+<meta name="description" content="숫자를 읽고 약한 괴물부터 잡으며 내려가는 던전" data-i18n-attr="content=meta.desc">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect x='1.5' y='1.5' width='21' height='21' rx='5' fill='%234a4260'/><circle cx='12' cy='8.5' r='3.6' fill='%23ffe9a8'/><circle cx='7.4' cy='15.8' r='3.6' fill='%23ffe9a8'/><circle cx='16.6' cy='15.8' r='3.6' fill='%23ffe9a8'/><circle cx='12' cy='9' r='1.6' fill='%23221c30'/><circle cx='7.4' cy='16.3' r='1.6' fill='%23221c30'/><circle cx='16.6' cy='16.3' r='1.6' fill='%23221c30'/></svg>">
+<link rel="manifest" href="../../manifest.json">
+<link rel="apple-touch-icon" href="../../icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Eyes Below" data-i18n-attr="content=game.eyesbelow">
+<meta name="theme-color" content="#0e0a14">
+<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../shared/result.css">
+<link rel="stylesheet" href="../../shared/sheet.css">
+<link rel="stylesheet" href="../../shared/daily.css">
+<script src="../../shared/analytics.js"></script>
+<script src="../../shared/offline.js"></script>
+<script src="../../shared/i18n.js"></script>
+<script src="../../shared/strings.js"></script>
+<script src="strings.js"></script>
+</head>
+<body>
+<main class="app">
+  <header class="head">
+    <div class="title-row">
+      <div class="head-nav">
+        <a class="back" href="../../" data-i18n="ui.back">← 목록</a>
+        <button class="toggle" id="help-open" type="button" aria-pressed="false" data-i18n="ui.help">도움말</button>
+      </div>
+      <h1 data-i18n="game.eyesbelow">Eyes Below</h1>
+      <div class="head-actions">
+        <button class="toggle sound" id="toggle-bgm" type="button" aria-pressed="true" data-i18n="ui.bgm">BGM</button>
+        <button class="toggle sound" id="toggle-sfx" type="button" aria-pressed="true" data-i18n="ui.sfx">효과음</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="status">
+    <div class="gauges">
+      <div class="gauge hp"><span class="gauge-name" data-i18n="md.hp">체력</span><span class="pips" id="hp-pips"></span><span class="gauge-num" id="hp"></span></div>
+      <div class="gauge xp"><span class="gauge-name" data-i18n="md.xp">경험치</span><span class="pips" id="xp-pips"></span><span class="gauge-num" id="xp"></span></div>
+    </div>
+    <button class="tool" id="hint" type="button" aria-label="힌트" data-i18n-attr="aria-label=ui.hint"><span class="tool-icon" data-icon="hint"></span></button>
+    <button class="level-up" id="level-up" type="button" data-i18n="md.levelUp">레벨업</button>
+    <p class="more" id="more-up" aria-hidden="true"></p>
+  </div>
+
+  <div class="board-wrap" id="board-wrap">
+    <div class="chamber" id="chamber">
+      <button class="lintel" id="zone" type="button" aria-pressed="false">
+        <span class="torch-slot"></span>
+        <b><span id="zone-name"></span><svg viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2 L6 6 L10 2"/></svg></b>
+        <span class="torch-slot"></span>
+      </button>
+      <div class="board" id="board" role="group" aria-label="굴" data-i18n-attr="aria-label=md.board"></div>
+    </div>
+    <div class="result" id="result" role="status" aria-live="polite" hidden>
+      <div class="result-card">
+        <div id="result-scene"></div>
+        <p class="sheet-title" id="result-title"></p>
+        <p class="sheet-note" id="result-note"></p>
+        <div class="sheet-actions" id="result-actions"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="coach" id="coach" role="status" aria-live="polite" hidden>
+    <div id="coach-say"></div>
+    <div class="coach-foot">
+      <button class="coach-skip" id="coach-skip" type="button" data-i18n="md.tour.skip">건너뛰기</button>
+      <span class="coach-count" id="coach-count"></span>
+      <span class="coach-do" id="coach-do" data-i18n="md.tour.do">빛나는 곳을 누르세요</span>
+      <button class="btn" id="coach-next" type="button"></button>
+    </div>
+  </div>
+
+  <div class="dock">
+    <p class="more" id="more-down" aria-hidden="true"></p>
+    <p class="toast" id="toast" role="status" aria-live="polite"></p>
+    <div class="modes" id="modes" role="group" aria-label="누르면 할 일" data-i18n-attr="aria-label=md.mode"></div>
+  </div>
+
+  <div class="sheet" id="floor-sheet" hidden>
+    <p class="sheet-title" data-i18n="md.pickFloor">굴 50층</p>
+    <div class="tools">
+      <button class="tool" id="same" type="button">
+        <span class="tool-icon" data-icon="restart"></span><span class="tool-label" data-i18n="md.sameBoard">같은 판</span>
+      </button>
+      <button class="tool" id="new-game" type="button">
+        <span class="tool-icon" data-icon="plus"></span><span class="tool-label" data-i18n="ui.newBoard">새 판</span>
+      </button>
+    </div>
+    <p class="sheet-note" data-i18n="md.pickNote">한 구역에서 세 층을 지나면 다음 구역이 열립니다. 층이나 판을 바꾸면 두던 판은 사라집니다.</p>
+    <div class="floors" id="floors" role="group" aria-label="층" data-i18n-attr="aria-label=md.floors"></div>
+    <div class="sheet-actions">
+      <button class="btn ghost" id="floor-close" type="button" data-i18n="ui.close">닫기</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="guide" hidden>
+    <p class="sheet-title" id="guide-title"></p>
+    <div class="guide-picture" id="guide-picture"></div>
+    <p class="guide-body" id="guide-body"></p>
+    <div class="sheet-actions">
+      <button class="btn" id="guide-next" type="button"></button>
+    </div>
+  </div>
+
+  <div class="sheet" id="help" hidden>
+    <p class="sheet-title" data-i18n="ui.rules">규칙</p>
+    <button class="btn" id="tour-again" type="button" data-i18n="md.tour.again">처음 안내 해 보기</button>
+    <ul class="help-list">
+      <li data-i18n-html="md.rule1"></li>
+      <li data-i18n-html="md.rule2"></li>
+      <li data-i18n-html="md.rule3"></li>
+      <li data-i18n-html="md.rule4"></li>
+      <li data-i18n-html="md.rule5"></li>
+      <li><span class="clue-list" id="help-clues"></span></li>
+      <li data-i18n-html="md.ruleWall"></li>
+      <li data-i18n-html="md.ruleFloor"></li>
+      <li data-i18n-html="md.rule6"></li>
+      <li data-i18n-html="md.rule7"></li>
+      <li data-i18n-html="md.rule8"></li>
+    </ul>
+    <p class="sheet-note" data-i18n="md.guide.index">그림으로 다시 보기</p>
+    <div class="guide-index" id="guide-index"></div>
+    <div class="sheet-actions">
+      <button class="btn" id="help-close" type="button" data-i18n="ui.close">닫기</button>
+    </div>
+  </div>
+</main>
+
+<script>SharedI18n.apply();</script>
+<script src="../../shared/base.js"></script>
+<script src="../../shared/icons.js"></script>
+<script src="../../shared/snap.js"></script>
+<script src="../../shared/daily.js"></script>
+<script src="../../shared/daily-ui.js"></script>
+<script src="rules.js"></script>
+<script src="solver.js"></script>
+<script src="rooms.js"></script>
+<script src="floors.js"></script>
+<script src="layout.js"></script>
+<script src="generator.js"></script>
+<script src="art.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="audio.js"></script>
+<script src="../../shared/sheet.js"></script>
+<script src="guide.js"></script>
+<script src="guide-view.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

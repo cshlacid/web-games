@@ -33,6 +33,6 @@ function walls(name, w, h) {
 const api = { ROOMS, walls };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
-root.MineDungeonRooms = api;
+root.EyesBelowRooms = api;
 
 })(typeof window !== 'undefined' ? window : globalThis);

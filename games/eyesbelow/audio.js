@@ -18,7 +18,7 @@
     { bass: 31, drops: { 4: 74 } },
   ];
 
-  window.MineDungeonSound = window.createGameAudio({
+  window.EyesBelowSound = window.createGameAudio({
     storageKey: 'web-games.minedungeon.sound',
     bgmLevel: 0.65,
     sfxLevel: 0.85,

@@ -37,6 +37,6 @@ function offscreen({ top, cell, h, from, to }) {
 const api = { GAP, FRAME, cellSize, offscreen };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
-root.MineDungeonLayout = api;
+root.EyesBelowLayout = api;
 
 })(typeof window !== 'undefined' ? window : globalThis);

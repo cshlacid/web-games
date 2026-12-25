@@ -1,6 +1,6 @@
 'use strict';
 
-// node games/minedungeon/generator.test.js
+// node games/eyesbelow/generator.test.js
 const assert = require('assert');
 const R = require('./rules.js');
 const S = require('./solver.js');

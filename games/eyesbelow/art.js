@@ -227,6 +227,6 @@ const api = {
 };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
-root.MineDungeonArt = api;
+root.EyesBelowArt = api;
 
 })(typeof window !== 'undefined' ? window : globalThis);

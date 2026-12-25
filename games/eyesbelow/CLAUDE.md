@@ -7,8 +7,11 @@
 
 **이름은 여섯 언어 모두 Eyes Below다**(사용자가 정함). 눈의 수가 레벨이라는 규칙에서 왔다. 지뢰찾기에서
 출발한 게임이지만 **화면에 나오는 글에서는 지뢰찾기를 말하지 않는다** — 그 느낌이 나지 않게 해 달라고 했다.
-폴더와 식별자는 이름을 바꾸기 전의 `minedungeon` 그대로다. 주소와 저장 열쇠가 거기에 묶여 있어 바꾸면
-링크와 진행이 끊긴다.
+
+**폴더는 `games/minedungeon/`에서 옮겨 왔다**(사용자가 정함). 예전 주소에는 새 주소로 넘기는 쪽만 남겼고,
+링크와 홈 화면 아이콘이 들고 있으므로 지우지 않는다. **저장 열쇠(`web-games.minedungeon…`)와 오늘의 도전
+미션 id(`minedungeon.any` 같은)는 옛 이름 그대로 둔다** — 이미 쌓인 기록이 그 이름으로 적혀 있어 맞춰
+고치면 깬 층과 그날의 도전이 끊긴다. `address.test.js`가 지킨다.
 
 오늘의 도전에는 쉬움과 보통만 있다. 구역이 차례로 열려 갓 시작한 사람은 깊은 층에 갈 수 없으므로, 층이나
 크기로 가르는 어려움을 내면 그날 끝낼 길이 없다.
@@ -16,11 +19,12 @@
 ## 명령
 
 ```bash
-node games/minedungeon/rules.test.js      # 단서 일곱 가지, 벽, 저절로 열리기, 체력·레벨업, 막힘
-node games/minedungeon/solver.test.js     # 좁힌 후보에 늘 정답이 있는지, 힌트만 따라가 끝나는지
-node games/minedungeon/generator.test.js  # 쉰 층을 차례로 만들어 끝까지 둔다
-node games/minedungeon/guide.test.js      # 새것이 처음 나오는 층, 보기 그림의 숫자, 연습 판, 여섯 언어의 빠진 문구
-node games/minedungeon/layout.test.js     # 칸 크기, 화면 밖의 줄 세기, 구역이 열리는 차례
+node games/eyesbelow/rules.test.js      # 단서 일곱 가지, 벽, 저절로 열리기, 체력·레벨업, 막힘
+node games/eyesbelow/solver.test.js     # 좁힌 후보에 늘 정답이 있는지, 힌트만 따라가 끝나는지
+node games/eyesbelow/generator.test.js  # 쉰 층을 차례로 만들어 끝까지 둔다
+node games/eyesbelow/guide.test.js      # 새것이 처음 나오는 층, 보기 그림의 숫자, 연습 판, 여섯 언어의 빠진 문구
+node games/eyesbelow/layout.test.js     # 칸 크기, 화면 밖의 줄 세기, 구역이 열리는 차례
+node games/eyesbelow/address.test.js    # 저장 열쇠와 미션 id, 예전 주소에서 넘어오기
 ```
 
 ## 사용자와 정한 규칙

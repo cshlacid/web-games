@@ -186,6 +186,6 @@ function tally(state) {
 const api = { CLUES, TOP, WALL, start, readOf, scope, clue, openCell, levelUp, canLevel, need, bears, tally, hidden };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
-root.MineDungeonRules = api;
+root.EyesBelowRules = api;
 
 })(typeof window !== 'undefined' ? window : globalThis);

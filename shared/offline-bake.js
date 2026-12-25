@@ -84,9 +84,15 @@ function isFresh() {
 // 않는다. lastmod는 적지 않는다 — 배포 표시만 바뀌어도 날짜가 움직이면 구글이 믿지 않는다.
 const SITEMAP = path.join(ROOT, 'sitemap.xml');
 
+// 폴더를 옮긴 게임이 예전 주소에 남긴 넘김 쪽. 오프라인 사본에는 담되 사이트맵에는 내지 않는다 —
+// 새 주소와 나란히 내면 구글이 어느 쪽을 보일지 갈린다.
+function moved(file) {
+  return /http-equiv="refresh"/.test(fs.readFileSync(path.join(ROOT, file), 'utf8'));
+}
+
 function sitemap() {
   const site = `https://${fs.readFileSync(path.join(ROOT, 'CNAME'), 'utf8').trim()}/`;
-  const urls = listFiles().filter((f) => /^(games\/[^/]+\/)?index\.html$/.test(f))
+  const urls = listFiles().filter((f) => /^(games\/[^/]+\/)?index\.html$/.test(f) && !moved(f))
     .map((f) => site + f.replace(/index\.html$/, '')).sort();
   return '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +

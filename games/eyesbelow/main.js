@@ -4,11 +4,11 @@
 // 여기서는 그것들을 부르고 그린다.
 (function () {
 
-const R = window.MineDungeonRules;
-const S = window.MineDungeonSolver;
-const G = window.MineDungeonGenerator;
-const Art = window.MineDungeonArt;
-const Sound = window.MineDungeonSound;
+const R = window.EyesBelowRules;
+const S = window.EyesBelowSolver;
+const G = window.EyesBelowGenerator;
+const Art = window.EyesBelowArt;
+const Sound = window.EyesBelowSound;
 const t = SharedI18n.t;
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -16,10 +16,10 @@ const SAVE_KEY = 'web-games.minedungeon';
 // 규칙이나 체력 값을 고치면 올린다. 옛 규칙으로 두던 판을 새 규칙으로 다시 두면 여는 순간
 // 져 있을 수 있다. 두던 판만 버리고 지난 층 기록은 그대로 읽는다.
 const RULES = 4;
-const { GAP } = window.MineDungeonLayout;
-const Floors = window.MineDungeonFloors;
-const Guide = window.MineDungeonGuide;
-const GuideView = window.MineDungeonGuideView;
+const { GAP } = window.EyesBelowLayout;
+const Floors = window.EyesBelowFloors;
+const Guide = window.EyesBelowGuide;
+const GuideView = window.EyesBelowGuideView;
 const { ZONE_SIZE } = Floors;
 const OPEN = 'open';
 
@@ -114,7 +114,7 @@ function markText(mask) {
 // 재면 처음의 작은 크기가 그대로 굳는다 — 실제로 그래서 칸이 20px쯤으로 나간 적이 있다.
 function measure({ w, h }) {
   const pad = getComputedStyle(document.body);
-  const cell = window.MineDungeonLayout.cellSize({
+  const cell = window.EyesBelowLayout.cellSize({
     room: el.wrap.clientWidth,
     width: window.innerWidth,
     height: window.innerHeight,
@@ -225,7 +225,7 @@ function fitBoard(anew) {
 
 // 화면 밖에 줄이 남은 쪽에만 화살표와 줄 수를 띄운다. 판을 덮지 않고 붙은 줄 안에 적는다.
 function paintMore() {
-  const { above, below } = window.MineDungeonLayout.offscreen({
+  const { above, below } = window.EyesBelowLayout.offscreen({
     top: el.board.getBoundingClientRect().top,
     cell: cells[0].node.offsetWidth,
     h: game.board.h,
@@ -605,7 +605,7 @@ function win() {
   if (game.practice) return;
   const { floor, state } = game;
   const last = floor === G.FLOORS.length - 1;
-  SharedDailyUI.report('minedungeon', { floor: floor + 1, hints: game.hints });
+  SharedDailyUI.report('eyesbelow', { floor: floor + 1, hints: game.hints });
   const before = Floors.openZones([...done]);
   done.add(floor);
   const open = Floors.openZones([...done]);
@@ -784,6 +784,6 @@ if (isNew) practise();
 else if (saved.now && saved.now.board && saved.now.rules === RULES) begin(floorAt, saved.now, saved.now);
 else fresh(Math.floor(floorAt / ZONE_SIZE) < Floors.openZones([...done]) ? floorAt : 0);
 
-window.MineDungeonDebug = { game: () => game, practise, tap, hint, levelUp, fresh };
+window.EyesBelowDebug = { game: () => game, practise, tap, hint, levelUp, fresh };
 
 })();

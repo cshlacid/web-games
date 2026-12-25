@@ -109,6 +109,6 @@ function nextFloor(floor, done) {
 const api = { FLOORS, ZONE_SIZE, GATE, cleared, openZones, nextFloor };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
-root.MineDungeonFloors = api;
+root.EyesBelowFloors = api;
 
 })(typeof window !== 'undefined' ? window : globalThis);

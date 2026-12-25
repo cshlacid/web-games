@@ -8,10 +8,10 @@
 (function (root) {
 
 const node = typeof module !== 'undefined' && module.exports;
-const R = node ? require('./rules.js') : root.MineDungeonRules;
-const S = node ? require('./solver.js') : root.MineDungeonSolver;
-const Rooms = node ? require('./rooms.js') : root.MineDungeonRooms;
-const { FLOORS, openZones } = node ? require('./floors.js') : root.MineDungeonFloors;
+const R = node ? require('./rules.js') : root.EyesBelowRules;
+const S = node ? require('./solver.js') : root.EyesBelowSolver;
+const Rooms = node ? require('./rooms.js') : root.EyesBelowRooms;
+const { FLOORS, openZones } = node ? require('./floors.js') : root.EyesBelowFloors;
 
 // --- 처음 나오는 것 ---
 
@@ -129,6 +129,6 @@ const STEPS = [
 const api = { ITEMS, itemsOf, firstFloor, due, known, EXAMPLES, example, PRACTICE, practiceBoard, STEPS, OPEN };
 
 if (node) module.exports = api;
-root.MineDungeonGuide = api;
+root.EyesBelowGuide = api;
 
 })(typeof window !== 'undefined' ? window : globalThis);
