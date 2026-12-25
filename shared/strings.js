@@ -33,6 +33,7 @@
       'game.pips': '핍스',
       'game.whodunit': '범인 찾기',
       'game.amhaeng': '암행',
+      'game.eyesbelow': 'Eyes Below',
       'game.tickworld': 'Tick World',
       'game.knit': '뜨개질 퍼즐',
 
@@ -135,6 +136,7 @@
       'game.pips': 'Pips',
       'game.whodunit': 'Whodunit',
       'game.amhaeng': 'Amhaeng',
+      'game.eyesbelow': 'Eyes Below',
       'game.tickworld': 'Tick World',
       'game.knit': 'Knitting Puzzle',
 
@@ -238,6 +240,7 @@
       'game.whodunit': '犯人探し',
       'game.knit': '編み物パズル',
       'game.amhaeng': '暗行',
+      'game.eyesbelow': 'Eyes Below',
       'game.tickworld': 'Tick World',
 
       'ui.back': '← 一覧',
@@ -340,6 +343,7 @@
       'game.whodunit': '找出真凶',
       'game.knit': '编织拼图',
       'game.amhaeng': '暗行',
+      'game.eyesbelow': 'Eyes Below',
       'game.tickworld': 'Tick World',
 
       'ui.back': '← 列表',
@@ -442,6 +446,7 @@
       'game.whodunit': '找出真兇',
       'game.knit': '編織拼圖',
       'game.amhaeng': '暗行',
+      'game.eyesbelow': 'Eyes Below',
       'game.tickworld': 'Tick World',
 
       'ui.back': '← 列表',
@@ -544,6 +549,7 @@
       'game.whodunit': '¿Quién fue?',
       'game.knit': 'Puzle de punto',
       'game.amhaeng': 'Amhaeng',
+      'game.eyesbelow': 'Eyes Below',
       'game.tickworld': 'Tick World',
 
       'ui.back': '← Lista',

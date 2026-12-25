@@ -18,7 +18,8 @@ const SW = path.join(ROOT, 'sw.js');
 // 사이트가 부르지 않는 개발용 파일. 담아도 깨지지는 않지만 폰 저장 공간만 먹는다.
 function served(file) {
   if (/(^|\/)\./.test(file)) return false;
-  if (file === 'CNAME' || file === 'sw.js') return false;
+  if (['CNAME', 'sw.js', 'robots.txt', 'sitemap.xml'].includes(file)) return false;
+  if (/^google[0-9a-f]+\.html$/.test(file)) return false;
   if (/\.md$/.test(file) || /\.test\.js$/.test(file) || /\.zst$/.test(file)) return false;
   if (/(^|\/)bake\.js$/.test(file) || file.startsWith('shared/offline-bake')) return false;
   return true;
@@ -79,8 +80,35 @@ function isFresh() {
   return src.slice(a, b) === render(manifest());
 }
 
-if (require.main === module) {
-  console.log(bake() ? 'sw.js 목록을 새로 구웠다' : 'sw.js 목록이 이미 최신이다');
+// 검색 엔진에 낼 사이트맵도 여기서 굽는다. 머지할 때마다 도는 명령이라 새 게임을 빠뜨리지
+// 않는다. lastmod는 적지 않는다 — 배포 표시만 바뀌어도 날짜가 움직이면 구글이 믿지 않는다.
+const SITEMAP = path.join(ROOT, 'sitemap.xml');
+
+// 폴더를 옮긴 게임이 예전 주소에 남긴 넘김 쪽. 오프라인 사본에는 담되 사이트맵에는 내지 않는다 —
+// 새 주소와 나란히 내면 구글이 어느 쪽을 보일지 갈린다.
+function moved(file) {
+  return /http-equiv="refresh"/.test(fs.readFileSync(path.join(ROOT, file), 'utf8'));
 }
 
-module.exports = { served, later, manifest, isFresh };
+function sitemap() {
+  const site = `https://${fs.readFileSync(path.join(ROOT, 'CNAME'), 'utf8').trim()}/`;
+  const urls = listFiles().filter((f) => /^(games\/[^/]+\/)?index\.html$/.test(f) && !moved(f))
+    .map((f) => site + f.replace(/index\.html$/, '')).sort();
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    urls.map((u) => `  <url><loc>${u}</loc></url>\n`).join('') + '</urlset>\n';
+}
+
+function isSitemapFresh() {
+  return fs.existsSync(SITEMAP) && fs.readFileSync(SITEMAP, 'utf8') === sitemap();
+}
+
+if (require.main === module) {
+  console.log(bake() ? 'sw.js 목록을 새로 구웠다' : 'sw.js 목록이 이미 최신이다');
+  if (!isSitemapFresh()) {
+    fs.writeFileSync(SITEMAP, sitemap());
+    console.log('sitemap.xml을 새로 구웠다');
+  }
+}
+
+module.exports = { served, later, manifest, isFresh, isSitemapFresh };

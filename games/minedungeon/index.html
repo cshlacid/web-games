@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eyes Below</title>
+<meta name="color-scheme" content="dark">
+<!-- 게임을 games/eyesbelow/로 옮기고 남긴 자리. 링크와 홈 화면 아이콘이 이 주소를 들고 있어 지우지 않는다.
+     방문 집계는 부르지 않는다 — 넘어간 쪽에서 세므로 여기서도 세면 한 번이 두 번이 된다. -->
+<link rel="canonical" href="../eyesbelow/">
+<script>
+// 뒤로 가기가 이 페이지에 걸려 되튀지 않게 기록을 갈아 끼운다.
+location.replace('../eyesbelow/' + location.search + location.hash);
+</script>
+<!-- 스크립트가 켜져 있을 때도 돌면 물음표 뒤와 # 뒤를 버린 주소로 갈 수 있어 noscript에 둔다. -->
+<noscript><meta http-equiv="refresh" content="0; url=../eyesbelow/"></noscript>
+<script src="../../shared/offline.js"></script>
+</head>
+<body>
+<a href="../eyesbelow/">Eyes Below</a>
+</body>
+</html>

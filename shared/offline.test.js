@@ -4,11 +4,12 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const { served, later, manifest, isFresh } = require('./offline-bake.js');
+const { served, later, manifest, isFresh, isSitemapFresh } = require('./offline-bake.js');
 
 const ROOT = path.join(__dirname, '..');
 
 assert.ok(isFresh(), 'sw.js 목록이 낡았다 — node shared/offline-bake.js');
+assert.ok(isSitemapFresh(), 'sitemap.xml이 낡았다 — node shared/offline-bake.js');
 
 const files = manifest();
 assert.ok(files['index.html'], '목록 페이지가 빠졌다');
