@@ -22706,7 +22706,7 @@
     {
       id: 'hiddenbluesuit',
       photo: 'photos/hiddenbluesuit.jpg',
-      palette: { '.': '#b7cff3', a: '#9cc3c7', b: '#003bac', c: '#3a6fec', d: '#f5d2b0', e: '#e5e7e6', f: '#835e5a', g: '#c39f9a', h: '#2d2323', i: '#e7cf2b' },
+      palette: { '.': '#b7cff3', a: '#9cc3c7', b: '#003bac', c: '#3a6fec', d: '#f5d2b0', e: '#e5e7e6', f: '#835e5a', g: '#c4a09c', h: '#2d2323', i: '#e7cf2b' },
       rows: [
         '...............................f................................',
         '..............................ffhfff............................',
