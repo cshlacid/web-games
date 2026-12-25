@@ -10,6 +10,7 @@
 //   apart:  같은 레벨끼리는 맞닿지 않는다, untold: 남은 마릿수를 알려 주지 않는다
 //   ease:   레벨업 경험치를 깎아 주는 만큼. 없으면 2
 //   counts: 레벨 1부터 차례로 마릿수
+//   boss:   구역 두 개마다 마지막 층에 있는 보스(rules.js의 board.boss). 봉인지기는 counts의 가장 센 놈들이다
 //
 // **마릿수는 감으로 고치지 않는다.** 봇이 끝내는 비율이 층마다 정한 값에 가장 가까운 것을 골라
 // 적은 것이다. 재는 법과 목표는 CLAUDE.md에 있다.
@@ -22,6 +23,7 @@
 const ZONE_SIZE = 5;
 
 const FLOORS = [
+  // 열 층마다 숨은 보스, 쉰째는 봉인 보스, 백째는 페이즈 보스다(사용자가 정한 자리).
   // 1~5 이끼 낀 돌방: 합
   { w: 5, h: 6, clues: ['sum'], counts: [4, 2] },
   { w: 6, h: 7, clues: ['sum'], counts: [4, 4] },
@@ -33,7 +35,7 @@ const FLOORS = [
   { w: 7, h: 9, clues: ['max'], counts: [5, 4, 3, 2] },
   { w: 7, h: 10, clues: ['max'], counts: [5, 4, 3, 3] },
   { w: 7, h: 10, clues: ['sum', 'max'], counts: [7, 4, 3, 2] },
-  { w: 7, h: 11, clues: ['sum', 'max'], counts: [8, 3, 2, 2, 2] },
+  { w: 7, h: 11, clues: ['sum', 'max'], counts: [5, 4, 4, 3], boss: { kind: 'hidden', level: 8 } },
   // 11~15 무너진 회랑: 벽
   { w: 7, h: 11, room: 'round', clues: ['sum'], counts: [6, 3, 3, 3] },
   { w: 8, h: 10, room: 'pillars', clues: ['sum'], counts: [6, 5, 4, 3] },
@@ -45,7 +47,7 @@ const FLOORS = [
   { w: 8, h: 12, clues: ['cross'], counts: [6, 4, 4, 3, 3] },
   { w: 8, h: 12, room: 'round', clues: ['cross'], counts: [7, 4, 3, 2, 2] },
   { w: 8, h: 12, clues: ['sum', 'cross'], counts: [8, 4, 3, 2, 3] },
-  { w: 8, h: 13, room: 'pillars', clues: ['cross'], counts: [8, 4, 4, 2, 2, 2] },
+  { w: 8, h: 13, room: 'pillars', clues: ['cross'], counts: [11, 5, 3, 2, 2], boss: { kind: 'hidden', level: 9 } },
   // 21~25 박쥐 둥지: 마릿수
   { w: 8, h: 13, clues: ['sum', 'count'], counts: [10, 6, 4, 3] },
   { w: 8, h: 13, clues: ['sum', 'count'], counts: [12, 5, 3, 2, 2] },
@@ -57,7 +59,7 @@ const FLOORS = [
   { w: 9, h: 13, clues: ['diag'], counts: [9, 7, 5, 4, 4] },
   { w: 9, h: 13, room: 'pillars', clues: ['cross', 'diag'], counts: [10, 6, 5, 3, 2, 2] },
   { w: 9, h: 14, room: 'round', clues: ['sum', 'diag'], counts: [8, 6, 4, 4, 3, 3] },
-  { w: 9, h: 14, clues: ['cross', 'diag'], counts: [8, 6, 5, 4, 4, 3] },
+  { w: 9, h: 14, clues: ['cross', 'diag'], counts: [10, 7, 5, 4, 3], boss: { kind: 'hidden', level: 10 } },
   // 31~35 안개 낀 못: 흐린 숫자
   { w: 9, h: 14, clues: ['sum'], blur: 0.12, counts: [13, 6, 5, 4, 3] },
   { w: 9, h: 14, clues: ['max'], blur: 0.12, counts: [7, 5, 5, 4, 3, 4] },
@@ -69,7 +71,7 @@ const FLOORS = [
   { w: 9, h: 15, clues: ['sum', 'min'], counts: [11, 8, 5, 4, 4, 4] },
   { w: 9, h: 15, room: 'teeth', clues: ['max', 'min'], counts: [9, 6, 5, 5, 3, 3] },
   { w: 9, h: 16, room: 'halls', clues: ['cross', 'min'], counts: [12, 8, 5, 4, 3, 2, 2] },
-  { w: 9, h: 16, clues: ['sum', 'min'], blur: 0.12, counts: [13, 7, 5, 4, 4, 3, 3] },
+  { w: 9, h: 16, clues: ['sum', 'min'], blur: 0.12, counts: [17, 7, 5, 4, 3, 2], boss: { kind: 'hidden', level: 14 } },
   // 41~45 뒤엉킨 미로: 셋을 한 판에
   { w: 9, h: 16, clues: ['sum', 'max', 'cross'], counts: [9, 7, 7, 4, 5, 4] },
   { w: 9, h: 16, room: 'columns', clues: ['sum', 'cross', 'diag'], counts: [12, 6, 5, 4, 3, 2] },
@@ -81,7 +83,7 @@ const FLOORS = [
   { w: 9, h: 17, room: 'teeth', clues: ['sum', 'min', 'diag'], counts: [11, 7, 5, 4, 4, 3, 3] },
   { w: 9, h: 17, room: 'columns', clues: ['cross', 'max', 'count'], counts: [11, 6, 5, 5, 4, 3, 3] },
   { w: 9, h: 18, room: 'round', clues: ['diag', 'max', 'min'], blur: 0.12, counts: [9, 8, 6, 6, 5, 4, 5] },
-  { w: 9, h: 18, room: 'halls', clues: ['sum', 'max', 'cross', 'diag'], blur: 0.12, counts: [12, 9, 6, 5, 4, 4, 3] },
+  { w: 9, h: 18, room: 'round', clues: ['sum', 'max', 'cross', 'diag'], blur: 0.12, counts: [16, 8, 6, 4, 4, 3], boss: { kind: 'seal', power: 14 } },
   // 51~55 지하 수로: 가로
   { w: 9, h: 18, clues: ['sum', 'row'], counts: [20, 10, 7, 5, 3] },
   { w: 9, h: 18, room: 'pillars', clues: ['sum', 'row'], counts: [17, 8, 7, 5, 3, 3] },
@@ -93,7 +95,7 @@ const FLOORS = [
   { w: 9, h: 19, clues: ['row', 'col'], counts: [15, 11, 7, 6, 6, 5] },
   { w: 9, h: 19, room: 'columns', clues: ['max', 'col'], counts: [13, 7, 6, 5, 4, 3, 4] },
   { w: 9, h: 19, room: 'ribs', clues: ['row', 'col'], counts: [13, 9, 6, 5, 4, 4, 4] },
-  { w: 9, h: 19, clues: ['sum', 'row', 'col'], blur: 0.1, counts: [10, 8, 7, 6, 6, 5, 5] },
+  { w: 9, h: 19, clues: ['sum', 'row', 'col'], blur: 0.1, counts: [14, 10, 6, 6, 5, 4], boss: { kind: 'hidden', level: 15 } },
   // 61~65 수정 굴: 같은 레벨끼리 떨어져 있다
   { w: 9, h: 19, clues: ['sum'], apart: true, counts: [14, 10, 10, 8, 6] },
   { w: 9, h: 19, clues: ['max'], apart: true, counts: [12, 8, 7, 7, 5, 5] },
@@ -105,7 +107,7 @@ const FLOORS = [
   { w: 9, h: 20, clues: ['sum', 'top2'], counts: [15, 9, 8, 8, 7, 6] },
   { w: 9, h: 20, room: 'round', clues: ['cross', 'top2'], counts: [18, 8, 6, 4, 4, 3, 3] },
   { w: 9, h: 20, room: 'ribs', clues: ['min', 'top2'], counts: [9, 7, 8, 7, 6, 6, 5] },
-  { w: 9, h: 20, clues: ['max', 'col', 'top2'], blur: 0.1, counts: [12, 8, 7, 6, 6, 5, 4] },
+  { w: 9, h: 20, clues: ['max', 'col', 'top2'], blur: 0.1, counts: [15, 12, 9, 7, 8, 6], boss: { kind: 'hidden', level: 17 } },
   // 71~75 기사의 무덤: 나이트가 뛰는 자리
   { w: 9, h: 20, clues: ['knight'], counts: [14, 11, 9, 7, 6] },
   { w: 9, h: 20, clues: ['sum', 'knight'], counts: [24, 9, 7, 5, 4, 3] },
@@ -117,7 +119,7 @@ const FLOORS = [
   { w: 9, h: 20, clues: ['cross'], untold: true, counts: [15, 9, 8, 6, 6, 5] },
   { w: 9, h: 20, room: 'gates', clues: ['sum', 'max'], untold: true, counts: [15, 8, 6, 5, 4, 4, 3] },
   { w: 9, h: 21, clues: ['sum', 'knight'], untold: true, counts: [15, 9, 8, 7, 7, 5, 4] },
-  { w: 9, h: 21, room: 'round', clues: ['row', 'col', 'top2'], untold: true, counts: [18, 10, 6, 6, 4, 4, 4] },
+  { w: 9, h: 21, room: 'round', clues: ['row', 'col', 'top2'], untold: true, counts: [24, 10, 6, 6, 4, 4], boss: { kind: 'hidden', level: 14 } },
   // 81~85 약초 굴: 약초. 레벨업이 더딘 대신 약초로 버틴다
   { w: 9, h: 21, clues: ['sum'], herbs: 3, counts: [17, 11, 7, 6, 5, 5] },
   { w: 9, h: 21, clues: ['max'], herbs: 3, ease: 1, counts: [20, 11, 7, 5, 5, 4, 3] },
@@ -129,7 +131,7 @@ const FLOORS = [
   { w: 9, h: 21, clues: ['max', 'about'], counts: [15, 9, 8, 8, 7, 6] },
   { w: 9, h: 21, room: 'pillars', clues: ['cross', 'about'], counts: [18, 11, 9, 6, 5, 5, 4] },
   { w: 9, h: 21, clues: ['row', 'about'], apart: true, counts: [14, 10, 8, 6, 4, 5, 4] },
-  { w: 9, h: 21, room: 'lattice', clues: ['knight', 'about'], herbs: 3, ease: 1, counts: [11, 10, 7, 8, 6, 6, 4] },
+  { w: 9, h: 21, room: 'lattice', clues: ['knight', 'about'], herbs: 3, ease: 1, counts: [20, 10, 8, 6, 6, 5], boss: { kind: 'hidden', level: 16 } },
   // 91~95 얼어붙은 성: 넷을 한 판에
   { w: 9, h: 22, clues: ['sum', 'row', 'col', 'knight'], counts: [15, 9, 9, 6, 6, 5, 5] },
   { w: 9, h: 22, clues: ['min', 'diag', 'top2'], apart: true, counts: [14, 12, 7, 5, 4, 4, 3] },
@@ -141,7 +143,7 @@ const FLOORS = [
   { w: 9, h: 22, room: 'ribs', clues: ['cross', 'diag', 'about'], herbs: 3, ease: 1, counts: [15, 10, 7, 6, 5, 4, 4] },
   { w: 9, h: 22, room: 'columns', clues: ['max', 'row', 'col'], untold: true, counts: [15, 9, 7, 6, 7, 5, 5] },
   { w: 9, h: 22, room: 'gates', clues: ['min', 'top2', 'about'], herbs: 3, ease: 1, blur: 0.1, counts: [16, 10, 7, 5, 5, 4, 3] },
-  { w: 9, h: 22, room: 'lattice', clues: ['sum', 'top2', 'knight', 'about'], apart: true, herbs: 3, ease: 1, counts: [14, 10, 9, 7, 7, 5, 5] },
+  { w: 9, h: 22, room: 'pillars', clues: ['sum', 'knight'], apart: true, counts: [14, 10, 7, 7, 6, 5, 4], boss: { kind: 'phase', powers: [9, 13, 18], sets: [['sum', 'knight'], ['top2', 'cross'], ['about', 'max', 'diag']] } },
 ].map((floor) => ({ hp: 5, ease: 2, ...floor }));
 
 // 열린 구역의 수. 한 구역의 다섯 층 가운데 GATE개를 지나면 다음 구역이 열린다.

@@ -83,10 +83,19 @@ const FOES = {
   },
 };
 
-const figure = (level) => FOES[level].draw + FOES[level].eyes.map((e) => eye(...e)).join('');
+// 숨은 보스. 레벨이 눈의 수를 넘으므로 눈으로 세지 않고 왕관으로 알아보게 한다. 빛깔은 레벨마다 다르다.
+const BOSS_HUES = ['#a8485e', '#3f8580', '#7d62b8', '#b87336', '#57883f', '#5c74bd', '#a2559a', '#8a7748'];
+const bossBody = (level) => body('M8 42 C3 33 5 19 13 14 L7 3 L19 10 Q24 8.6 29 10 L41 3 L35 14 C43 19 45 33 40 42 L34 38 L29 43 L24 38.5 L19 43 L14 38 Z', BOSS_HUES[level % BOSS_HUES.length])
+  + shade('M8 42 C3 33 5 19 13 14 C11 25 12 34 14 38 Z') + shine('M31 15 C36 18 38 23 38.4 29')
+  + tooth('M15 31 H33 L30.5 36 L27.5 31.6 L24 36.6 L20.5 31.6 L17.5 36 Z');
+const BOSS_EYES = [[16, 23, 3.8], [32, 23, 3.8], [24, 20, 4.6]];
+const crown = '<path d="M16 9.4 L15 1.5 L20 5 L24 0 L28 5 L33 1.5 L32 9.4 Z" fill="#ffcf4d" stroke="#17111f" stroke-width="1.4" stroke-linejoin="round"/>';
+const shapeOf = (level) => FOES[level] || { draw: bossBody(level) + crown, eyes: BOSS_EYES };
+
+const figure = (level) => { const { draw, eyes } = shapeOf(level); return draw + eyes.map((e) => eye(...e)).join(''); };
 
 // 잡은 자국. 납작하게 가라앉아 눈을 감는다. 숫자가 그 위에 놓이므로 옅게 쓴다(style.css).
-const remains = (level) => `<g transform="translate(0 15) scale(1 0.66)">${FOES[level].draw}${FOES[level].eyes.map((e) => shut(...e)).join('')}</g>`;
+const remains = (level) => `<g transform="translate(0 15) scale(1 0.66)">${shapeOf(level).draw}${shapeOf(level).eyes.map((e) => shut(...e)).join('')}</g>`;
 
 // 약초. 살아 있는 것과 먹고 남은 그루터기를 함께 넣어 두고 보이기만 바꾼다(style.css).
 const HERB = {
@@ -98,6 +107,29 @@ const HERB = {
 };
 const herbCell = () => `<g class="fresh">${HERB.fresh}</g><g class="eaten">${HERB.eaten}</g>`;
 const herb = () => `<svg class="foe-ico" viewBox="0 0 48 48" aria-hidden="true">${HERB.fresh}</svg>`;
+
+// 처음부터 보이는 보스. 두 칸 폭이라 따로 그린다. 봉인 셋과 페이즈의 빛깔은 함께 넣어 두고 보이기만
+// 바꾼다(style.css).
+const LINK = (d) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#a9a3b8" stroke-width="4" stroke-linecap="round" stroke-dasharray="7 5"/>`;
+const GEM = (x, y) => `<path d="M${x} ${y - 7} L${x + 6} ${y} L${x} ${y + 7} L${x - 6} ${y} Z" fill="#ff7a5c" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`;
+const SEALS = [
+  LINK('M6 34 C26 48 62 54 90 44') + GEM(28, 45),
+  LINK('M8 62 C34 52 64 50 90 62') + GEM(70, 54),
+  LINK('M14 82 C36 70 62 70 84 80') + GEM(48, 72),
+];
+const big = (fill, horns, eyes) => horns
+  + body('M12 88 C4 66 8 34 26 24 Q48 14 70 24 C88 34 92 66 84 88 L72 82 L60 90 L48 83 L36 90 L24 82 Z', fill)
+  + shade('M12 88 C4 66 8 34 26 24 C20 44 20 66 24 82 Z') + shine('M66 30 C76 36 80 46 81 58')
+  + tooth('M30 62 H66 L61 71 L54.5 63.4 L48 73 L41.5 63.4 L35 71 Z') + eyes.map((e) => eye(...e)).join('');
+const FORMS = [
+  big('#8f4a63', body('M26 28 C12 24 8 14 10 4 C18 12 28 14 36 20 Z', '#d8c9a6') + body('M70 28 C84 24 88 14 86 4 C78 12 68 14 60 20 Z', '#d8c9a6'), [[34, 44, 7], [62, 44, 7], [48, 34, 5]]),
+  big('#3f7d92', body('M24 30 L16 6 L36 20 Z', '#a9d3dd') + body('M48 22 L48 2 L58 19 Z', '#a9d3dd') + body('M72 30 L82 8 L62 20 Z', '#a9d3dd'), [[30, 44, 5.6], [48, 40, 7.4], [66, 44, 5.6]]),
+  big('#7a55b8', body('M30 24 C16 20 14 6 24 3 C22 12 32 14 40 20 Z', '#ffb35c') + body('M66 24 C80 20 82 6 72 3 C74 12 64 14 56 20 Z', '#ffb35c'), [[28, 46, 5], [40, 38, 5.6], [56, 38, 5.6], [68, 46, 5]]),
+];
+const boss = (kind) => `<svg class="boss-art" viewBox="0 0 96 96" aria-hidden="true">${kind === 'phase'
+  ? FORMS.map((form, k) => `<g class="form form-${k}">${form}</g>`).join('')
+  : big('#6d7488', body('M24 30 C8 30 4 16 8 8 C16 18 26 16 34 22 Z', '#b9b2a0') + body('M72 30 C88 30 92 16 88 8 C80 18 70 16 62 22 Z', '#b9b2a0'), [[34, 42, 6.6], [62, 42, 6.6]])
+    + SEALS.map((seal, k) => `<g class="seal seal-${k}">${seal}</g>`).join('')}</svg>`;
 
 const foe = (level) => `<svg class="foe-ico" viewBox="0 0 48 48" aria-hidden="true">${figure(level)}</svg>`;
 
@@ -249,6 +281,9 @@ const KINDS = {
   about: '<path d="M12 3 V13 M7 8 H17 M7 19 H17"/>',
   herb: '<path d="M12 21 V11 M12 15 C6 15 3.5 11 3.5 6 C9 6 12 9 12 15 C12 9 15 6 20.5 6 C20.5 11 18 15 12 15"/>',
   apart: '<g fill="currentColor" stroke="none"><circle cx="4.6" cy="12" r="3"/><circle cx="19.4" cy="12" r="3"/></g><path d="M12 4 V20" stroke-dasharray="3 4"/>',
+  bossHidden: '<path d="M4 18 L3 7 L8.5 11 L12 4 L15.5 11 L21 7 L20 18 Z"/>',
+  bossSeal: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5 V8 a4 4 0 0 1 8 0 V10.5 M12 14.4 V16.8"/>',
+  bossPhase: '<path d="M4.5 10 A8 8 0 0 1 19 8 M19.5 14 A8 8 0 0 1 5 16 M19.4 3.4 V8 H14.8 M4.6 20.6 V16 H9.2"/>',
   untold: '<path d="M8 8.6 A4 4 0 1 1 13.6 12 C12.4 12.6 12 13.4 12 14.8"/><circle cx="12" cy="19.4" r="0.8" fill="currentColor"/>',
 };
 const LANTERN = '<path d="M9 5 A3 3 0 0 1 15 5"/><path d="M7 7.5 H17"/><path d="M8 7.5 L7 18 H17 L16 7.5"/><path d="M6.5 20.5 H17.5"/><path d="M12 15.8 C10 14.4 11.2 12.6 12 11 C12.8 12.6 14 14.4 12 15.8 Z" fill="currentColor"/>';
@@ -259,7 +294,7 @@ const kind = (name) => line(KINDS[name]);
 const lantern = () => line(LANTERN);
 
 const api = {
-  figure, remains, foe, herb, herbCell, ZONES, zoneOf, slab, ground, prop, block, wall, lock, chevron, torch, lamp,
+  figure, remains, foe, boss, herb, herbCell, ZONES, zoneOf, slab, ground, prop, block, wall, lock, chevron, torch, lamp,
   stairs, darkness, rubble, treasure, kind, lantern,
   SLABS: SLAB_MARKS.length, GROUNDS: FLOOR_MARKS.length, PROPS: 3,
 };

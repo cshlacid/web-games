@@ -14,16 +14,24 @@ const R = typeof module !== 'undefined' && module.exports
   ? require('./rules.js')
   : root.EyesBelowRules;
 
-const FULL = (1 << (R.TOP + 1)) - 1;
+const FULL = (1 << (R.LIMIT + 1)) - 1;
 const bit = (lv) => 1 << lv;
 const top = (mask) => 31 - Math.clz32(mask);
 const low = (mask) => 31 - Math.clz32(mask & -mask);
 // lo 이상 hi 이하만 남기는 가림.
 const between = (lo, hi) => (hi < lo || hi < 0 ? 0
-  : ((1 << (Math.min(hi, R.TOP) + 1)) - 1) & ~((1 << Math.max(lo, 0)) - 1));
+  : ((1 << (Math.min(hi, R.LIMIT) + 1)) - 1) & ~((1 << Math.max(lo, 0)) - 1));
+
+// 그 판에 있는 레벨. 후보 단추가 그것뿐이므로 처음부터 아는 정보다.
+const masks = new WeakMap();
+function listed(board) {
+  if (!masks.has(board.levels)) masks.set(board.levels, board.levels.reduce((mask, lv) => mask | bit(lv), 1));
+  return masks.get(board.levels);
+}
 
 function blank(state) {
-  return Array.from(state.open, (open, i) => (open ? bit(state.board.levels[i]) : FULL));
+  const all = listed(state.board);
+  return Array.from(state.open, (open, i) => (open ? bit(state.board.levels[i]) : all));
 }
 
 // 열린 칸마다 { at, read, value, cells }. 닫힌 칸이 하나도 안 걸린 숫자는 뺀다.
@@ -58,7 +66,7 @@ function fit(read, value, cells, cands) {
   } else if (read === 'min') {
     // 괴물이 있다면 이보다 약하지 않고, 어딘가에 꼭 이만한 놈이 하나는 있다.
     const able = cells.filter((i) => cands[i] & bit(value));
-    for (const i of cells) put(i, 1 | between(value, R.TOP));
+    for (const i of cells) put(i, 1 | between(value, R.LIMIT));
     if (able.length === 1) put(able[0], bit(value));
   } else if (read === 'about') {
     // 실제 합은 보이는 값보다 1 크거나 1 작고, 0은 아니다.
@@ -72,7 +80,7 @@ function fit(read, value, cells, cands) {
   } else if (read === 'top2') {
     // 센 둘을 큰 것부터 (a, b)로 갈라 보고, 어느 갈래에서든 될 수 있는 레벨만 남긴다.
     const keep = new Map(cells.map((i) => [i, 0]));
-    for (let a = Math.min(value, R.TOP); a * 2 >= value; a--) {
+    for (let a = Math.min(value, R.LIMIT); a * 2 >= value; a--) {
       const b = value - a;
       const under = between(0, b);
       for (const i of cells) {
@@ -95,12 +103,6 @@ function fit(read, value, cells, cands) {
   return [...kept].filter(([i, mask]) => mask !== cands[i]);
 }
 
-// 그 층에 있는 레벨. 후보 단추가 거기까지만 있으므로 남은 마릿수를 숨긴 판에서도 아는 정보다.
-const listed = (board) => {
-  const most = Math.max(...board.levels);
-  return Array.from({ length: R.TOP + 1 }, (_, lv) => (lv <= most ? 1 : 0));
-};
-
 // 규칙을 쉬운 것부터 보고, 무언가 좁혀지는 자리를 만날 때마다 visit(바뀐 칸들, 까닭)을
 // 부른다. visit이 true를 돌려주면 거기서 멈춘다(힌트는 한 걸음만 필요하다).
 function sweep(state, cands, visit) {
@@ -115,7 +117,7 @@ function sweep(state, cands, visit) {
   if (state.board.apart) {
     for (let i = 0; i < cands.length; i++) {
       const mask = cands[i];
-      if (mask === 1 || low(mask) !== top(mask) || state.board.kinds[i] === R.WALL) continue;
+      if (mask === 1 || low(mask) !== top(mask) || R.solid(state.board.kinds[i])) continue;
       const changes = R.around(state.board, i).filter((j) => !state.open[j] && cands[j] & mask).map((j) => [j, cands[j] & ~mask]);
       if (changes.length && visit(changes, { code: 'apart', at: [i], value: top(mask) })) return true;
     }
@@ -123,13 +125,12 @@ function sweep(state, cands, visit) {
 
   // 남은 마릿수: 다 잡은 레벨은 빼고, 어떤 레벨이 들어갈 칸이 마릿수와 같으면 그 칸들이다.
   const cells = R.hidden(state);
-  const { untold } = state.board;
-  const rest = untold ? listed(state.board) : R.tally(state);
-  for (let lv = 0; lv <= R.TOP; lv++) {
+  const rest = state.board.untold ? [] : R.tally(state);
+  for (let lv = 0; lv < rest.length; lv++) {
     const able = cells.filter((i) => cands[i] & bit(lv));
     let changes = [];
     if (!rest[lv]) changes = able.map((i) => [i, cands[i] & ~bit(lv)]);
-    else if (!untold && able.length === rest[lv]) {
+    else if (able.length === rest[lv]) {
       changes = able.filter((i) => cands[i] !== bit(lv)).map((i) => [i, bit(lv)]);
     }
     if (changes.length && visit(changes, { code: rest[lv] ? 'tallyOnly' : 'tallyGone', at: [], value: lv })) return true;
@@ -174,6 +175,11 @@ function choose(state, cands, order) {
   const free = cells.find((i) => cands[i] === 1);
   if (free !== undefined) return { open: free };
   const able = cells.filter((i) => R.bears(state, top(cands[i])));
+  // 보스는 레벨을 이미 아는 가장 센 놈이라, 버틸 수 있으면 먼저 친다. order가 고를 때는 -1로 끼워 넣는다.
+  if (R.canStrike(state)) {
+    const pick = order ? order([...able, -1], cands, state) : -1;
+    return pick < 0 ? { strike: true } : { open: pick };
+  }
   if (able.length) return { open: (order || byWaste)(able, cands, state) };
   return refills(state, cands, cells)[0] || null;
 }
@@ -184,12 +190,14 @@ function refills(state, cands, cells) {
   const out = R.canLevel(state) ? [{ levelUp: true }] : [];
   if (herb === undefined) return out;
   const hp = Math.min(state.max, state.hp + R.HEAL);
-  if (cells.some((i) => top(cands[i]) < hp)) out.unshift({ eat: herb }); else out.push({ eat: herb });
+  const boss = R.lair(state);
+  if (cells.some((i) => top(cands[i]) < hp) || (boss && !boss.seals && boss.power < hp)) out.unshift({ eat: herb }); else out.push({ eat: herb });
   return out;
 }
 
 function apply(state, move) {
   if (move.levelUp) R.levelUp(state);
+  else if (move.strike) R.strike(state);
   else if (move.eat !== undefined) R.eat(state, move.eat);
   else R.openCell(state, move.open);
 }
@@ -207,8 +215,11 @@ function byWaste(able, cands) {
 }
 
 // 지금 자리에서 보이는 것만으로 끝까지 둔다. state를 제자리에서 바꾼다.
+//
+// **보스를 쳐서 단서가 바뀌면 그때까지 좁힌 것을 버리고 다시 시작한다.** 앞 숫자는 화면에서 사라지므로,
+// 외워 두어야만 풀리는 판을 내지 않으려는 것이다.
 function finish(state, order) {
-  const cands = blank(state);
+  let cands = blank(state);
   let steps = 0;
   while (!state.won && !state.lost) {
     sync(state, cands);
@@ -216,6 +227,7 @@ function finish(state, order) {
     const move = choose(state, cands, order);
     if (!move) break;
     apply(state, move);
+    if (move.strike) cands = blank(state);
     steps += 1;
   }
   return { won: state.won, steps };
@@ -237,6 +249,7 @@ function survives(state, move) {
 //   { kind: 'marks', cells: [[칸, 후보]], why }  한 걸음에 좁혀지는 칸
 //   { kind: 'open', cell, worst }       열어도 되는 칸(worst: 최악의 레벨)
 //   { kind: 'eat', cell }               약초를 먹을 때
+//   { kind: 'strike' }                  보이는 보스를 칠 때
 //   { kind: 'levelUp' } / { kind: 'dead' }
 //
 // **싸움을 권할 때는 그 뒤에도 끝낼 길이 남는지 끝까지 두어 보고 권한다.** 안 죽는 칸이라고
@@ -247,8 +260,8 @@ function hint(state, marks) {
   if (wrong.length) return { kind: 'wrong', cells: wrong };
 
   // 없는 레벨을 빼는 것은 화면에 남은 마릿수가 적혀 있어 걸음으로 치지 않는다.
-  const rest = state.board.untold ? listed(state.board) : R.tally(state);
-  const alive = rest.reduce((mask, count, lv) => (count ? mask | bit(lv) : mask), 0);
+  const alive = state.board.untold ? listed(state.board)
+    : R.tally(state).reduce((mask, count, lv) => (count ? mask | bit(lv) : mask), 0);
   const cands = blank(state);
   const hidden = R.hidden(state);
   for (const i of hidden) cands[i] = alive & (marks[i] || FULL);
@@ -269,6 +282,7 @@ function hint(state, marks) {
   const useful = steps[0] || steps[1] || steps[2];
   if (useful) return useful;
 
+  if (R.canStrike(state) && survives(state, { strike: true })) return { kind: 'strike' };
   const able = hidden.filter((i) => R.bears(state, top(cands[i])));
   while (able.length) {
     const cell = byWaste(able, cands);

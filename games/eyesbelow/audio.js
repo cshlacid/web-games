@@ -46,7 +46,8 @@
         tone({ freq: 330, at: now, dur: 0.05, type: 'sine', gain: 0.05, attack: 0.004 });
       },
       // 센 놈일수록 낮고 길게 울린다.
-      hit(now, tone, level, noise) {
+      hit(now, tone, strong, noise) {
+        const level = Math.min(strong, 8);
         noise({ at: now, dur: 0.1, gain: 0.14, type: 'lowpass', freq: 1100 - level * 90, q: 0.9 });
         tone({ freq: 230 - level * 18, glide: 90, at: now, dur: 0.12 + level * 0.025, type: 'square', gain: 0.07, attack: 0.004 });
       },

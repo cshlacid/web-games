@@ -189,4 +189,54 @@ for (const level of [4, 5]) {
   assert.ok(s.stuck && s.lost);
 }
 
+// --- 보스 ---
+{
+  // 숨은 보스: 잡으면 칸이 남아 있어도 끝난다. 못 버티면 진다.
+  const boss = { kind: 'hidden', level: 4 };
+  const s = R.start(board(['S14', '020'], { hp: 5, boss }));
+  R.openCell(s, 2);
+  assert.ok(s.won && !s.open[1]);
+  const weak = R.start(board(['S14', '020'], { hp: 4, boss }));
+  assert.ok(R.openCell(weak, 2).died && weak.lost && !weak.won);
+}
+{
+  // 봉인 보스: 봉인지기를 다 잡아야 칠 수 있다. 괴물을 다 잡는 것으로는 끝나지 않는다.
+  const b = board(['S12', '000', '002'], { hp: 9, boss: { kind: 'seal', at: [3], power: 3, keeper: 2 } });
+  b.kinds[3] = R.LAIR;
+  const s = R.start(b);
+  assert.ok(s.open[3], '보스가 앉은 칸은 처음부터 열려 있다');
+  assert.ok(!R.scope(b, 0).includes(3), '숫자는 그 칸을 세지 않는다');
+  R.openCell(s, 2);
+  assert.deepStrictEqual(R.lair(s), { power: 3, seals: 1 });
+  assert.strictEqual(R.strike(s), null);
+  R.openCell(s, 8);
+  R.openCell(s, 1);
+  assert.ok(!s.won && R.canStrike(s));
+  assert.strictEqual(R.strike(s).power, 3);
+  assert.deepStrictEqual([s.won, s.hp], [true, 1]);
+}
+{
+  // 못 버티면 치지 않는다. 칠 수도 올릴 수도 없으면 막힌 것이다.
+  const b = board(['S1', '00'], { hp: 3, ease: 0, boss: { kind: 'seal', at: [2], power: 5, keeper: 1 } });
+  b.kinds[2] = R.LAIR;
+  const s = R.start(b);
+  R.openCell(s, 1);
+  assert.ok(!R.canStrike(s) && s.stuck && s.lost);
+}
+{
+  // 페이즈 보스: 칠 때마다 단서가 바뀌고, 새 숫자가 0인 자리는 저절로 열린다. 받은 판은 그대로다.
+  const boss = { kind: 'phase', at: [4], powers: [1, 2], sets: [['sum'], ['cross']] };
+  const b = board(['S0100', '00000'], { hp: 9, boss });
+  b.kinds[4] = R.LAIR;
+  const s = R.start(b);
+  const before = R.hidden(s).length;
+  const { opened } = R.strike(s);
+  assert.ok(s.board !== b && b.kinds[0] === 'sum' && s.board.kinds[0] === 'cross' && s.board.kinds[4] === R.LAIR);
+  assert.strictEqual(R.hidden(s).length, before - opened.length);
+  for (const [i, kind] of s.board.kinds.entries()) if (s.open[i] && kind === 'cross') assert.ok(R.clue(s, i) || R.scope(s.board, i).every((j) => s.open[j]));
+  assert.ok(!s.won);
+  R.strike(s);
+  assert.deepStrictEqual([s.won, s.hp], [true, 6]);
+}
+
 console.log('rules: ok');

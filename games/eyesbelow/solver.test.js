@@ -70,8 +70,7 @@ function board(rows, kind, extra) {
     for (const [i, mask] of changes) c[i] &= mask;
     return true;
   });
-  assert.strictEqual(S.top(c[0]), R.clue(s, 4) + 1);
-  assert.ok(has(c[0], 2));
+  assert.ok(has(c[0], 2) && !has(c[0], 5));
 }
 {
   // 같은 레벨끼리 맞닿지 않는 판: 잡은 1의 둘레에는 1이 없다.
@@ -85,14 +84,15 @@ function board(rows, kind, extra) {
   const why = (extra) => {
     const codes = [];
     const s = R.start(board(rows, 'sum', extra));
+    R.openCell(s, 11); // 하나뿐인 레벨 1을 잡는다
     S.sweep(s, S.blank(s), (_, { code }) => { codes.push(code); return false; });
     return codes;
   };
   assert.ok(why({}).includes('tallyGone'));
+  assert.ok(!why({ untold: true }).includes('tallyGone'));
+  // 있는 레벨은 단추에 다 있으므로 처음부터 안다.
   const s = R.start(board(rows, 'sum', { untold: true }));
-  const more = R.start(board(['S00', '002', '000', '002'], 'sum', { untold: true }));
-  assert.deepStrictEqual(S.blank(s).map((m) => m), S.blank(more).map((m) => m));
-  assert.ok(!why({ untold: true }).includes('tallyOnly'));
+  assert.strictEqual(S.blank(s)[11], S.bit(0) | S.bit(1) | S.bit(2));
 }
 
 // --- 좁힌 후보에 늘 정답이 들어 있고, 두는 내내 최악이어도 사는 칸만 연다 ---
@@ -111,6 +111,7 @@ for (let f = 0; f < G.FLOORS.length; f++) {
       if (!move) break;
       if (move.levelUp) assert.ok(R.levelUp(s));
       else if (move.eat !== undefined) assert.ok(R.eat(s, move.eat));
+      else if (move.strike) { assert.ok(R.strike(s)); c.splice(0, c.length, ...S.blank(s)); }
       else {
         assert.ok(S.top(c[move.open]) < s.hp);
         assert.ok(!R.openCell(s, move.open).died);
@@ -128,6 +129,16 @@ for (let f = 0; f < G.FLOORS.length; f++) {
   assert.strictEqual(R.clue(a, 2), R.clue(b, 2));
   const pick = (s) => S.choose(s, S.narrow(s, S.blank(s)));
   assert.deepStrictEqual(pick(a), pick(b));
+}
+
+// --- 보스 ---
+{
+  // 페이즈 보스를 치면 그때까지 좁힌 것을 비운다. 그래도 새 숫자만으로 끝까지 간다.
+  for (let seed = 1; seed <= 6; seed++) {
+    const s = R.start(G.make(99, seed).board);
+    S.finish(s);
+    assert.deepStrictEqual([s.won, s.hits], [true, 3]);
+  }
 }
 
 // --- 힌트 ---
@@ -148,7 +159,7 @@ for (let f = 0; f < G.FLOORS.length; f++) {
     while (!s.won) {
       const h = S.hint(s, marks);
       assert.ok(++count < 700, '제자리걸음');
-      assert.ok(['marks', 'open', 'levelUp', 'eat'].includes(h.kind), `${f + 1}층 씨앗 ${seed}: ${h.kind}`);
+      assert.ok(['marks', 'open', 'levelUp', 'eat', 'strike'].includes(h.kind), `${f + 1}층 씨앗 ${seed}: ${h.kind}`);
       if (h.kind === 'marks') {
         for (const [i, mask] of h.cells) {
           assert.notStrictEqual(marks[i], mask);
@@ -156,6 +167,7 @@ for (let f = 0; f < G.FLOORS.length; f++) {
           marks[i] = mask;
         }
       } else if (h.kind === 'levelUp') R.levelUp(s);
+      else if (h.kind === 'strike') assert.ok(R.strike(s));
       else if (h.kind === 'eat') assert.ok(R.eat(s, h.cell));
       else {
         assert.ok(b.levels[h.cell] <= h.worst);

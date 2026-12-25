@@ -56,6 +56,9 @@ const pair = (a, b, ok) => `<span class="ex-pair${ok ? '' : ' no'}"><span class=
 const PICTURES = {
   apart: () => `<div class="ex-pairs">${pair(2, 3, true)}${pair(2, 2, false)}</div>`,
   untold: () => `<div class="ex-mode">${[1, 2, 3].map((lv) => `<span class="mode"><b>${lv}</b><span class="left">${Art.foe(lv)}<i>?</i></span></span>`).join('')}</div>`,
+  bossHidden: () => `<div class="ex-foe">${Art.foe(8)}</div>`,
+  bossSeal: () => `<div class="ex-boss" data-left="3">${Art.boss('seal')}</div>`,
+  bossPhase: () => `<div class="ex-boss" data-hits="0">${Art.boss('phase')}</div>`,
   herb: () => `<div class="ex-foe">${Art.herb()}</div>`,
   tall: () => `<div class="ex-tall"><div class="ex-board" style="--cols: 6">${'<span class="ex ex-counted"></span>'.repeat(12)}</div>`
     + `<p class="more-demo">${Art.chevron(false)}<span>${t('md.more.down', { n: 5 })}</span>${Art.chevron(false)}</p></div>`,

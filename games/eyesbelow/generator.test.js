@@ -15,7 +15,7 @@ for (let f = 0; f < G.FLOORS.length; f++) {
       assert.strictEqual(board.levels.filter((lv) => lv === at + 1).length, count);
     });
     const s = R.start(board);
-    assert.ok(R.hidden(s).length <= floor.w * floor.h - 9 - board.kinds.filter((kind) => kind === R.WALL).length, '처음부터 읽을 숫자가 있다');
+    assert.ok(R.hidden(s).length <= floor.w * floor.h - 9 - board.kinds.filter(R.solid).length, '처음부터 읽을 숫자가 있다');
     assert.ok(S.playOut(board).won, '보이는 것만으로 끝난다');
     if (seed < 3) assert.deepStrictEqual(G.make(f, seed).board, board, '같은 씨앗이면 같은 판');
   }
@@ -52,6 +52,23 @@ for (const floor of G.FLOORS) {
   assert.strictEqual(seen.size, walls.filter((wall) => !wall).length, `${room} ${w}×${h}: 떨어진 칸이 있다`);
 }
 assert.strictEqual(G.FLOORS.length, 100);
+
+// 보스의 자리(사용자가 정했다)와, 그 층의 가장 센 놈이라는 것
+G.FLOORS.forEach(({ boss, counts }, f) => {
+  const n = f + 1;
+  assert.strictEqual(boss && boss.kind, n % 10 ? undefined : n === 100 ? 'phase' : n === 50 ? 'seal' : 'hidden');
+  if (!boss) return;
+  const { board } = G.make(f, 7);
+  if (boss.kind === 'hidden') {
+    assert.ok(boss.level > counts.length && boss.level <= R.LIMIT);
+    assert.strictEqual(board.levels.filter((lv) => lv === boss.level).length, 1);
+    return;
+  }
+  const { at, keeper } = board.boss;
+  assert.ok(at.length === 4 && at.every((i) => board.kinds[i] === R.LAIR && !board.levels[i]));
+  if (boss.kind === 'seal') assert.strictEqual(board.levels.filter((lv) => lv === keeper).length, 3);
+  else assert.deepStrictEqual(boss.sets[0], G.FLOORS[f].clues, '첫 모습의 단서가 그 층의 단서다');
+});
 
 // 층에 걸린 규칙이 판에 그대로 있다.
 for (const [f, floor] of G.FLOORS.entries()) {

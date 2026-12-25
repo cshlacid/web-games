@@ -19,12 +19,13 @@ const { FLOORS, openZones } = node ? require('./floors.js') : root.EyesBelowFloo
 const FIRST_FOE = 3;
 
 // 단서 말고 그 층에 따로 걸리는 것
-const traitsOf = ({ apart, untold, herbs }) => [apart && 'apart', untold && 'untold', herbs && 'herb'].filter(Boolean);
+const BOSSES = { hidden: 'bossHidden', seal: 'bossSeal', phase: 'bossPhase' };
+const traitsOf = ({ apart, untold, herbs, boss }) => [boss && BOSSES[boss.kind], apart && 'apart', untold && 'untold', herbs && 'herb'].filter(Boolean);
 
 // 그 층에 있는 것. 한 층에 새것이 여럿이면 이 차례로 보여 준다.
 function itemsOf(floor) {
   const { w, h, room = 'open', clues, blur, counts } = FLOORS[floor];
-  const items = [...clues, ...traitsOf(FLOORS[floor])];
+  const items = [...traitsOf(FLOORS[floor]), ...clues];
   if (Rooms.walls(room, w, h).some(Boolean)) items.push('wall');
   if (blur) items.push('blur');
   if (clues.length > 1) items.push('mix');
@@ -50,7 +51,8 @@ function due(floor, seen, { done = [], tall = false } = {}) {
 
 // 안내가 생기기 전부터 하던 사람이 이미 만난 것. played는 지난 층과 두던 층이다.
 function known(played, { done = [], hints = 0 } = {}) {
-  const seen = new Set(played.flatMap(itemsOf));
+  // 보스는 안내보다 늦게 들어왔다. 그 층을 지난 사람도 아직 만난 적이 없다.
+  const seen = new Set(played.flatMap(itemsOf).filter((id) => !id.startsWith('boss')));
   // 열 줄부터는 폰에서 판이 화면보다 길다.
   if (played.some((floor) => FLOORS[floor].h > 9)) seen.add('tall');
   if (openZones(done) > 1) seen.add('gate');
@@ -134,7 +136,7 @@ const STEPS = [
   { id: 'end', at: ['hint', 'zone'] },
 ];
 
-const api = { ITEMS, itemsOf, traitsOf, firstFloor, due, known, EXAMPLES, example, PRACTICE, practiceBoard, STEPS, OPEN };
+const api = { ITEMS, itemsOf, traitsOf, BOSSES, firstFloor, due, known, EXAMPLES, example, PRACTICE, practiceBoard, STEPS, OPEN };
 
 if (node) module.exports = api;
 root.EyesBelowGuide = api;
