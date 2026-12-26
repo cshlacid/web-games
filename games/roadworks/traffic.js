@@ -15,6 +15,7 @@ const STOP_V = 7;       // 이보다 느리면 서 있는 것으로 본다
 const STOP_T = 1.6;     // 교차로에서 한 번 양보하는 것까지 정체로 세지 않게 둔 여유(초)
 const QUEUE = 4;        // 건물 안에서 기다리는 차. 끝없이 쌓으면 길을 고쳐도 한참 안 풀린다
 const KINDS = 3;        // 길 고르는 취향. 하나뿐이면 모두 한 길로 몰렸다가 함께 옮겨 다닌다
+const SLOWEST = 3.5;    // 길을 고를 때 막힌 길을 이보다 느리게 보지 않는다
 const DT = 1 / 30;
 
 function rng(seed) {
@@ -108,7 +109,9 @@ function route(sim) {
     const r = rng(99);
     sim.taste = Array.from({ length: KINDS }, () => Array.from({ length: lanes.length + 80 }, () => 0.86 + r() * 0.28));
   }
-  const time = lanes.map((l, i) => l.line.len / Math.max(5, sim.v[i]) + (nodes[l.to].edges.length > 2 ? 1.1 : 0.2));
+  // **막혀도 세 배 반까지만 느린 것으로 친다.** 짧은 길에 차 몇 대가 서 있는 것을 곧이곧대로 재면 열 배
+  // 넘게 느린 길이 되어, 차가 멀리 돌아 결국 같은 네거리의 다른 쪽 줄에 선다. 보기에도 엉뚱하고 이득도 없다.
+  const time = lanes.map((l, i) => l.line.len / Math.max(V0 / SLOWEST, sim.v[i]) + (nodes[l.to].edges.length > 2 ? 1.1 : 0.2));
   sim.cost = {};
   for (const dest of new Set(sim.flows.map((f) => f.to))) {
     sim.cost[dest] = sim.taste.map((taste) => {

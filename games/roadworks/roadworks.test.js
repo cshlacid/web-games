@@ -148,6 +148,20 @@ test('잇고 지우기를 되풀이해도 차가 끝까지 달려 건물로 들�
   }
 });
 
+test('막혔다고 같은 네거리로 되돌아오는 먼 길로 돌지 않는다', () => {
+  // 왼쪽 집에서 오른쪽 파란 건물로 가는 차는 위쪽 빗길을 탈 까닭이 없다.
+  const st = by('corner'), before = Net.build(st, []), after = Net.build(st, put(st, ['88,280 100,268 180,182'])), seen = new Set(), far = new Set();
+  for (let k = 0; k < 4; k++) {
+    const sim = Traffic.create(before, Mission.flowsOf(st, 0), 7 + k);
+    Traffic.run(sim, 90); Traffic.swap(sim, after);
+    for (let i = 0; i < 2700; i++) {
+      Traffic.step(sim);
+      for (const c of sim.cars) if (!c.arc && after.nodes[c.to].place.id === 'd') { seen.add(k + ':' + c.id); if (after.lanes[c.lane].own >= 0) far.add(k + ':' + c.id); }
+    }
+  }
+  assert(seen.size > 60 && far.size <= seen.size * 0.02, `${far.size}/${seen.size}`);
+});
+
 // 판마다 사람이 떠올릴 만한 풀이. 예산 안이고, 차가 달리 나와도(씨앗 셋) 셋 중 둘 넘게 풀려야 한다.
 const WAYS = {
   first: [['250,420 250,250']], corner: [['40,280 120,200 180,120']], merge: [['70,200 125,245 180,286']], river: [['300,180 300,370']],
