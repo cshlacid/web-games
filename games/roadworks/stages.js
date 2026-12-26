@@ -24,7 +24,7 @@ const STAGES = [
     places: [home('a', 40, 280), work('b', 180, 60, 'red'), home('c', 180, 490), work('d', 320, 280, 'blue')],
     roads: [[[40, 280], [320, 280]], [[180, 60], [180, 490]]],
     blocks: [box(40, 90, 60, 60), box(262, 400, 60, 60)],
-    steps: [{ budget: 330, flows: [f('a', 'b', 0.55), f('a', 'd', 0.2), f('c', 'b', 0.18), f('b', 'c', 0.33), f('d', 'a', 0.45), f('d', 'c', 0.15)], goals: [{ type: 'jam', max: 6 }] }] },
+    steps: [{ budget: 330, flows: [f('a', 'b', 0.55), f('a', 'd', 0.2), f('c', 'b', 0.18), f('b', 'c', 0.33), f('d', 'a', 0.45), f('d', 'c', 0.15)], goals: [{ type: 'jam', max: 8 }] }] },
 
   { id: 'light', stars: [180, 60],
     places: [home('a', 40, 330), work('d', 320, 250, 'blue'), work('b', 160, 60, 'red'), home('c', 210, 490)],
@@ -32,11 +32,11 @@ const STAGES = [
     blocks: [box(60, 180, 70, 70), box(215, 150, 80, 70), box(60, 390, 80, 60), box(240, 340, 80, 70)],
     steps: [{ budget: 320, flows: [f('a', 'd', 0.57), f('d', 'a', 0.57), f('b', 'c', 0.57), f('c', 'b', 0.57)], goals: [{ type: 'jam', max: 10 }] }] },
 
-  { id: 'merge', stars: [300, 200],
+  { id: 'merge', stars: [430, 380],
     places: [home('a', 36, 200), work('b', 324, 340, 'red'), home('c', 110, 60), work('d', 250, 490, 'blue')],
     roads: [[[36, 200], [180, 200], [180, 340], [324, 340]], [[110, 60], [110, 200]], [[250, 340], [250, 490]]],
     blocks: [box(200, 230, 44, 44), box(98, 290, 50, 60), box(40, 420, 80, 60), box(250, 60, 70, 60)],
-    steps: [{ budget: 420, flows: [f('a', 'b', 0.6), f('c', 'd', 0.6)], goals: [{ type: 'jam', max: 5 }] }] },
+    steps: [{ budget: 480, flows: [f('a', 'b', 0.6), f('c', 'd', 0.6)], goals: [{ type: 'jam', max: 5 }] }] },
 
   { id: 'river', stars: [380, 320],
     places: [home('a', 60, 90), home('b', 300, 90), work('c', 60, 460, 'red'), work('d', 300, 460, 'blue')],
@@ -70,7 +70,7 @@ const STAGES = [
     roads: [[[50, 80], [50, 270], [310, 270], [310, 80]], [[180, 490], [180, 270]], [[310, 270], [310, 400]]],
     blocks: [box(110, 110, 56, 70), box(220, 110, 44, 70), box(60, 340, 60, 70)],
     steps: [{ budget: 400, flows: [f('a', 'w', 0.7), f('b', 'w', 0.7)], goals: [{ type: 'jam', max: 4 }] },
-      { budget: 360, flows: [f('a', 'x', 0.45), f('b', 'x', 0.55)], goals: [{ type: 'jam', max: 4 }] }] },
+      { budget: 360, flows: [f('a', 'x', 0.32), f('b', 'x', 0.4)], goals: [{ type: 'jam', max: 4 }] }] },
 
   { id: 'island', over: true, stars: [560, 400],
     places: [home('a', 50, 70), home('b', 310, 70), work('m', 180, 270, 'red'), home('c', 50, 480), work('d', 310, 480, 'blue')],
@@ -85,13 +85,13 @@ const STAGES = [
     blocks: [box(150, 185, 60, 60), box(150, 290, 60, 60), box(270, 220, 50, 90), box(40, 220, 48, 90)],
     steps: [{ budget: 860, flows: [f('a', 'd', 0.35), f('b', 'c', 0.35), f('a', 'c', 0.25), f('e', 'g', 0.4), f('b', 'd', 0.25), f('e', 'c', 0.2)], goals: [{ type: 'jam', max: 7 }] }] },
 
-  { id: 'final', over: true, stars: [560, 340],
+  { id: 'final', over: true, stars: [760, 640],
     places: [home('a', 50, 90), home('b', 180, 60), work('h', 310, 90, 'hosp', 'hospital'), work('w', 60, 480, 'red'), work('x', 300, 480, 'blue'), home('s', 40, 330)],
     roads: [[[50, 90], [50, 190], [310, 190], [310, 90]], [[60, 480], [60, 400], [300, 400], [300, 480]], [[180, 60], [180, 400]], [[40, 330], [180, 330]]],
     water: [{ w: 46, pts: [{ x: -20, y: 262 }, { x: 180, y: 258 }, { x: 380, y: 280 }] }],
     blocks: [box(90, 90, 50, 60), box(218, 90, 50, 60), box(220, 430, 44, 60), box(230, 310, 60, 50)],
     steps: [{ budget: 640, flows: [f('a', 'w', 0.6), f('b', 'x', 0.6), f('s', 'h', 0.13, { id: 'amb', amb: true })], goals: [{ type: 'jam', max: 5 }] },
-      { budget: 400, flows: [f('a', 'x', 0.35), f('b', 'w', 0.35)], goals: [{ type: 'jam', max: 8 }, { type: 'trip', flow: 'amb', max: 16 }] }] },
+      { budget: 400, flows: [f('a', 'x', 0.25), f('b', 'w', 0.25)], goals: [{ type: 'jam', max: 4 }, { type: 'trip', flow: 'amb', max: 16 }] }] },
 ];
 
 const G = typeof module !== 'undefined' && module.exports ? require('./geom.js') : root.Geom;

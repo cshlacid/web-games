@@ -23,9 +23,10 @@ function play(stage, strokes, limit, seed) {
   m.waiting = false;
   let t = 0, sum = 0, n = 0;
   while (t < (limit || 90)) {
-    Traffic.step(sim); t += Traffic.DT; n++; sum += sim.stuck;
+    Traffic.step(sim); if (!m.proof) t += Traffic.DT; n++; sum += sim.stuck;
     const r = Mission.tick(m, sim, Traffic.DT);
-    if (r === 'won' || r === 'lost') break;
+    // 빨리 감아 다시 막히면 못 푼 것으로 친다. 다시 버티게 두면 언젠가 운으로 지나간다.
+    if (r === 'won' || r === 'lost' || r === 'again') break;
     if (r === 'step') {
       Traffic.setFlows(sim, net, Mission.flowsOf(stage, m.step));
       sim.replan = 0;

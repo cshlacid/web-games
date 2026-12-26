@@ -26,7 +26,7 @@ function rng(seed) {
 }
 
 function create(net, flows, seed) {
-  const sim = { t: 0, cars: [], next: 1, rand: rng(seed || 7), arrived: 0, stuck: 0, log: [], done: [] };
+  const sim = { t: 0, cars: [], next: 1, rand: rng(seed || 7), arrived: 0, stuck: 0, asked: 0, turned: 0, log: [], done: [] };
   setFlows(sim, net, flows);
   mount(sim, net);
   return sim;
@@ -295,7 +295,8 @@ function spawn(sim) {
     if (f.acc > 0) continue;
     // 고르게 내보내면 네 방향이 박자를 맞춰 교차로를 빠져나가, 붐벼야 할 판이 뚫린다.
     f.acc += 0.3 + 1.4 * sim.rand();
-    if (!d.count && f.wait.length >= QUEUE) continue;
+    if (!d.count) sim.asked++;
+    if (!d.count && f.wait.length >= QUEUE) { sim.turned++; continue; }
     f.sent++;
     f.wait.push({ born: sim.t, at: sim.t });
   }

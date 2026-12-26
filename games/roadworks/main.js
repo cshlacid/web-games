@@ -11,7 +11,7 @@ for (const id of ['field', 'board', 'label', 'tip', 'goals', 'fill', 'hold', 'mo
 const STORE = 'web-games.roadworks.missions';
 // 비공개 시험판만 처음부터 다 연다.
 const OPEN_ALL = false;
-const FAST = 3, SLOW = 0.2;
+const FAST = 3, SLOW = 0.2, PROOF = 8;
 const TOP = 18, FIT_H = 504;   // 위아래 빈 땅을 조금 잘라 도시를 키운다
 
 let save = {};
@@ -61,7 +61,7 @@ function open(i) {
 function relay(strokes, lights) {
   const next = Net.build(stage, strokes, lights || net.lights);
   net = next;
-  Traffic.swap(sim, net);
+  Traffic.swap(sim, net); Mission.touch(mission);
   ui.picked = -1;
   bake(); buttons();
   return next.lost.length;
@@ -108,6 +108,9 @@ function hud(now) {
   if (mission.rush) {
     share = 1 - mission.time / mission.rush.time;
     words = mission.waiting ? t('road.ready') : t('road.left', { n: Math.max(0, Math.ceil(mission.rush.time - mission.time)) });
+  } else if (mission.proof) {
+    share = mission.proof.t / Mission.PROOF;
+    words = t('road.proof');
   } else {
     share = mission.hold / mission.need;
     words = t('road.hold', { n: Math.max(0, Math.ceil(mission.need - mission.hold)) });
@@ -313,7 +316,7 @@ function frame(now) {
   if (fresh) { fresh = false; think(); }
   const still = paused || sheets > 0 || document.hidden || mission.waiting || !el.result.hidden;
   if (!still) {
-    acc += dt * (raw && raw.length > 1 ? SLOW : fast ? FAST : 1);
+    acc += dt * (raw && raw.length > 1 ? SLOW : mission.proof ? PROOF : fast ? FAST : 1);
     while (acc >= Traffic.DT) {
       acc -= Traffic.DT;
       Traffic.step(sim);
@@ -322,6 +325,9 @@ function frame(now) {
         Traffic.setFlows(sim, net, Mission.flowsOf(stage, mission.step)); sim.replan = 0;
         goals(); buttons(); RoadSound.play('step');
         tip(t('road.step', { n: stage.steps[mission.step].budget }), 5000);
+      } else if (r === 'again') {
+        const p = mission.report;
+        tip(p.full ? t('road.againFull', { all: Math.round(p.asked), out: Math.round(p.out) }) : t('road.again'), 6000); RoadSound.play('bad');
       } else if (r) { hudAt = 0; hud(now); end(r); acc = 0; break; }
     }
   }
