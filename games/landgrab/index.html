@@ -2,31 +2,44 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>땅따먹기 시험판</title>
-<meta name="claude:search" content="땅따먹기 시험판. 화면 아무 데나 대고 밀어 돌멩이를 움직이고, 흙 운동장에 분필 선을 그어 땅을 차지하면 숨은 인물 사진이 드러나는 게임. Qix, Xonix 같은 영역 차지 아케이드 게임의 조작을 폰에서 시험하는 페이지. 멈춤 화면에서 20판 가운데 하나를 고르고, 찾은 사진을 모아 보고, 빠르기를 바꾼다.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#4a2418">
+<title data-i18n="game.landgrab">땅따먹기</title>
+<meta name="description" content="적을 피해 선을 긋고 땅을 넓혀 숨은 사진을 찾는 아케이드 게임" data-i18n-attr="content=meta.desc">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff6e4' stroke-width='2' stroke-linejoin='round'><path d='M3 3H21V21H3Z' fill='%23a37146'/><path d='M3 13H12V21H3Z' fill='%2319c7b1'/></svg>">
+<link rel="manifest" href="../../manifest.json">
+<link rel="apple-touch-icon" href="../../icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="땅따먹기" data-i18n-attr="content=game.landgrab">
+<meta name="theme-color" content="#341710">
 <link rel="stylesheet" href="../../shared/base.css">
 <link rel="stylesheet" href="../../shared/sheet.css">
 <link rel="stylesheet" href="style.css">
+<script src="../../shared/analytics.js"></script>
+<script src="../../shared/offline.js"></script>
+<script src="../../shared/i18n.js"></script>
+<script src="../../shared/strings.js"></script>
+<script src="strings.js"></script>
 </head>
 <body data-photos="../knit/photos/">
 <header>
-  <button type="button" id="stage" aria-haspopup="dialog"><span id="stageName"></span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5"/></svg></button>
-  <h1>땅따먹기</h1>
+  <a class="back" href="../../" data-i18n="ui.back">← 목록</a>
+  <h1 data-i18n="game.landgrab">땅따먹기</h1>
   <div class="tools">
-  <button type="button" id="sound" aria-label="효과음"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4Z"/><path class="on" d="M15.500 9.500a4 4 0 0 1 0 5M18 6.500a8 8 0 0 1 0 11"/><path class="off" d="m16 9.500 5 5m0-5-5 5"/></svg></button>
-  <button type="button" id="pause" aria-haspopup="dialog" aria-label="멈춤과 설정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg></button>
+    <button type="button" id="sound" aria-label="효과음" data-i18n-attr="aria-label=ui.sfx"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4Z"/><path class="on" d="M15.500 9.500a4 4 0 0 1 0 5M18 6.500a8 8 0 0 1 0 11"/><path class="off" d="m16 9.500 5 5m0-5-5 5"/></svg></button>
+    <button type="button" id="pause" aria-haspopup="dialog" aria-label="멈춤과 설정" data-i18n-attr="aria-label=landgrab.menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg></button>
   </div>
 </header>
 <main>
   <div class="field" id="field">
     <div class="hud">
+      <b id="stageName"></b>
       <span id="lives" role="img"></span>
       <span class="bar" role="img" id="bar"><i id="fill"></i></span>
       <span class="score"><b id="percent">0%</b> / 75%</span>
     </div>
-    <canvas id="board" role="img" aria-label="땅따먹기 판"></canvas>
+    <canvas id="board" role="img" aria-label="땅따먹기 판" data-i18n-attr="aria-label=landgrab.board"></canvas>
     <p id="tip"></p>
     <div id="thumb" hidden><i></i></div>
   </div>
@@ -36,24 +49,25 @@
     <div class="row"><button type="button" id="again"></button><button type="button" id="next"></button></div>
   </div>
 </main>
-<section class="sheet" id="menu" aria-label="멈춤과 설정" hidden>
-  <div class="row"><button type="button" id="restart">처음부터</button><button type="button" id="resume" class="main">계속하기</button></div>
-  <h2>판 고르기 <span id="found"></span></h2>
+<section class="sheet" id="menu" aria-label="멈춤과 설정" data-i18n-attr="aria-label=landgrab.menu" hidden>
+  <div class="row"><button type="button" id="restart" data-i18n="landgrab.restart">처음부터</button><button type="button" id="resume" class="main" data-i18n="landgrab.resume">계속하기</button></div>
+  <h2><b data-i18n="landgrab.pick">판 고르기</b> <span id="found"></span></h2>
   <div class="stages" id="stages"></div>
-  <h2 id="speedName">빠르기</h2>
+  <h2 id="speedName" data-i18n="landgrab.speed">빠르기</h2>
   <div class="pick" id="speed" role="group" aria-labelledby="speedName">
-    <button type="button" data-v="slow">느림</button>
-    <button type="button" data-v="normal">보통</button>
-    <button type="button" data-v="fast">빠름</button>
+    <button type="button" data-v="slow" data-i18n="landgrab.slow">느림</button>
+    <button type="button" data-v="normal" data-i18n="landgrab.normal">보통</button>
+    <button type="button" data-v="fast" data-i18n="landgrab.fast">빠름</button>
   </div>
-  <h2>적</h2>
+  <h2 data-i18n="landgrab.foes">적</h2>
   <ul class="foes">
-    <li><svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="9" fill="#5b2a86"/><g fill="#fff6e4"><circle cx="-3" r="2.6"/><circle cx="3.6" r="2.6"/></g></svg>빈 땅을 떠돌아요. 긋고 있는 선에 닿으면 목숨을 잃어요.</li>
-    <li><svg viewBox="-12 -12 24 24" aria-hidden="true"><path fill="#d22f3a" d="M0-11 2.6-7.200 7-8.500 7-4 11-2 8.500 1.500 10 6 5.500 6.400 4 10.500 0 8-4 10.500-5.500 6.400-10 6-8.500 1.500-11-2-7-4-7-8.500-2.600-7.200Z"/><g fill="#fff6e4"><circle cx="-3" r="2.6"/><circle cx="3.6" r="2.6"/></g></svg>선을 긋는 동안 쫓아와요. 짧게 자르세요.</li>
-    <li><svg viewBox="-12 -12 24 24" aria-hidden="true"><path fill="#f2b21b" d="M-7-8H7Q11-8 9-3L3 7Q0 11-3 7L-9-3Q-11-8-7-8Z"/><g fill="#fff6e4"><circle cx="-3" cy="-2" r="2.600"/><circle cx="3.600" cy="-2" r="2.600"/></g></svg>경계선을 따라 돌아요. 달아나거나 선을 그어 비키세요.</li>
+    <li><svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="9" fill="#5b2a86"/><g fill="#fff6e4"><circle cx="-3" r="2.6"/><circle cx="3.6" r="2.6"/></g></svg><span data-i18n="landgrab.foe.wander">빈 땅을 떠돌아요. 긋고 있는 선에 닿으면 목숨을 잃어요.</span></li>
+    <li><svg viewBox="-12 -12 24 24" aria-hidden="true"><path fill="#d22f3a" d="M0-11 2.6-7.200 7-8.500 7-4 11-2 8.500 1.500 10 6 5.500 6.400 4 10.500 0 8-4 10.500-5.500 6.400-10 6-8.500 1.500-11-2-7-4-7-8.500-2.600-7.200Z"/><g fill="#fff6e4"><circle cx="-3" r="2.6"/><circle cx="3.6" r="2.6"/></g></svg><span data-i18n="landgrab.foe.hunter">선을 긋는 동안 쫓아와요. 짧게 자르세요.</span></li>
+    <li><svg viewBox="-12 -12 24 24" aria-hidden="true"><path fill="#f2b21b" d="M-7-8H7Q11-8 9-3L3 7Q0 11-3 7L-9-3Q-11-8-7-8Z"/><g fill="#fff6e4"><circle cx="-3" cy="-2" r="2.600"/><circle cx="3.600" cy="-2" r="2.600"/></g></svg><span data-i18n="landgrab.foe.crawler">경계선을 따라 돌아요. 달아나거나 선을 그어 비키세요.</span></li>
   </ul>
-  <p>두 적 사이를 가르면 좁은 쪽이 내 땅이 되고, 거기 갇힌 적은 잡혀요. 온 길로 되돌아가면 선이 감겨요.</p>
+  <p data-i18n="landgrab.rule">두 적 사이를 가르면 좁은 쪽이 내 땅이 되고, 거기 갇힌 적은 잡혀요. 온 길로 되돌아가면 선이 감겨요.</p>
 </section>
+<script>SharedI18n.apply();</script>
 <script src="../../shared/base.js"></script>
 <script src="../../shared/sheet.js"></script>
 <script src="../../shared/audio.js"></script>

@@ -5,7 +5,8 @@
 const L = window.LandLogic;
 const Sound = window.LandSound;
 const $ = (id) => document.getElementById(id);
-const KEY = 'web-games.landgrab.trial';
+const KEY = 'web-games.landgrab';
+const t = (key, vars) => window.SharedI18n.t(`landgrab.${key}`, vars);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const saved = (() => {
@@ -14,12 +15,7 @@ const saved = (() => {
 // 사진은 뜨개질 퍼즐의 히든 것을 그대로 부른다. 옮겨 담으면 같은 파일이 두 벌이 된다.
 const PHOTOS = document.body.dataset.photos;
 // 새 적은 처음 나오는 판에서 한 번 알려 준다.
-const TIPS = {
-  0: '화면 아무 데나 대고 미세요. 땅 끝에서 그쪽으로 더 밀면 선을 그어요.',
-  1: '두 적 사이를 가르면 좁은 쪽이 내 땅이 되고, 거기 갇힌 적은 잡혀요.',
-  2: '노란 적은 경계선을 따라 돌아요. 다가오면 빈 땅으로 선을 그어 비키세요.',
-  3: '붉은 적은 선을 긋는 동안 쫓아와요. 짧게 자르세요.',
-};
+const tip = (n) => t(n < 4 ? `tip${n}` : 'start');
 const settings = {
   speed: L.SPEEDS[saved.speed] ? saved.speed : 'normal',
   stage: L.STAGES[saved.stage] ? saved.stage : 0,
@@ -58,7 +54,7 @@ let seed = Date.now() | 0;
 function begin(n) {
   settings.stage = n;
   save();
-  $('stageName').textContent = `${n + 1}판`;
+  $('stageName').textContent = t('stage', { n: n + 1 });
   load(n);
   if (L.STAGES[n + 1]) load(n + 1);
   pops = [];
@@ -66,7 +62,7 @@ function begin(n) {
   reveal = shake = time = after = 0;
   state = L.create({ stage: n, seed: seed++, speed: settings.speed });
   $('end').hidden = true;
-  wait(TIPS[n] || '밀면 시작해요.');
+  wait(tip(n));
   resize();
   hud();
 }
@@ -315,11 +311,11 @@ function hud() {
   const done = L.ratio(state);
   $('percent').textContent = `${Math.floor(done * 100)}%`;
   $('fill').style.transform = `scaleX(${Math.min(1, done / L.GOAL)})`;
-  $('bar').setAttribute('aria-label', `차지한 땅 ${Math.floor(done * 100)}%, 목표 75%`);
+  $('bar').setAttribute('aria-label', t('share', { n: Math.floor(done * 100) }));
   // 통째로 갈아 끼우면 목숨이 사라지는 움직임이 나오지 않는다.
   if (!$('lives').children.length) $('lives').innerHTML = stones(L.LIVES);
   [...$('lives').children].forEach((el, i) => el.classList.toggle('gone', i >= state.lives));
-  $('lives').setAttribute('aria-label', `남은 목숨 ${state.lives}`);
+  $('lives').setAttribute('aria-label', t('lives', { n: state.lives }));
 }
 
 function finish() {
@@ -338,14 +334,15 @@ function finish() {
 function report() {
   const won = state.over === 'won';
   const all = Object.keys(settings.found).length >= L.STAGES.length;
-  $('endTitle').textContent = !won ? '목숨을 다 썼어요' : all ? '사진 20장을 모두 찾았어요' : '사진을 찾았어요';
+  $('endTitle').textContent = !won ? t('lost') : all ? t('all', { n: L.STAGES.length }) : t('won');
   const spent = Math.round(time);
+  const clocked = t(spent >= 60 ? 'minutes' : 'seconds', { m: Math.floor(spent / 60), s: spent % 60 });
   $('endText').innerHTML = won
-    ? `<span class="stones" role="img" aria-label="남은 목숨 ${state.lives}">${stones(state.lives)}</span>${spent >= 60 ? `${Math.floor(spent / 60)}분 ` : ''}${spent % 60}초`
-    : `목표까지 ${Math.ceil((L.GOAL - L.ratio(state)) * 100)}% 남았어요`;
-  $('again').textContent = '다시 하기';
+    ? `<span class="stones" role="img" aria-label="${t('lives', { n: state.lives })}">${stones(state.lives)}</span>${clocked}`
+    : t('left', { n: Math.ceil((L.GOAL - L.ratio(state)) * 100) });
+  $('again').textContent = t('retry');
   $('again').className = won ? '' : 'main';
-  $('next').textContent = won && settings.stage < L.STAGES.length - 1 ? '다음 판' : '판 고르기';
+  $('next').textContent = won && settings.stage < L.STAGES.length - 1 ? t('next') : t('pick');
   $('next').className = won ? 'main' : '';
   $('end').hidden = false;
 }
@@ -360,7 +357,7 @@ function cheer({ gained, caught }) {
   const x = Math.max(7, Math.min(L.W - 7, state.player.x));
   const y = Math.max(7, Math.min(L.H - 4, state.player.y));
   notes.push({ x, y, text: `+${share}%`, big: Math.min(1, share / 25), t: 0 });
-  if (caught.length) notes.push({ x, y: y + 4.5, text: caught.length > 1 ? `${caught.length}마리 잡음` : '잡았다', big: 0.2, t: 0 });
+  if (caught.length) notes.push({ x, y: y + 4.5, text: caught.length > 1 ? t('caughtMany', { n: caught.length }) : t('caught'), big: 0.2, t: 0 });
 }
 
 function shout({ x, y, text, big, t }) {
@@ -525,17 +522,17 @@ const menu = window.SharedSheet.bind({
     $('resume').hidden = mode === 'over';
     album();
   },
-  onClose() { if (mode === 'pause') wait(time > 0 ? '밀면 이어져요.' : TIPS[settings.stage] || '밀면 시작해요.'); },
+  onClose() { if (mode === 'pause') wait(time > 0 ? t('again') : tip(settings.stage)); },
 });
 
 function album() {
   const count = L.STAGES.filter(({ photo }) => settings.found[photo]).length;
-  $('found').textContent = `찾은 사진 ${count}/${L.STAGES.length}`;
+  $('found').textContent = t('found', { n: count, all: L.STAGES.length });
   $('stages').innerHTML = L.STAGES.map(({ photo }, i) => {
     const best = settings.found[photo];
     const now = i === settings.stage ? ' aria-current="true"' : '';
-    if (!best) return `<button type="button" data-n="${i}"${now} aria-label="${i + 1}판, 아직 못 찾음">${i + 1}</button>`;
-    return `<button type="button" data-n="${i}"${now} class="won" style="background-image:url(${PHOTOS}hidden${photo}.jpg)" aria-label="${i + 1}판, 찾음, 남긴 목숨 ${best}"><span>${i + 1}</span><b class="stones">${stones(best)}</b></button>`;
+    if (!best) return `<button type="button" data-n="${i}"${now} aria-label="${t('cardNew', { n: i + 1 })}">${i + 1}</button>`;
+    return `<button type="button" data-n="${i}"${now} class="won" style="background-image:url(${PHOTOS}hidden${photo}.jpg)" aria-label="${t('cardWon', { n: i + 1, best })}"><span>${i + 1}</span><b class="stones">${stones(best)}</b></button>`;
   }).join('');
 }
 
@@ -545,7 +542,6 @@ mute();
 document.addEventListener('click', (event) => { if (event.target.closest('button')) Sound.play('click'); });
 
 const go = (n) => { begin(n); menu.close(); };
-$('stage').addEventListener('click', menu.open);
 $('pause').addEventListener('click', menu.open);
 $('resume').addEventListener('click', menu.close);
 $('restart').addEventListener('click', () => go(settings.stage));
@@ -560,15 +556,11 @@ $('next').addEventListener('click', () => {
 });
 // 전화가 오거나 다른 앱에 다녀오면 멈춰 둔다.
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && mode === 'play') wait('밀면 이어져요.');
+  if (document.hidden && mode === 'play') wait(t('again'));
 });
 addEventListener('resize', resize);
 
-const hot = window.claude && window.claude.hot;
-const start = () => {
-  begin(settings.stage);
-  requestAnimationFrame(frame);
-};
-if (hot && hot.ready) hot.ready(start); else start();
+begin(settings.stage);
+requestAnimationFrame(frame);
 
 })();

@@ -36,6 +36,7 @@
       'game.eyesbelow': 'Eyes Below',
       'game.tickworld': 'Tick World',
       'game.roomsort': '방 정리',
+      'game.landgrab': '땅따먹기',
       'game.knit': '뜨개질 퍼즐',
 
       'ui.back': '← 목록',
@@ -140,6 +141,7 @@
       'game.eyesbelow': 'Eyes Below',
       'game.tickworld': 'Tick World',
       'game.roomsort': 'Room Sort',
+      'game.landgrab': 'Land Grab',
       'game.knit': 'Knitting Puzzle',
 
       'ui.back': '← All games',
@@ -245,6 +247,7 @@
       'game.eyesbelow': 'Eyes Below',
       'game.tickworld': 'Tick World',
       'game.roomsort': '部屋の片づけ',
+      'game.landgrab': '陣取りゲーム',
 
       'ui.back': '← 一覧',
       'ui.bgm': 'BGM',
@@ -349,6 +352,7 @@
       'game.eyesbelow': 'Eyes Below',
       'game.tickworld': 'Tick World',
       'game.roomsort': '整理房间',
+      'game.landgrab': '圈地',
 
       'ui.back': '← 列表',
       'ui.bgm': '音乐',
@@ -453,6 +457,7 @@
       'game.eyesbelow': 'Eyes Below',
       'game.tickworld': 'Tick World',
       'game.roomsort': '整理房間',
+      'game.landgrab': '圈地',
 
       'ui.back': '← 列表',
       'ui.bgm': '音樂',
@@ -557,6 +562,7 @@
       'game.eyesbelow': 'Eyes Below',
       'game.tickworld': 'Tick World',
       'game.roomsort': 'Ordenar la habitación',
+      'game.landgrab': 'Ganar terreno',
 
       'ui.back': '← Lista',
       'ui.bgm': 'Música',
