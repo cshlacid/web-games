@@ -593,6 +593,10 @@ function newRun(next) {
   hud();
 }
 
+// 시트가 판을 가리는 동안은 멈춘다. 흐르게 두었더니 처음 온 사람이 도움말을 읽는 25초 사이에
+// 목숨이 다섯에서 하나로 줄었다.
+const sheetOpen = () => helpSheet.isOpen() || campSheet.isOpen();
+
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - last) / 1000 || 0);
@@ -601,7 +605,7 @@ function frame(now) {
     // 판이 끝난 뒤에도 한 번은 비워 준다. 끝나는 순간이 step 안에서 나면 그 이벤트가
     // 그대로 돌아오지만, 규칙을 바깥에서 밀어 끝낸 경우(자동 플레이·검증)에는
     // 남아 있는 이벤트를 아무도 가져가지 않아 결과가 뜨지 않았다.
-    if (!run.over) handle(R.step(run, dt * speed));
+    if (!run.over) { if (!sheetOpen()) handle(R.step(run, dt * speed)); }
     else if (run.events.length) handle(R.drain(run));
   }
   for (const s of shots) s.t -= dt;
@@ -867,7 +871,7 @@ window.addEventListener('resize', () => { layout(); });
 const dark = window.matchMedia('(prefers-color-scheme: dark)');
 if (dark.addEventListener) dark.addEventListener('change', readTheme);
 
-window.SharedSheet.bind({ sheet: el.help, opener: el.helpOpen, closer: el.helpClose });
+const helpSheet = window.SharedSheet.bind({ sheet: el.help, opener: el.helpOpen, closer: el.helpClose });
 const campSheet = window.SharedSheet.bind({ sheet: el.camp, opener: el.campOpen, closer: el.campClose });
 el.campOpen.addEventListener('click', renderCamp);
 

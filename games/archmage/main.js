@@ -2080,7 +2080,8 @@
     const dt = Math.min(0.1, (now - last) / 1000 || 0);
     last = now;
     clock += dt;
-    if (mode === 'run' && !paused && !state.pending && !state.over) {
+    // 도움말이 판을 가리는 동안은 멈춘다. 읽는 사이에 밤이 흐르고 맞는다.
+    if (mode === 'run' && !paused && !helpSheet.isOpen() && !state.pending && !state.over) {
       readInput();
       acc += dt;
       let n = 0;
@@ -2105,7 +2106,7 @@
 
   window.addEventListener('resize', () => { layout(); if (mode === 'camp') placeLobbyFeet(); });
 
-  window.SharedSheet.bind({ sheet: el.help, opener: el.helpOpen, closer: el.helpClose });
+  const helpSheet = window.SharedSheet.bind({ sheet: el.help, opener: el.helpOpen, closer: el.helpClose });
 
   function bindSoundToggle(node, key, apply) {
     node.setAttribute('aria-pressed', String(Sound.prefs[key]));
