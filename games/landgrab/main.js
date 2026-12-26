@@ -29,6 +29,7 @@ const field = $('field');
 const board = $('board');
 const g = board.getContext('2d');
 const picture = document.createElement('canvas');
+const haze = document.createElement('canvas');
 const cover = document.createElement('canvas');
 const thumb = $('thumb');
 const reader = window.LandControl.reader();
@@ -38,6 +39,7 @@ let cell = 8;
 let size = 1; // 기기 픽셀로 잰 한 칸
 let flash = 0;
 let pops = [];
+let reveal = 0;
 let clock = 0;
 let finger = null;
 let seed = Date.now() | 0;
@@ -50,6 +52,7 @@ function begin(n) {
   load(n);
   if (L.STAGES[n + 1]) load(n + 1);
   pops = [];
+  reveal = 0;
   state = L.create({ stage: n, seed: seed++, speed: settings.speed });
   reader.cancel();
   finger = null;
@@ -76,6 +79,27 @@ function paint() {
   c.fillStyle = '#d9b98f';
   c.fillRect(0, 0, picture.width, picture.height);
   if (image.complete && image.naturalWidth) c.drawImage(image, 0, 0, picture.width, picture.height);
+  blur();
+}
+
+// 하는 동안 보일 흐린 사진. 캔버스의 filter는 아이폰 사파리에 없는 판이 많아 쓰지 않는다. 반씩 줄였다가
+// 다시 두 배씩 키우면 같은 흐림이 나온다 — 한 번에 키우면 네모난 자국이 남는다.
+const BLUR = 14;
+function blur() {
+  let from = picture;
+  const sizes = [];
+  for (let w = picture.width, h = picture.height; w > BLUR; w = Math.ceil(w / 2), h = Math.ceil(h / 2)) sizes.push([w, h]);
+  const path = [...sizes.slice(1), ...sizes.slice(0, -1).reverse()];
+  path.forEach(([w, h], i) => {
+    const to = i === path.length - 1 ? haze : document.createElement('canvas');
+    to.width = w;
+    to.height = h;
+    const c = to.getContext('2d');
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(from, 0, 0, w, h);
+    from = to;
+  });
 }
 
 // 칸을 기기 픽셀 정수로 끊는다. 소수로 두면 칸 사이에 실금이 비친다.
@@ -135,9 +159,15 @@ function draw() {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, board.width, board.height);
   g.translate(size, size);
-  g.drawImage(picture, 0, 0);
-  if (state.over === 'won') return;
+  if (reveal >= 1) { g.drawImage(picture, 0, 0); return; }
+  g.drawImage(haze, 0, 0);
   g.drawImage(cover, 0, 0);
+  if (state.over === 'won') {
+    g.globalAlpha = reveal;
+    g.drawImage(picture, 0, 0);
+    g.globalAlpha = 1;
+    return;
+  }
 
   const { player, trail } = state;
   const px = mid(player.x + (player.dir < 0 ? 0 : L.DX[player.dir] * player.t));
@@ -265,7 +295,7 @@ function hud() {
 function finish() {
   const won = state.over === 'won';
   const last = settings.stage === L.STAGES.length - 1;
-  $('endTitle').textContent = won ? '그림을 찾았어요' : '목숨을 다 썼어요';
+  $('endTitle').textContent = won ? '사진을 찾았어요' : '목숨을 다 썼어요';
   $('endText').textContent = `땅 ${Math.floor(L.ratio(state) * 100)}% 차지`;
   $('next').textContent = won && last ? '첫 판부터' : '다음 판';
   $('next').hidden = !won;
@@ -284,6 +314,7 @@ function frame(now) {
   flash = Math.max(0, flash - dt * 2.5);
   for (const pop of pops) pop.t += dt * 1.6;
   pops = pops.filter((pop) => pop.t < 1);
+  if (state.over === 'won') reveal = Math.min(1, reveal + dt / 0.9);
   if (!state.over) {
     if (state.rest <= 0) { state.want = reader.dir; state.push = reader.push; }
     for (const event of L.step(state, dt)) {
