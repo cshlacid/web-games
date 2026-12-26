@@ -14,7 +14,7 @@ const saved = (() => {
 const PHOTOS = document.body.dataset.photos;
 // 새 적은 처음 나오는 판에서 한 번 알려 준다.
 const TIPS = {
-  any: '화면 아무 데나 대고 미세요. 떼면 멈춥니다. 땅을 넓힐수록 적이 빨라집니다.',
+  any: '화면 아무 데나 대고 미세요. 땅 끝에서는 멈추고, 그쪽으로 더 밀면 선을 긋습니다.',
   1: '두 적 사이를 가르면 좁은 쪽이 내 땅이 되고, 거기 갇힌 적은 잡힙니다.',
   2: '노란 적은 땅 가장자리를 돕니다. 땅 위에서도 닿으면 목숨을 잃습니다.',
   3: '붉은 적은 선을 긋는 동안 쫓아옵니다. 짧게 자르세요.',
@@ -161,6 +161,25 @@ function draw() {
   for (const foe of state.foes) blob(foe);
   for (const pop of pops) burst(pop);
 
+  // 땅 끝에서 멈췄을 때, 더 밀면 나간다는 표시.
+  if (state.edge >= 0 && state.rest <= 0) {
+    g.save();
+    g.translate(px, py);
+    g.rotate(state.edge * Math.PI / 2);
+    g.strokeStyle = '#fff6e4';
+    g.lineWidth = size * 0.45;
+    g.lineCap = g.lineJoin = 'round';
+    g.globalAlpha = 0.65 + 0.35 * Math.sin(clock * 9);
+    for (const far of [2, 3.1]) {
+      g.beginPath();
+      g.moveTo(size * far, -size * 0.7);
+      g.lineTo(size * (far + 0.7), 0);
+      g.lineTo(size * far, size * 0.7);
+      g.stroke();
+    }
+    g.restore();
+  }
+
   // 맞은 뒤 안전한 동안 깜빡인다.
   g.globalAlpha = state.safe > 0 && state.rest <= 0 && Math.sin(clock * 22) > 0 ? 0.35 : 1;
   g.fillStyle = '#19c7b1';
@@ -266,7 +285,7 @@ function frame(now) {
   for (const pop of pops) pop.t += dt * 1.6;
   pops = pops.filter((pop) => pop.t < 1);
   if (!state.over) {
-    if (state.rest <= 0) state.want = reader.dir;
+    if (state.rest <= 0) { state.want = reader.dir; state.push = reader.push; }
     for (const event of L.step(state, dt)) {
       if (event.type === 'claim') {
         soil();

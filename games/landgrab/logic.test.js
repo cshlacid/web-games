@@ -188,9 +188,9 @@ test('쫓는 적은 선을 긋는 동안만 내 쪽으로 튼다', () => {
 });
 
 test('판마다 빈 땅에 사는 적이 있고 사진이 겹치지 않는다', () => {
-  assert.strictEqual(L.STAGES.length, 10);
+  assert.strictEqual(L.STAGES.length, 20);
   for (const { foes } of L.STAGES) assert.ok(foes.some(([kind]) => kind !== 'crawler'));
-  assert.strictEqual(new Set(L.STAGES.map((s) => s.photo)).size, 10);
+  assert.strictEqual(new Set(L.STAGES.map((s) => s.photo)).size, 20);
   const photos = require('path').join(__dirname, '../knit/photos');
   for (const { photo } of L.STAGES) assert.ok(require('fs').existsSync(`${photos}/hidden${photo}.jpg`), photo);
 });
@@ -212,6 +212,48 @@ test('오래 민 뒤에도 조금만 꺾으면 방향이 바뀐다', () => {
   while (r.dir === 0 && need < 100) r.move(300, ++need);
   assert.strictEqual(r.dir, 1);
   assert.ok(need <= 24, `${need}px`);
+});
+
+// 엄지로 땅 위를 걷는다. 실제 화면처럼 읽은 방향과 민 거리를 프레임마다 넘긴다.
+function walk(s, r, path) {
+  for (const [x, y] of path) {
+    r.move(x, y);
+    s.want = r.dir;
+    s.push = r.push;
+    L.step(s, 1 / 60);
+  }
+}
+
+test('땅이 끝나면 멈추고, 그쪽으로 더 밀어야 선이 시작된다', () => {
+  const s = still();
+  for (let y = 40; y < L.H; y++) for (let x = 0; x < 16; x++) s.grid[L.at(x, y)] = L.LAND;
+  s.player.x = 6;
+  s.player.y = 40;
+  const r = C.reader();
+  r.start(0, 0);
+  walk(s, r, Array.from({ length: 90 }, (_, i) => [Math.min(60, i * 4), 0]));
+  assert.strictEqual(s.player.x, 15);
+  assert.strictEqual(s.trail.length, 0);
+  assert.strictEqual(s.edge, 0);
+  walk(s, r, Array.from({ length: 24 }, (_, i) => [60 + i, 0]));
+  assert.ok(s.trail.length > 0);
+});
+
+test('땅 위를 걷다 엄지가 조금 휘어도 가던 길을 가고, 제대로 꺾으면 선이 시작된다', () => {
+  const s = still();
+  s.player.x = 4;
+  const r = C.reader();
+  r.start(0, 0);
+  walk(s, r, Array.from({ length: 20 }, (_, i) => [i * 3, 0]));
+  let up = 0;
+  while (r.dir === 0) r.move(57, -(++up));
+  const { x } = s.player;
+  walk(s, r, Array.from({ length: 20 }, () => [57, -up - 5]));
+  assert.strictEqual(r.dir, 3);
+  assert.strictEqual(s.trail.length, 0);
+  assert.ok(s.player.x > x);
+  walk(s, r, Array.from({ length: 20 }, (_, i) => [57, -up - 5 - Math.min(i, 10) * 2]));
+  assert.ok(s.trail.length > 0);
 });
 
 test('떼면 멈추고, 다시 대면 밀기 전까지 가만히 있는다', () => {

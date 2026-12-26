@@ -17,6 +17,7 @@ function reader() {
   let py = 0;
   let down = false;
   let dir = -1;
+  let push = 0;
 
   function read() {
     if (Math.hypot(vx, vy) < DEAD) return dir;
@@ -30,9 +31,11 @@ function reader() {
   return {
     get dir() { return dir; },
     get down() { return down; },
+    // 지금 방향으로 정해진 뒤 그쪽으로 더 민 거리. 규칙이 이것으로 "일부러 밀었는지"를 가린다.
+    get push() { return push; },
     start(x, y) {
       down = true;
-      vx = vy = 0;
+      vx = vy = push = 0;
       px = x;
       py = y;
       dir = -1;
@@ -40,13 +43,18 @@ function reader() {
     },
     move(x, y) {
       if (!down) return dir;
-      vx += x - px;
-      vy += y - py;
+      const mx = x - px;
+      const my = y - py;
+      vx += mx;
+      vy += my;
       px = x;
       py = y;
       const far = Math.hypot(vx, vy);
       if (far > REACH) { vx *= REACH / far; vy *= REACH / far; }
+      const was = dir;
       dir = read();
+      if (dir !== was) push = 0;
+      else if (dir >= 0) push = Math.max(0, push + [mx, my, -mx, -my][dir]);
       return dir;
     },
     end() {
