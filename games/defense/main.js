@@ -16,6 +16,7 @@ const SP = window.DefenseSprites;
 const G = window.DefenseGoals;
 const WV = window.DefenseWaves;
 const T = window.DefenseMeta;
+const Guide = window.DefenseGuide;
 const Sound = window.DefenseSound;
 const t = SharedI18n.t;
 
@@ -30,6 +31,7 @@ for (const [name, id] of [
   ['camp', 'camp'], ['campOpen', 'camp-open'], ['campClose', 'camp-close'], ['campGems', 'camp-gems'],
   ['heroCount', 'hero-count'], ['stageDown', 'stage-down'], ['stageUp', 'stage-up'], ['stageNow', 'stage-now'], ['stageNote', 'stage-note'],
   ['teamCount', 'team-count'], ['teamList', 'team-list'], ['levelList', 'level-list'], ['perkList', 'perk-list'],
+  ['pause', 'pause'], ['coach', 'coach'], ['coachText', 'coach-text'], ['coachSkip', 'coach-skip'],
   ['help', 'help'], ['helpOpen', 'help-open'], ['helpClose', 'help-close'],
   ['toggleBgm', 'toggle-bgm'], ['toggleSfx', 'toggle-sfx'],
 ]) el[name] = document.getElementById(id);
@@ -44,6 +46,10 @@ let stage = 1;
 let goal = null;
 let run = null;
 let speed = 1;
+let paused = false;
+let guiding = false; // 첫 판 안내가 떠 있는가
+let hint = null;     // 지금 안내: { step, at }
+let guideAt = {};    // 마지막으로 보인 문장과 가리킨 단추
 let chosen = null;   // 팔레트에서 고른 사람
 let picked = null;   // 판에서 고른 사람
 let press = null;    // 누르고 있는 동안의 미리보기
@@ -213,6 +219,15 @@ function paint() {
     }
   }
 
+  // 안내가 짚는 칸이나 사람. 숨 쉬듯 밝아졌다 어두워져 길을 그린 점과 갈린다.
+  if (hint && hint.at && !press) {
+    ctx.globalAlpha = 0.55 + 0.45 * Math.sin(last / 220);
+    ctx.strokeStyle = theme.gold;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(hint.at.x * cell + 3, hint.at.y * cell + 3, cell - 6, cell - 6);
+    ctx.globalAlpha = 1;
+  }
+
   if (press && press.key) {
     ctx.globalAlpha = press.ok ? 0.55 : 0.25;
     SP.draw(ctx, press.key, press.x * cell + cell / 2, press.y * cell + cell / 2, body);
@@ -293,9 +308,64 @@ function paint() {
   ctx.globalAlpha = 1;
 }
 
+// 멈춘 동안 세울 수 있다는 것은 눌러 보기 전에는 알 수 없어, 알림 자리가 비면 적어 둔다.
+const idleLine = () => (paused ? t('def.pausedNote') : '');
+
 function toast(text) {
   el.toast.textContent = text;
   toastUntil = performance.now() + 1800;
+}
+
+// 안내는 판의 상태에서 그때그때 읽는다. 끝나거나 건너뛰면 다시 나오지 않게 적어 둔다.
+function endGuide() {
+  guiding = false;
+  hint = null;
+  save.guided = true;
+  T.store(save);
+}
+
+function guideLine() {
+  const step = guiding ? Guide.stepOf(run) : null;
+  if (guiding && !step) endGuide();
+  hint = null;
+  if (step) {
+    let at = null;
+    let line = step;
+    let look = step === 'send' ? el.rush : el.coach;
+    if (step === 'place' || step === 'more') {
+      if (chosen) at = Guide.spot(run, chosen);
+      else line = 'pick';
+    } else if (step === 'raise' && !picked) {
+      at = run.units.find((u) => Guide.canRaise(run, u));
+    } else if (step === 'raise') {
+      look = el.barUp;
+    }
+    hint = { step, at };
+    if (guideAt.line !== line || guideAt.look !== look) {
+      // 매 프레임 다시 쓰면 화면 낭독기가 같은 말을 되풀이한다.
+      if (guideAt.line !== line) el.coachText.innerHTML = t('def.guide.' + line);
+      guideAt = { line, look };
+    }
+  } else {
+    guideAt = {};
+  }
+  el.coach.hidden = !step;
+  // 주소창이 있는 폰에서는 판 아래 단추가 화면 밖에 있다. 누르라고 한 것이 보이지 않으면
+  // 안내가 끊긴다. 상자들이 제자리에 놓인 다음에 재야 해서 한 박자 늦춘다.
+  if (guideAt.look && !guideAt.shown) {
+    const { look } = guideAt;
+    guideAt.shown = true;
+    requestAnimationFrame(() => look.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+  }
+  el.palette.classList.toggle('glow', !!step && !chosen && (step === 'place' || step === 'more'));
+  el.rush.classList.toggle('glow', step === 'send');
+  el.barUp.classList.toggle('glow', step === 'raise' && !!picked);
+}
+
+function setPaused(on) {
+  paused = on;
+  el.pause.setAttribute('aria-pressed', String(on));
+  el.pause.querySelector('.tool-label').textContent = t(on ? 'def.resume' : 'def.pause');
 }
 
 function hud() {
@@ -304,11 +374,16 @@ function hud() {
   el.gold.textContent = t('def.gold', { n: run.gold });
   const waiting = run.wave < run.waves.length && !run.pending.length && !run.foes.length;
   const left = Math.max(0, Math.ceil(run.timer));
-  el.wave.textContent = run.wave === 0 && waiting
+  const held = hint && Guide.holds(hint.step);
+  if (paused) el.wave.textContent = t('def.paused');
+  else if (held) el.wave.textContent = t('def.waiting');
+  else el.wave.textContent = run.wave === 0 && waiting
     ? t('def.startsIn', { n: left })
     : (waiting ? t('def.nextWave', { wave: run.wave, total: run.waves.length, n: left })
       : t('def.wave', { wave: run.wave, total: run.waves.length }));
   el.rush.disabled = !waiting || !!run.over;
+  // 안내가 이미 시간을 붙들고 있을 때 멈춤까지 걸리면, 보낸 뒤에도 판이 서 있어 고장으로 보인다.
+  el.pause.disabled = !!run.over || !!held;
 
   // 진행 시간. 속공 목표가 걸린 판에서는 한도까지 같이 적는다.
   const limit = goal.id === 'swift' ? goal.arg : null;
@@ -454,6 +529,7 @@ function showReport() {
 
 function finish(how) {
   Sound.play(how === 'won' ? 'win' : 'lose');
+  if (guiding) endGuide();
   const got = T.settle(save, stage, run, Math.random);
   T.store(save);
   el.resultTitle.textContent = how === 'won' ? t('def.cleared', { n: stage }) : t('def.failed');
@@ -586,12 +662,21 @@ function newRun(next) {
   el.result.hidden = true;
   el.cards.hidden = true;
   el.again.disabled = false;
+  toastUntil = 0;
+  setPaused(false);
   el.toast.textContent = '';
+  guiding = !save.guided && stage === 1;
+  guideLine();
   buildPalette();
   buildItems();
   layout();
   hud();
 }
+
+// 시트가 판을 가리는 동안은 멈춘다. 흐르게 두었더니 처음 온 사람이 도움말을 읽는 25초 사이에
+// 목숨이 다섯에서 하나로 줄었다.
+const sheetOpen = () => helpSheet.isOpen() || campSheet.isOpen();
+const still = () => paused || sheetOpen() || !!(hint && Guide.holds(hint.step));
 
 function frame(now) {
   requestAnimationFrame(frame);
@@ -601,14 +686,15 @@ function frame(now) {
     // 판이 끝난 뒤에도 한 번은 비워 준다. 끝나는 순간이 step 안에서 나면 그 이벤트가
     // 그대로 돌아오지만, 규칙을 바깥에서 밀어 끝낸 경우(자동 플레이·검증)에는
     // 남아 있는 이벤트를 아무도 가져가지 않아 결과가 뜨지 않았다.
-    if (!run.over) handle(R.step(run, dt * speed));
+    if (!run.over) { if (!still()) handle(R.step(run, dt * speed)); }
     else if (run.events.length) handle(R.drain(run));
   }
   for (const s of shots) s.t -= dt;
   if (shots.length) shots = shots.filter((s) => s.t > 0);
   for (const p of pops) p.t -= dt;
   if (pops.length) pops = pops.filter((p) => p.t > 0);
-  if (toastUntil && now > toastUntil) { el.toast.textContent = ''; toastUntil = 0; }
+  if (toastUntil && now > toastUntil) { el.toast.textContent = idleLine(); toastUntil = 0; }
+  guideLine();
   paint();
   hud();
 }
@@ -662,7 +748,9 @@ el.canvas.addEventListener('pointerup', (ev) => {
       picked = null;
       if (run.gold < R.costOf(run, it.key)) chosen = null;
     } else if (it.why) {
-      toast(t('def.why.' + it.why));
+      toast(t('def.why.' + it.why, {
+        n: R.heroWave(Object.keys(run.heroesUsed).length), most: D.MOST_OF_KIND,
+      }));
     }
   } else {
     picked = it.pick;
@@ -839,6 +927,8 @@ el.barSell.addEventListener('click', () => {
 });
 el.rush.addEventListener('click', () => {
   if (el.rush.disabled) return;
+  // 멈춘 채로 보내면 웨이브 번호만 오르고 아무것도 나오지 않는다.
+  if (paused) { setPaused(false); toast(''); }
   R.startWave(run);
   handle(R.drain(run));
   hud();
@@ -852,6 +942,14 @@ el.speed.addEventListener('click', () => {
   paintSpeed();
   Sound.play('click');
 });
+el.pause.addEventListener('click', () => {
+  setPaused(!paused);
+  el.toast.textContent = idleLine();
+  toastUntil = 0;
+  Sound.play('click');
+  hud();
+});
+el.coachSkip.addEventListener('click', () => { endGuide(); guideLine(); Sound.play('click'); hud(); });
 el.restart.addEventListener('click', () => { newRun(stage); Sound.play('click'); });
 el.resultCamp.addEventListener('click', () => {
   renderCamp();
@@ -867,7 +965,7 @@ window.addEventListener('resize', () => { layout(); });
 const dark = window.matchMedia('(prefers-color-scheme: dark)');
 if (dark.addEventListener) dark.addEventListener('change', readTheme);
 
-window.SharedSheet.bind({ sheet: el.help, opener: el.helpOpen, closer: el.helpClose });
+const helpSheet = window.SharedSheet.bind({ sheet: el.help, opener: el.helpOpen, closer: el.helpClose });
 const campSheet = window.SharedSheet.bind({ sheet: el.camp, opener: el.campOpen, closer: el.campClose });
 el.campOpen.addEventListener('click', renderCamp);
 

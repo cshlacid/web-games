@@ -52,6 +52,7 @@ const HERO_RAISE = 1.8;
 const blank = () => ({
   best: 0, gems: 0, level: 0, perks: { lives: 0, slots: 0, purse: 0, hero: 0 },
   owned: [D.STARTER], team: [D.STARTER], heroes: [], items: {}, cleared: {}, goals: {},
+  guided: false,
 });
 
 const isHero = (key) => !!(D.UNITS[key] && D.UNITS[key].hero);
@@ -61,6 +62,8 @@ const isHero = (key) => !!(D.UNITS[key] && D.UNITS[key].hero);
 function patch(raw) {
   const s = blank();
   if (!raw || typeof raw !== 'object') return s;
+  // 저장본이 있는데 이 칸이 없으면 첫 판 안내가 생기기 전부터 하던 사람이다.
+  s.guided = raw.guided !== false;
   if (Number.isFinite(raw.best)) s.best = Math.max(0, Math.floor(raw.best));
   if (Number.isFinite(raw.gems)) s.gems = Math.max(0, Math.floor(raw.gems));
   if (Number.isFinite(raw.level)) s.level = Math.max(0, Math.floor(raw.level));

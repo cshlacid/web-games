@@ -18,8 +18,9 @@ for (const [name, width, height] of PHONES) {
     assert.ok(used <= width - PAD, `${name} ${w}×${h}: 판이 화면을 넘는다`);
     assert.ok(width - PAD - used < w, `${name} ${w}×${h}: 너비를 다 쓰지 않는다`);
     assert.ok(cell >= 37, `${name} ${w}×${h}: 칸이 ${cell}px뿐이다`);
-    // 위아래에 붙는 줄(체력 40, 후보와 말 100)을 빼고도 판의 절반 넘게 한눈에 보인다.
-    assert.ok(height - 140 > (cell + L.GAP) * h * 0.5);
+    // 위아래에 붙는 줄(체력 40, 후보와 말 100)을 빼고도 판의 절반이나 열 줄이 한눈에 든다. 가장 멀리 보는 단서(세로)가
+    // 제 칸까지 아홉 줄이라, 숫자와 그 숫자가 세는 칸이 늘 한 화면에 있다.
+    assert.ok(height - 140 > (cell + L.GAP) * Math.min(h * 0.5, 10));
   }
 }
 
@@ -51,16 +52,18 @@ assert.strictEqual(F.openZones([0, 2, 4]), 2);
 assert.strictEqual(F.openZones(span(1, 10)), 3, '열 층짜리 판을 다 지난 사람');
 assert.strictEqual(F.openZones([7]), 2, '먼저 지난 층의 구역은 잠그지 않는다');
 assert.strictEqual(F.openZones([47]), 10);
-assert.strictEqual(F.openZones(span(1, 50)), 10);
+assert.strictEqual(F.openZones(span(1, 50)), 11, '쉰 층짜리 판을 다 지난 사람');
+assert.strictEqual(F.openZones(span(1, 100)), 20);
+assert.strictEqual(F.nextFloor(49, span(1, 50)), 50);
 assert.strictEqual(F.nextFloor(0, [0]), 1);
 assert.strictEqual(F.nextFloor(4, [4]), 0, '다음 구역이 잠겨 있으면 안 지난 첫 층으로');
 assert.strictEqual(F.nextFloor(4, [0, 1, 4]), 5);
-assert.strictEqual(F.nextFloor(49, span(1, 50)), -1);
+assert.strictEqual(F.nextFloor(99, span(1, 100)), -1);
 // 층마다 지나고 "다음"만 눌러도 끝까지 간다.
 for (let floor = 0, done = []; floor !== -1;) {
   done.push(floor);
   floor = F.nextFloor(floor, done);
-  if (floor === -1) assert.strictEqual(done.length, 50);
+  if (floor === -1) assert.strictEqual(done.length, 100);
 }
 
 console.log('layout: ok');

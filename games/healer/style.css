@@ -176,7 +176,7 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; }
   cursor: pointer; opacity: 0.6;
 }
 .toggle:hover { opacity: 1; }
-.toggle[aria-pressed="false"] { opacity: 0.28; text-decoration: line-through; }
+.toggle.sound[aria-pressed="false"] { opacity: 0.28; text-decoration: line-through; }
 
 .back {
   color: inherit; opacity: 0.6; text-decoration: none;

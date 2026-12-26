@@ -43,6 +43,38 @@ const fill = (b, kind) => ({ ...b, kinds: b.kinds.map(() => kind) });
   assert.strictEqual(R.clue(m, 1), 3, '약한 놈을 잡으면 그다음 놈이 드러난다');
 }
 
+{
+  // 가로와 세로는 네 칸까지. 나이트는 벽을 뛰어넘는다.
+  const s = R.start(fill(board(['S000012']), 'row'));
+  assert.deepStrictEqual(R.scope(s.board, 0), [1, 2, 3, 4]);
+  assert.deepStrictEqual(R.scope(fill(board(['S', '0', '0', '0', '1', '2']), 'col'), 0), [1, 2, 3, 4]);
+  const b = fill(board(['S00', '000', '020']), 'knight');
+  b.kinds[3] = R.WALL;
+  assert.deepStrictEqual(R.scope(b, 0).sort(), [5, 7]);
+  assert.strictEqual(R.clue(R.start(b), 0), 2);
+}
+{
+  // 센 둘의 합. 하나를 잡으면 그다음 놈이 들어온다.
+  const s = R.start(fill(board(['1S2', '030']), 'top2'));
+  assert.strictEqual(R.clue(s, 1), 5);
+  R.openCell(s, 4);
+  assert.strictEqual(R.clue(s, 1), 3);
+  R.openCell(s, 0);
+  assert.ok(s.lost, '체력 4로 3과 1은 못 버틴다');
+}
+{
+  // 어림 숫자는 늘 1만큼 어긋나고, 0은 괴물이 없을 때만 나온다.
+  for (let at = 0; at < 9; at++) {
+    for (const lv of [0, 1, 2, 5]) {
+      const levels = new Array(9).fill(0);
+      levels[at === 4 ? 0 : 4] = lv;
+      const b = { w: 3, h: 3, levels, kinds: new Array(9).fill('about'), start: at, hp: 9, ease: 1 };
+      const shown = R.clue({ board: b, open: new Uint8Array(9) }, at);
+      if (lv) { assert.strictEqual(Math.abs(shown - lv), 1); assert.ok(shown > 0); } else assert.strictEqual(shown, 0);
+    }
+  }
+}
+
 // --- 벽 ---
 {
   const b = fill(board(['S0012']), 'cross');
@@ -128,6 +160,83 @@ for (const level of [4, 5]) {
   const t = R.start(board(['2S200', '00000']));
   R.openCell(t, 0);
   assert.ok(!t.lost);
+}
+
+// --- 약초 ---
+{
+  const b = board(['S11', '002', '000'], { hp: 4 });
+  b.kinds[3] = 'herb';
+  const s = R.start(b);
+  assert.ok(!R.eat(s, 3), '덮인 약초는 못 먹는다');
+  R.openCell(s, 3);
+  assert.strictEqual(R.clue(s, 3), null);
+  assert.ok(!R.eat(s, 3), '체력이 가득하면 먹지 않는다');
+  R.openCell(s, 1);
+  R.openCell(s, 2);
+  assert.strictEqual(s.hp, 2);
+  assert.ok(R.eat(s, 3));
+  assert.strictEqual(s.hp, 4, '최대 체력을 넘지 않는다');
+  assert.ok(!R.eat(s, 3), '한 번만 먹는다');
+}
+{
+  // 약초가 남아 있으면 막힌 것이 아니다. 먹어도 못 버티면 그때 막힌다.
+  const b = board(['S25'], { hp: 3, ease: 0 });
+  b.kinds[0] = 'herb';
+  const s = R.start(b);
+  R.openCell(s, 1);
+  assert.deepStrictEqual([s.hp, s.lost], [1, false]);
+  assert.ok(R.eat(s, 0));
+  assert.ok(s.stuck && s.lost);
+}
+
+// --- 보스 ---
+{
+  // 숨은 보스: 잡으면 칸이 남아 있어도 끝난다. 못 버티면 진다.
+  const boss = { kind: 'hidden', level: 4 };
+  const s = R.start(board(['S14', '020'], { hp: 5, boss }));
+  R.openCell(s, 2);
+  assert.ok(s.won && !s.open[1]);
+  const weak = R.start(board(['S14', '020'], { hp: 4, boss }));
+  assert.ok(R.openCell(weak, 2).died && weak.lost && !weak.won);
+}
+{
+  // 봉인 보스: 봉인지기를 다 잡아야 칠 수 있다. 괴물을 다 잡는 것으로는 끝나지 않는다.
+  const b = board(['S12', '000', '002'], { hp: 9, boss: { kind: 'seal', at: [3], power: 3, keeper: 2 } });
+  b.kinds[3] = R.LAIR;
+  const s = R.start(b);
+  assert.ok(s.open[3], '보스가 앉은 칸은 처음부터 열려 있다');
+  assert.ok(!R.scope(b, 0).includes(3), '숫자는 그 칸을 세지 않는다');
+  R.openCell(s, 2);
+  assert.deepStrictEqual(R.lair(s), { power: 3, seals: 1 });
+  assert.strictEqual(R.strike(s), null);
+  R.openCell(s, 8);
+  R.openCell(s, 1);
+  assert.ok(!s.won && R.canStrike(s));
+  assert.strictEqual(R.strike(s).power, 3);
+  assert.deepStrictEqual([s.won, s.hp], [true, 1]);
+}
+{
+  // 못 버티면 치지 않는다. 칠 수도 올릴 수도 없으면 막힌 것이다.
+  const b = board(['S1', '00'], { hp: 3, ease: 0, boss: { kind: 'seal', at: [2], power: 5, keeper: 1 } });
+  b.kinds[2] = R.LAIR;
+  const s = R.start(b);
+  R.openCell(s, 1);
+  assert.ok(!R.canStrike(s) && s.stuck && s.lost);
+}
+{
+  // 페이즈 보스: 칠 때마다 단서가 바뀌고, 새 숫자가 0인 자리는 저절로 열린다. 받은 판은 그대로다.
+  const boss = { kind: 'phase', at: [4], powers: [1, 2], sets: [['sum'], ['cross']] };
+  const b = board(['S0100', '00000'], { hp: 9, boss });
+  b.kinds[4] = R.LAIR;
+  const s = R.start(b);
+  const before = R.hidden(s).length;
+  const { opened } = R.strike(s);
+  assert.ok(s.board !== b && b.kinds[0] === 'sum' && s.board.kinds[0] === 'cross' && s.board.kinds[4] === R.LAIR);
+  assert.strictEqual(R.hidden(s).length, before - opened.length);
+  for (const [i, kind] of s.board.kinds.entries()) if (s.open[i] && kind === 'cross') assert.ok(R.clue(s, i) || R.scope(s.board, i).every((j) => s.open[j]));
+  assert.ok(!s.won);
+  R.strike(s);
+  assert.deepStrictEqual([s.won, s.hp], [true, 6]);
 }
 
 console.log('rules: ok');

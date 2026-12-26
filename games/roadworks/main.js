@@ -957,7 +957,8 @@ let follow = false;   // 미션 차를 화면 가운데에 붙들고 다니는�
 function frame(now) {
   const dt = last ? Math.min(0.25, (now - last) / 1000) : 0;
   last = now;
-  if (running && dt > 0 && !game.over) {
+  // 도움말이 판을 가리는 동안은 멈춘다. 배달이 늦으면 게임이 끝나므로 읽는 사이에 질 수 있다.
+  if (running && !helpSheet.isOpen() && dt > 0 && !game.over) {
     const span = dt * rate;
     // **도시가 먼저 자라고 그다음에 차가 움직인다.** 자라는 쪽이 통행량을 정하므로
     // 순서가 바뀌면 한 걸음 묵은 값으로 차를 넣게 된다.
@@ -1550,7 +1551,7 @@ el.fresh.addEventListener('click', () => {
   fresh();
 });
 
-window.SharedSheet.bind({ sheet: el.help, opener: el.helpOpen, closer: el.helpClose });
+const helpSheet = window.SharedSheet.bind({ sheet: el.help, opener: el.helpOpen, closer: el.helpClose });
 
 function bindSoundToggle(node, key, apply) {
   node.setAttribute('aria-pressed', String(Sound.prefs[key]));

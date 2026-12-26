@@ -20,6 +20,12 @@ const ROOMS = {
   columns: (ax, ay) => (ax === 2 && ay % 4 === 2) || (ax === 0 && ay > 0 && ay % 4 === 0),
   // 위아래로 나뉜 세 방. 가운데로만 통한다
   halls: (ax, ay, w, h) => ay === Math.floor(h / 4) && ax < Math.floor(w / 2) - 1,
+  // 갈비뼈처럼 양쪽에서 튀어나온 방
+  ribs: (ax, ay) => ax < 2 && ay % 4 === 2,
+  // 기둥이 엇갈려 선 방
+  lattice: (ax, ay, w, h) => ay < Math.floor((h - 1) / 2) - 1 && ((ay % 4 === 1 && ax === 1) || (ay % 4 === 3 && ax === 3)),
+  // 관문이 거듭되는 방. 한 번은 가운데로, 한 번은 옆으로 통한다
+  gates: (ax, ay, w, h) => (ay === 2 && ax < 3) || (ay === 6 && ax > 1 && ay < Math.floor((h - 1) / 2) - 1),
 };
 
 function walls(name, w, h) {

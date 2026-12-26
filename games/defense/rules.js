@@ -174,9 +174,9 @@ function canPlace(run, key, x, y) {
     if (run.heroesUsed[key]) return 'heroUsed';
     const called = Object.keys(run.heroesUsed).length;
     const ready = heroWave(called);
-    if (run.wave < ready) return `웨이브 ${ready}부터 부른다`;
+    if (run.wave < ready) return 'heroEarly';
   }
-  if (standing(run, key) >= D.MOST_OF_KIND) return `${D.UNITS[key].name}는 ${D.MOST_OF_KIND}명까지`;
+  if (standing(run, key) >= D.MOST_OF_KIND) return 'kindFull';
   if (run.gold < costOf(run, key)) return 'noGold';
   return null;
 }

@@ -361,11 +361,12 @@ el.turn.addEventListener('click', () => act({ type: 'turn' }));
 el.wait.addEventListener('click', () => act({ type: 'wait' }));
 el.hand.addEventListener('click', (event) => {
   const button = event.target.closest('.tile');
-  if (!button) return;
+  if (!button || !battle) return;
   const k = Number(button.dataset.index);
+  act({ type: 'queue', index: k }, 'ah.cantQueue');
+  // 설명은 둔 뒤에 적는다. act가 판을 다시 그리며 이 자리를 비우므로 앞에 적으면 바로 지워진다.
   el.info.textContent = `${tileName(battle.tiles[k].id)} · ${t(`ah.tileDesc.${battle.tiles[k].id}`)}`;
   el.info.dataset.keep = '1';
-  act({ type: 'queue', index: k }, 'ah.cantQueue');
 });
 el.lane.addEventListener('click', (event) => {
   const unit = event.target.closest('.foe');
