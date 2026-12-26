@@ -8,9 +8,10 @@ body {
   display: flex; flex-direction: column; height: 100dvh;
 }
 header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; background: var(--deep); }
-h1 { font-size: 20px; margin: 0; line-height: 1.2; }
+h1 { font-size: 18px; margin: 0; white-space: nowrap; line-height: 1.2; }
+#stage { font: inherit; font-weight: 700; color: var(--deep); background: var(--chalk); border: 0; border-radius: 12px; min-height: 44px; padding: 0 8px; }
 button { font: inherit; color: inherit; border: 0; cursor: pointer; }
-button:focus-visible { outline: 3px solid var(--stone); outline-offset: 2px; }
+button:focus-visible, select:focus-visible { outline: 3px solid var(--stone); outline-offset: 2px; }
 .pick { display: flex; background: var(--clay); border-radius: 12px; padding: 2px; }
 .pick button { background: none; min-height: 40px; padding: 0 9px; border-radius: 10px; font-size: 15px; white-space: nowrap; }
 .pick button[aria-pressed=true] { background: var(--chalk); color: var(--deep); font-weight: 700; }
@@ -32,10 +33,11 @@ main { position: relative; flex: 1; min-height: 0; }
 #thumb { position: absolute; left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 3px solid var(--chalk); border-radius: 50%; opacity: .55; pointer-events: none; }
 #thumb i { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: var(--chalk); }
 
-.end { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%); width: min(300px, 86%); padding: 18px; border-radius: 18px; background: color-mix(in srgb, var(--deep) 88%, transparent); text-align: center; }
+/* 드러난 사진이 이 판의 보상이라 가운데를 덮지 않고 엄지 자리에 놓는다. */
+.end { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); width: min(340px, 92%); padding: 12px 14px; border-radius: 18px; background: var(--deep); text-align: center; }
 [hidden] { display: none !important; }
-.end p { margin: 0 0 6px; }
-#endTitle { font-size: 24px; font-weight: 800; }
-.end div { display: flex; gap: 8px; margin-top: 12px; }
+.end p { margin: 0; }
+#endTitle { font-size: 20px; font-weight: 800; }
+.end div { display: flex; gap: 8px; margin-top: 8px; }
 .end button { flex: 1; min-height: 48px; border-radius: 12px; background: var(--clay); font-weight: 700; }
 .end #next { background: var(--chalk); color: var(--deep); }

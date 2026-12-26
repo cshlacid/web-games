@@ -10,8 +10,17 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const saved = (() => {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
 })();
+// 사진은 뜨개질 퍼즐의 히든 것을 그대로 부른다. 옮겨 담으면 같은 파일이 두 벌이 된다.
+const PHOTOS = document.body.dataset.photos;
+// 새 적은 처음 나오는 판에서 한 번 알려 준다.
+const TIPS = {
+  any: '화면 아무 데나 대고 미세요. 떼면 멈춥니다. 온 길로 되돌아가면 선이 감깁니다.',
+  2: '노란 적은 땅 가장자리를 돕니다. 땅 위에서도 닿으면 목숨을 잃습니다.',
+  3: '붉은 적은 선을 긋는 동안 쫓아옵니다. 짧게 자르세요.',
+};
 const settings = {
   speed: L.SPEEDS[saved.speed] ? saved.speed : 'normal',
+  stage: L.STAGES[saved.stage] ? saved.stage : 0,
 };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* 저장이 막혀도 논다 */ } };
 
@@ -26,15 +35,19 @@ const reader = window.LandControl.reader();
 let state;
 let cell = 8;
 let size = 1; // 기기 픽셀로 잰 한 칸
-let stage = 0;
 let flash = 0;
 let clock = 0;
 let finger = null;
 let seed = Date.now() | 0;
 
 function begin(n) {
-  stage = n;
-  state = L.create({ stage, seed: seed++, speed: settings.speed });
+  settings.stage = n;
+  save();
+  $('stage').value = n;
+  $('tip').textContent = TIPS[n] || TIPS.any;
+  load(n);
+  if (L.STAGES[n + 1]) load(n + 1);
+  state = L.create({ stage: n, seed: seed++, speed: settings.speed });
   reader.cancel();
   finger = null;
   thumb.hidden = true;
@@ -42,6 +55,24 @@ function begin(n) {
   $('tip').hidden = false;
   resize();
   hud();
+}
+
+const photos = new Map();
+function load(n) {
+  if (photos.has(n)) return photos.get(n);
+  const image = new Image();
+  image.onload = () => { if (state && settings.stage === n) paint(); };
+  image.src = `${PHOTOS}hidden${L.STAGES[n].photo}.jpg`;
+  photos.set(n, image);
+  return image;
+}
+
+function paint() {
+  const c = picture.getContext('2d');
+  const image = load(settings.stage);
+  c.fillStyle = '#d9b98f';
+  c.fillRect(0, 0, picture.width, picture.height);
+  if (image.complete && image.naturalWidth) c.drawImage(image, 0, 0, picture.width, picture.height);
 }
 
 // 칸을 기기 픽셀 정수로 끊는다. 소수로 두면 칸 사이에 실금이 비친다.
@@ -61,7 +92,7 @@ function resize() {
   board.height = (L.H + 2) * size;
   board.style.width = `${(L.W + 2) * cell}px`;
   board.style.height = `${(L.H + 2) * cell}px`;
-  window.LandScene.paint(picture.getContext('2d'), picture.width, picture.height, stage);
+  paint();
   soil();
 }
 
@@ -126,6 +157,8 @@ function draw() {
 
   for (const foe of state.foes) blob(foe);
 
+  // 맞은 뒤 안전한 동안 깜빡인다.
+  g.globalAlpha = state.safe > 0 && state.rest <= 0 && Math.sin(clock * 22) > 0 ? 0.35 : 1;
   g.fillStyle = '#19c7b1';
   g.strokeStyle = '#fff6e4';
   g.lineWidth = size * 0.32;
@@ -137,6 +170,7 @@ function draw() {
   g.beginPath();
   g.ellipse(px, py + size * 0.35, size * 0.55, size * 0.24, 0, 0, 7);
   g.fill();
+  g.globalAlpha = 1;
 
   if (flash > 0) {
     g.fillStyle = `rgba(255, 90, 60, ${flash * (calm.matches ? 0.25 : 0.5)})`;
@@ -144,17 +178,29 @@ function draw() {
   }
 }
 
+// 색만으로 가르면 헷갈리는 사람이 있어 몸의 생김새도 다르게 둔다.
+const LOOKS = {
+  wander: { skin: '#5b2a86', bumps: 5, depth: 0.09 },
+  hunter: { skin: '#d22f3a', bumps: 9, depth: 0.2 },
+  crawler: { skin: '#f2b21b', bumps: 3, depth: 0.12 },
+};
+
 function blob(foe) {
   const x = mid(foe.x);
   const y = mid(foe.y);
   const r = L.RADIUS * size * 1.15;
-  g.fillStyle = '#2b1230';
+  const look = LOOKS[foe.kind];
+  g.fillStyle = look.skin;
+  g.strokeStyle = '#fff6e4';
+  g.lineWidth = size * 0.2;
   g.beginPath();
   for (let i = 0; i <= 28; i++) {
     const a = i / 28 * Math.PI * 2;
-    const k = calm.matches ? 1 : 1 + Math.sin(a * 5 + clock * 6 + foe.y * 0.02) * 0.09;
+    const k = calm.matches ? 1 : 1 + Math.sin(a * look.bumps + clock * 6) * look.depth;
     g.lineTo(x + Math.cos(a) * r * k, y + Math.sin(a) * r * k);
   }
+  g.closePath();
+  g.stroke();
   g.fill();
   const v = Math.hypot(foe.vx, foe.vy) || 1;
   for (const side of [-1, 1]) {
@@ -162,14 +208,13 @@ function blob(foe) {
     const ey = y - r * 0.12;
     g.fillStyle = '#fff';
     g.beginPath(); g.arc(ex, ey, r * 0.3, 0, 7); g.fill();
-    g.fillStyle = '#e5322d';
+    g.fillStyle = '#1d0c20';
     g.beginPath(); g.arc(ex + foe.vx / v * r * 0.12, ey + foe.vy / v * r * 0.12, r * 0.16, 0, 7); g.fill();
   }
 }
 
 function hud() {
   const done = L.ratio(state);
-  $('stage').textContent = `${stage + 1}판`;
   $('percent').textContent = `${Math.floor(done * 100)}%`;
   $('fill').style.transform = `scaleX(${done})`;
   $('bar').setAttribute('aria-label', `차지한 땅 ${Math.floor(done * 100)}%, 목표 75%`);
@@ -179,7 +224,7 @@ function hud() {
 
 function finish() {
   const won = state.over === 'won';
-  const last = stage === L.STAGES.length - 1;
+  const last = settings.stage === L.STAGES.length - 1;
   $('endTitle').textContent = won ? '그림을 찾았어요' : '목숨을 다 썼어요';
   $('endText').textContent = `땅 ${Math.floor(L.ratio(state) * 100)}% 차지`;
   $('next').textContent = won && last ? '첫 판부터' : '다음 판';
@@ -266,17 +311,18 @@ function pick(name, change) {
   }));
   show();
 }
+$('stage').innerHTML = L.STAGES.map((_, i) => `<option value="${i}">${i + 1}판</option>`).join('');
+$('stage').addEventListener('change', () => begin(+$('stage').value));
 pick('speed', () => { state.speed = settings.speed; });
-$('again').addEventListener('click', () => begin(stage));
-$('next').addEventListener('click', () => begin((stage + 1) % L.STAGES.length));
+$('again').addEventListener('click', () => begin(settings.stage));
+$('next').addEventListener('click', () => begin((settings.stage + 1) % L.STAGES.length));
 addEventListener('resize', resize);
 
 const hot = window.claude && window.claude.hot;
-if (hot && hot.snapshot) hot.snapshot(() => ({ stage }));
-const start = (data) => {
-  begin(L.STAGES[data && data.stage] ? data.stage : 0);
+const start = () => {
+  begin(settings.stage);
   requestAnimationFrame(frame);
 };
-if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
+if (hot && hot.ready) hot.ready(start); else start();
 
 })();

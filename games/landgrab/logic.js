@@ -17,10 +17,24 @@ const GOAL = 0.75;
 const LIVES = 3;
 const SPEEDS = { slow: 12, normal: 16, fast: 21 };
 const RADIUS = 1.15;
+const SAFE = 1.5;
+const REACH = 1.35;
+const TURN = 1.2;
+
+// 적은 셋이다. wander는 빈 땅을 떠돌고, hunter는 선을 긋는 동안 내 쪽으로 몸을 틀고,
+// crawler는 내 땅의 가장자리를 돈다. crawler는 빈 땅에 없어 땅을 가르는 데는 끼지 않으므로
+// 판마다 나머지 둘 가운데 하나는 있어야 한다 — 없으면 선 하나로 판이 끝난다.
 const STAGES = [
-  { foes: 1, speed: 6 },
-  { foes: 2, speed: 6 },
-  { foes: 3, speed: 7 },
+  { photo: 'baker', foes: [['wander', 6]] },
+  { photo: 'gardener', foes: [['wander', 5], ['wander', 5]] },
+  { photo: 'harbor', foes: [['wander', 8], ['crawler', 8]] },
+  { photo: 'explorer', foes: [['hunter', 5]] },
+  { photo: 'farmer', foes: [['wander', 7], ['wander', 5], ['crawler', 8]] },
+  { photo: 'hanbok', foes: [['wander', 7], ['wander', 6], ['wander', 5]] },
+  { photo: 'winter', foes: [['hunter', 5], ['wander', 6]] },
+  { photo: 'drummer', foes: [['hunter', 5], ['wander', 6], ['crawler', 8]] },
+  { photo: 'beekeeper', foes: [['hunter', 5], ['hunter', 5]] },
+  { photo: 'astronaut', foes: [['hunter', 5], ['wander', 6], ['wander', 6], ['crawler', 8], ['crawler', 8]] },
 ];
 
 function rng(seed) {
@@ -45,19 +59,28 @@ function create({ stage = 0, seed = 1, speed = 'normal' } = {}) {
     }
   }
   const spec = STAGES[stage];
-  const foes = [];
-  for (let i = 0; i < spec.foes; i++) {
+  const roam = spec.foes.filter(([kind]) => kind !== 'crawler').length;
+  let nth = 0;
+  let side = 0;
+  const foes = spec.foes.map(([kind, pace]) => {
+    if (kind === 'crawler') {
+      // 돌멩이의 맞은편인 위쪽 가운데에서 서로 반대로 떠난다.
+      const dir = side++ % 2 ? 2 : 0;
+      return { kind, pace, cx: W >> 1, cy: 0, dir, t: 0, x: W >> 1, y: 0, vx: 0, vy: 0 };
+    }
     // 축에 나란한 각으로 떠나면 같은 길만 오가므로 비스듬한 각에서 고른다.
     const angle = (Math.floor(random() * 4) + 0.25 + random() * 0.5) * Math.PI / 2;
-    foes.push({
-      x: W * (i + 1) / (spec.foes + 1),
+    return {
+      kind,
+      x: W * ++nth / (roam + 1),
       y: H * (0.3 + random() * 0.25),
-      vx: Math.cos(angle) * spec.speed,
-      vy: Math.sin(angle) * spec.speed,
-    });
-  }
+      vx: Math.cos(angle) * pace,
+      vy: Math.sin(angle) * pace,
+    };
+  });
   return {
     grid, foes, stage, random,
+    way: border(grid),
     total: (W - 2) * (H - 2),
     claimed: 0,
     speed,
@@ -67,8 +90,79 @@ function create({ stage = 0, seed = 1, speed = 'normal' } = {}) {
     origin: null,
     lives: LIVES,
     rest: 0,
+    safe: 0,
     over: null,
   };
+}
+
+// 칸마다 "빈 땅과 맞닿은 내 땅"까지의 걸음 수. 0이면 가장자리이고, 땅이 아니면 -1이다.
+// 땅을 차지하면 가장자리가 멀어지는데, crawler가 거기까지 걸어가야 해서 거리로 들고 있는다.
+function border(grid) {
+  const way = new Int16Array(W * H).fill(-1);
+  const queue = [];
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (grid[at(x, y)] !== LAND) continue;
+      let near = false;
+      for (let b = -1; b <= 1 && !near; b++) {
+        for (let a = -1; a <= 1 && !near; a++) near = inside(x + a, y + b) && grid[at(x + a, y + b)] !== LAND;
+      }
+      if (near) { way[at(x, y)] = 0; queue.push(at(x, y)); }
+    }
+  }
+  for (let k = 0; k < queue.length; k++) {
+    const x = queue[k] % W;
+    const y = (queue[k] / W) | 0;
+    for (let d = 0; d < 4; d++) {
+      const nx = x + DX[d];
+      const ny = y + DY[d];
+      if (!inside(nx, ny) || grid[at(nx, ny)] !== LAND || way[at(nx, ny)] >= 0) continue;
+      way[at(nx, ny)] = way[queue[k]] + 1;
+      queue.push(at(nx, ny));
+    }
+  }
+  return way;
+}
+
+function turn(state, foe) {
+  const here = state.way[at(foe.cx, foe.cy)];
+  // 곧장, 왼쪽, 오른쪽, 뒤 차례로 본다.
+  for (const k of [0, 3, 1, 2]) {
+    const d = (foe.dir + k) % 4;
+    const nx = foe.cx + DX[d];
+    const ny = foe.cy + DY[d];
+    if (!inside(nx, ny)) continue;
+    const there = state.way[at(nx, ny)];
+    if (there >= 0 && (here > 0 ? there < here : there === 0)) { foe.dir = d; return true; }
+  }
+  return false;
+}
+
+function crawl(state, foe, dt) {
+  let left = foe.pace * dt;
+  while (left > 1e-9) {
+    if (foe.t === 0 && !turn(state, foe)) break;
+    const go = Math.min(left, 1 - foe.t);
+    foe.t += go;
+    left -= go;
+    if (foe.t >= 1 - 1e-9) { foe.cx += DX[foe.dir]; foe.cy += DY[foe.dir]; foe.t = 0; }
+  }
+  foe.x = foe.cx + DX[foe.dir] * foe.t;
+  foe.y = foe.cy + DY[foe.dir] * foe.t;
+  foe.vx = DX[foe.dir];
+  foe.vy = DY[foe.dir];
+}
+
+function chase(state, foe, dt) {
+  const { player } = state;
+  const pace = Math.hypot(foe.vx, foe.vy);
+  const now = Math.atan2(foe.vy, foe.vx);
+  let gap = Math.atan2(player.y - foe.y, player.x - foe.x) - now;
+  gap = Math.atan2(Math.sin(gap), Math.cos(gap));
+  // 한 번에 돌아서면 피할 길이 없다. 도는 데 시간이 걸려야 달아날 틈이 난다.
+  const next = now + Math.max(-TURN * dt, Math.min(TURN * dt, gap));
+  foe.vx = Math.cos(next) * pace;
+  foe.vy = Math.sin(next) * pace;
 }
 
 const ratio = (state) => state.claimed / state.total;
@@ -86,6 +180,8 @@ function blocked(grid, x, y, r) {
 }
 
 function moveFoe(state, foe, dt) {
+  if (foe.kind === 'crawler') { crawl(state, foe, dt); return; }
+  if (foe.kind === 'hunter' && state.trail.length) chase(state, foe, dt);
   const { grid } = state;
   // 땅이 바로 옆까지 넓어지면 몸이 땅에 걸친다. 그때는 중심만 따져야 틈에서 빠져나온다.
   const r = blocked(grid, foe.x, foe.y, RADIUS) ? 0 : RADIUS;
@@ -105,7 +201,8 @@ function moveFoe(state, foe, dt) {
 
 // 적이 닿을 수 없는 빈칸은 전부 내 땅이 된다.
 function close(state) {
-  const { grid, foes } = state;
+  const { grid } = state;
+  const foes = state.foes.filter((foe) => foe.kind !== 'crawler');
   for (const i of state.trail) grid[i] = LAND;
   state.trail = [];
   state.origin = null;
@@ -136,6 +233,7 @@ function close(state) {
     const i = nearestOpen(grid, foe);
     if (i >= 0 && solid(grid, foe.x, foe.y)) { foe.x = i % W; foe.y = (i / W) | 0; }
   }
+  state.way = border(grid);
   return state.claimed - before;
 }
 
@@ -156,8 +254,11 @@ function nearestOpen(grid, foe) {
 function hit(state) {
   for (const i of state.trail) state.grid[i] = OPEN;
   const { player, origin } = state;
-  player.x = origin % W;
-  player.y = (origin / W) | 0;
+  // 땅 위에서 맞았으면 그 자리에 선다.
+  if (origin !== null) {
+    player.x = origin % W;
+    player.y = (origin / W) | 0;
+  }
   player.t = 0;
   player.dir = -1;
   state.trail = [];
@@ -165,6 +266,7 @@ function hit(state) {
   state.want = -1;
   state.lives--;
   state.rest = 0.7;
+  state.safe = SAFE;
   if (state.lives <= 0) state.over = 'lost';
 }
 
@@ -214,11 +316,16 @@ function arrive(state, events) {
 }
 
 function touched(state) {
-  if (!state.trail.length) return false;
+  if (state.safe > 0) return false;
   const { player } = state;
   const px = player.x + (player.dir < 0 ? 0 : DX[player.dir] * player.t);
   const py = player.y + (player.dir < 0 ? 0 : DY[player.dir] * player.t);
   for (const foe of state.foes) {
+    if (foe.kind === 'crawler') {
+      if ((foe.x - px) ** 2 + (foe.y - py) ** 2 < REACH ** 2) return true;
+      continue;
+    }
+    if (!state.trail.length) continue;
     if ((foe.x - px) ** 2 + (foe.y - py) ** 2 < (RADIUS + 0.4) ** 2) return true;
     for (const i of state.trail) {
       if ((foe.x - i % W) ** 2 + (foe.y - ((i / W) | 0)) ** 2 < (RADIUS + 0.2) ** 2) return true;
@@ -229,9 +336,10 @@ function touched(state) {
 
 function tick(state, dt, events) {
   if (state.rest > 0) { state.rest -= dt; return; }
+  state.safe = Math.max(0, state.safe - dt);
   const { player } = state;
   let left = SPEEDS[state.speed] * dt;
-  while (left > 0 && !state.over) {
+  while (left > 1e-9 && !state.over) {
     if (player.t === 0 && !depart(state)) break;
     const go = Math.min(left, 1 - player.t);
     player.t += go;

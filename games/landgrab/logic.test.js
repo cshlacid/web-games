@@ -9,7 +9,7 @@ function test(name, run) { run(); count++; console.log('ok', name); }
 
 function still(options) {
   const s = L.create(options);
-  for (const f of s.foes) { f.vx = 0; f.vy = 0; f.x = 5; f.y = 5; }
+  for (const f of s.foes) { if (f.kind !== 'crawler') { f.vx = 0; f.vy = 0; f.x = 5; f.y = 5; } }
   s.random = () => 1;
   return s;
 }
@@ -81,17 +81,67 @@ test('목표만큼 차지하면 이긴다', () => {
 });
 
 test('오래 돌려도 적은 늘 빈칸에 있다', () => {
-  for (let seed = 1; seed <= 6; seed++) {
-    const s = L.create({ stage: 2, seed });
+  for (let stage = 0; stage < L.STAGES.length; stage++) {
+    const s = L.create({ stage, seed: stage + 1 });
     for (let i = 0; i < 60 * 60; i++) {
       if (i % 45 === 0) s.want = Math.floor(s.random() * 4);
       if (s.lives < 3) s.lives = 3;
       L.step(s, 1 / 60);
       if (s.over) break;
-      for (const f of s.foes) assert.notStrictEqual(s.grid[L.at(Math.round(f.x), Math.round(f.y))], L.LAND);
+      for (const f of s.foes) {
+        const on = s.grid[L.at(Math.round(f.x), Math.round(f.y))] === L.LAND;
+        assert.strictEqual(on, f.kind === 'crawler', `${stage + 1}판 ${f.kind}`);
+      }
       assert.strictEqual(s.trail.length, s.grid.reduce((n, c) => n + (c === L.TRAIL), 0));
     }
   }
+});
+
+test('가장자리를 도는 적은 땅이 넓어지면 새 가장자리로 걸어가 한 바퀴를 돈다', () => {
+  const s = still({ stage: 2 });
+  s.lives = 99;
+  go(s, 3, L.H - 1);
+  const c = s.foes.find((f) => f.kind === 'crawler');
+  s.player.x = L.W - 1;
+  for (let i = 0; i < 60 * 12; i++) L.step(s, 1 / 60);
+  const seen = new Set();
+  for (let i = 0; i < 60 * 40; i++) {
+    L.step(s, 1 / 60);
+    seen.add(L.at(c.cx, c.cy));
+    assert.strictEqual(s.way[L.at(c.cx, c.cy)], 0);
+  }
+  assert.strictEqual(seen.size, s.way.filter((v) => v === 0).length);
+});
+
+test('가장자리를 도는 적은 땅 위에서도 맞히고, 맞은 뒤에는 잠깐 안전하다', () => {
+  const s = still({ stage: 2 });
+  const c = s.foes.find((f) => f.kind === 'crawler');
+  c.cx = c.x = s.player.x; c.cy = c.y = s.player.y;
+  assert.strictEqual(L.step(s, 1 / 60)[0].type, 'hit');
+  for (let i = 0; i < 60; i++) L.step(s, 1 / 60);
+  assert.strictEqual(s.lives, L.LIVES - 1);
+});
+
+test('쫓는 적은 선을 긋는 동안만 내 쪽으로 튼다', () => {
+  const s = L.create({ stage: 3 });
+  const f = s.foes[0];
+  s.random = () => 1;
+  const aim = () => {
+    f.x = 24; f.y = 20; f.vx = 0; f.vy = -6;
+    for (let i = 0; i < 30; i++) L.step(s, 1 / 60);
+    return f.vx;
+  };
+  assert.ok(Math.abs(aim()) < 1e-9);
+  go(s, 0, 15); go(s, 3, 5);
+  assert.ok(aim() > 1);
+});
+
+test('판마다 빈 땅에 사는 적이 있고 사진이 겹치지 않는다', () => {
+  assert.strictEqual(L.STAGES.length, 10);
+  for (const { foes } of L.STAGES) assert.ok(foes.some(([kind]) => kind !== 'crawler'));
+  assert.strictEqual(new Set(L.STAGES.map((s) => s.photo)).size, 10);
+  const photos = require('path').join(__dirname, '../knit/photos');
+  for (const { photo } of L.STAGES) assert.ok(require('fs').existsSync(`${photos}/hidden${photo}.jpg`), photo);
 });
 
 test('비스듬히 밀어도 가던 축을 지킨다', () => {
