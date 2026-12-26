@@ -603,6 +603,10 @@ function load() {
 
   // **보호막이 생기기 전의 저장본에는 하나를 쥐여 준다.** 처음 받는 점수가 하나 늘어 늘 그
   // 몫이 남는다. 안 쥐여 주면 이어서 하는 사람만 일격에 답이 없다.
+  // 예전 판은 첫 편성 전에 배운 스킬만 등록하고 손길을 빠뜨리는 일이 있었다. 이제는 카드를 누르면
+  // 나가는 것이 이것이라, 이어받을 때 한 번 앞에 넣어 준다.
+  if (!saved.expedition && progress.learned.touch && Array.isArray(saved.skills) && saved.skills.length
+    && saved.skills.length < D.SKILL_MAX && !saved.skills.includes('touch')) saved.skills = ['touch'].concat(saved.skills);
   if (!saved.expedition && !progress.learned.ward) {
     progress.learned.ward = 1;
     if (Array.isArray(saved.skills) && saved.skills.length && saved.skills.length < D.SKILL_MAX) saved.skills = saved.skills.concat('ward');
