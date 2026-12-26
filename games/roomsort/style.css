@@ -1,25 +1,9 @@
 :root {
-  /* 벽색이 화면 바탕까지 이어진다. 상자와 보관대는 그 벽에 붙은 선반으로 읽힌다. */
   --bg: #a9cbd1;
   --fg: #2f2a33;
   --muted: #45636b;
   --line: #7fa8b0;
-  --wall: #a9cbd1;
-  --floor: #dfbd8d;
-  --board: #cfa873;
-  --skirt: #f3e7d3;
   --wood: #a9764c;
-  --nook: #7d5233;
-  --sky: #dff1f4;
-  --hill: #a8cc97;
-  --sun: #ffe08a;
-  --curtain: #e9a88f;
-  --chair: #8a9fc0;
-  --chair-dark: #7389ad;
-  --chair-light: #a3b5d0;
-  --rug: #d9907c;
-  --rug-line: #f0cfae;
-  --rug-mid: #cf7f6b;
   /* 상자는 골판지, 보관대는 나무 선반. */
   --box: #d6a468;
   --box-dark: #a87840;
@@ -39,23 +23,8 @@
     --fg: #f1ebe1;
     --muted: #a9c3c8;
     --line: #48666d;
-    --wall: #22393f;
-    --floor: #8d6d4b;
-    --board: #7a5c3d;
-    --skirt: #6d5a48;
-    --wood: #6d4a30;
-    --nook: #3e281a;
-    --sky: #1b2747;
-    --hill: #2f4a45;
-    --sun: #f3e3a8;
-    --curtain: #93594a;
-    --chair: #4f6180;
-    --chair-dark: #43536f;
-    --chair-light: #5f7293;
-    --rug: #7d4a40;
-    --rug-line: #a5806a;
-    --rug-mid: #6e3d35;
-    --box: #b3834c;
+            --wood: #6d4a30;
+                          --box: #b3834c;
     --box-dark: #80582b;
     --box-in: #573a1b;
     --label: #f6ead2;
@@ -213,6 +182,8 @@ h1 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; whit
   touch-action: none;
   cursor: pointer;
 }
+.dusk { fill: #101a33; fill-opacity: 0; pointer-events: none; }
+@media (prefers-color-scheme: dark) { .dusk { fill-opacity: 0.42; } }
 .item.shake { animation: shake 0.3s; }
 .item.lit .art { animation: lit 0.55s ease-in-out infinite alternate; }
 .item.over .art { animation: over 0.16s ease-in-out 4 alternate; }

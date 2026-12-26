@@ -13,6 +13,7 @@ const $ = (id) => document.getElementById(id);
 
 const LEVEL_KEY = 'web-games.roomsort.level';
 const GAME_KEY = 'web-games.roomsort.game';
+const ROOM_KEY = 'web-games.roomsort.room';
 const LEVEL_LABEL = { easy: 'ui.easy', normal: 'ui.medium', hard: 'ui.hard' };
 // 두던 판은 씨앗과 누른 순서만 남기고 다시 만들어 이어 간다. 그림이나 생성기가 바뀌면 같은
 // 씨앗에서 다른 방이 나오므로, 그때는 이 숫자를 올려 옛 판을 버린다.
@@ -61,8 +62,9 @@ const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 // --- 판 열기 ---
 
-function open(level, seed, taps, hints) {
+function open(level, seed, room, taps, hints) {
   game.level = level;
+  if (game.room !== room) { game.room = room; el.scene.innerHTML = Scene.markup(room); }
   save(LEVEL_KEY, level);
   if (!game.puzzle || game.puzzle.seed !== seed || game.puzzle.level !== level) game.puzzle = G.build(level, seed);
   game.state = Rules.create(game.puzzle);
@@ -97,18 +99,20 @@ function open(level, seed, taps, hints) {
 const newSeed = () => Math.floor(Math.random() * 0x7fffffff);
 
 function newGame(level) {
-  open(level || game.level, newSeed());
+  const { NAMES } = Scene;
+  open(level || game.level, newSeed(), NAMES[(NAMES.indexOf(game.room || load(ROOM_KEY)) + 1) % NAMES.length]);
+  save(ROOM_KEY, game.room);
 }
 
 function keep() {
-  save(GAME_KEY, JSON.stringify({ v: SAVE_VERSION, level: game.level, seed: game.puzzle.seed, taps: game.taps, hints: game.hints }));
+  save(GAME_KEY, JSON.stringify({ v: SAVE_VERSION, level: game.level, seed: game.puzzle.seed, room: game.room, taps: game.taps, hints: game.hints }));
 }
 
 function resume() {
   try {
     const old = JSON.parse(load(GAME_KEY) || 'null');
     if (old && old.v === SAVE_VERSION && G.LEVELS[old.level] && Array.isArray(old.taps)) {
-      open(old.level, old.seed, old.taps, old.hints);
+      open(old.level, old.seed, old.room || Scene.NAMES[0], old.taps, old.hints);
       if (game.state.status === 'play') return;
     }
   } catch { /* 저장된 판을 못 읽으면 새 판으로 간다 */ }
@@ -501,7 +505,7 @@ el.unzoom.addEventListener('click', () => { Sound.play('click'); resetZoom(); })
 // --- 배선 ---
 
 el.hint.addEventListener('click', showHint);
-const again = () => { Sound.play('click'); open(game.level, game.puzzle.seed); };
+const again = () => { Sound.play('click'); open(game.level, game.puzzle.seed, game.room); };
 const fresh = () => { Sound.play('click'); newGame(); };
 el.restart.addEventListener('click', again);
 el.retry.addEventListener('click', again);
@@ -525,7 +529,6 @@ bindSoundToggle(el.toggleSfx, 'sfx', (on) => Sound.setSfx(on));
 
 window.SharedIcons.paint();
 el.defs.innerHTML = Art.symbols();
-el.scene.innerHTML = Scene.markup();
 resume();
 
 })();
