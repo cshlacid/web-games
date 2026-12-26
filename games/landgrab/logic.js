@@ -20,21 +20,23 @@ const RADIUS = 1.15;
 const SAFE = 1.5;
 const REACH = 1.35;
 const TURN = 1.2;
+const HEAT = 0.5;
+const ANGER = 0.2;
 
 // 적은 셋이다. wander는 빈 땅을 떠돌고, hunter는 선을 긋는 동안 내 쪽으로 몸을 틀고,
 // crawler는 내 땅의 가장자리를 돈다. crawler는 빈 땅에 없어 땅을 가르는 데는 끼지 않으므로
 // 판마다 나머지 둘 가운데 하나는 있어야 한다 — 없으면 선 하나로 판이 끝난다.
 const STAGES = [
-  { photo: 'baker', foes: [['wander', 6]] },
-  { photo: 'gardener', foes: [['wander', 5], ['wander', 5]] },
-  { photo: 'harbor', foes: [['wander', 8], ['crawler', 8]] },
-  { photo: 'explorer', foes: [['hunter', 5]] },
-  { photo: 'farmer', foes: [['wander', 7], ['wander', 5], ['crawler', 8]] },
-  { photo: 'hanbok', foes: [['wander', 7], ['wander', 6], ['wander', 5]] },
-  { photo: 'winter', foes: [['hunter', 5], ['wander', 6]] },
-  { photo: 'drummer', foes: [['hunter', 5], ['wander', 6], ['crawler', 8]] },
-  { photo: 'beekeeper', foes: [['hunter', 5], ['hunter', 5]] },
-  { photo: 'astronaut', foes: [['hunter', 5], ['wander', 6], ['wander', 6], ['crawler', 8], ['crawler', 8]] },
+  { photo: 'baker', foes: [['wander', 7]] },
+  { photo: 'gardener', foes: [['wander', 6], ['wander', 6]] },
+  { photo: 'harbor', foes: [['wander', 9], ['crawler', 9]] },
+  { photo: 'explorer', foes: [['hunter', 6]] },
+  { photo: 'farmer', foes: [['wander', 8], ['wander', 7], ['crawler', 9]] },
+  { photo: 'hanbok', foes: [['wander', 8], ['wander', 7], ['wander', 6]] },
+  { photo: 'winter', foes: [['hunter', 6], ['wander', 7]] },
+  { photo: 'drummer', foes: [['hunter', 6], ['wander', 7], ['crawler', 9]] },
+  { photo: 'beekeeper', foes: [['hunter', 6], ['hunter', 6]] },
+  { photo: 'astronaut', foes: [['hunter', 6], ['wander', 7], ['wander', 7], ['crawler', 9], ['crawler', 9]] },
 ];
 
 function rng(seed) {
@@ -83,6 +85,7 @@ function create({ stage = 0, seed = 1, speed = 'normal' } = {}) {
     way: border(grid),
     total: (W - 2) * (H - 2),
     claimed: 0,
+    caught: 0,
     speed,
     player: { x: W >> 1, y: H - 1, dir: -1, t: 0, back: false },
     want: -1,
@@ -179,6 +182,12 @@ function blocked(grid, x, y, r) {
     || solid(grid, x + k, y + k) || solid(grid, x - k, y + k) || solid(grid, x + k, y - k) || solid(grid, x - k, y - k);
 }
 
+// 적이 움직이는 배속. 땅이 넓어질수록, 하나를 잡을 때마다 빨라진다 — 그대로 두면 적은 줄고 도망칠
+// 땅은 늘어 판의 뒤쪽이 앞쪽보다 쉬워진다. 빠르기 설정도 함께 탄다: 나만 빨라지면 빠름이 쉬움이 된다.
+function pace(state) {
+  return SPEEDS[state.speed] / SPEEDS.normal * (1 + HEAT * Math.min(1, ratio(state) / GOAL) + ANGER * state.caught);
+}
+
 function moveFoe(state, foe, dt) {
   if (foe.kind === 'crawler') { crawl(state, foe, dt); return; }
   if (foe.kind === 'hunter' && state.trail.length) chase(state, foe, dt);
@@ -226,6 +235,7 @@ function close(state) {
     caught.push(foe);
     return false;
   });
+  state.caught += caught.length;
   const before = state.claimed;
   state.claimed = state.total - (sizes[keep] || 0);
   for (const foe of homes.keys()) {
@@ -360,7 +370,8 @@ function tick(state, dt, events) {
     if (player.t >= 1 - 1e-9) { arrive(state, events); player.t = 0; }
   }
   if (state.over) return;
-  for (const foe of state.foes) moveFoe(state, foe, dt);
+  const fast = dt * pace(state);
+  for (const foe of state.foes) moveFoe(state, foe, fast);
   if (touched(state)) {
     hit(state);
     events.push({ type: 'hit' });
@@ -380,6 +391,6 @@ function step(state, dt) {
   return events;
 }
 
-const api = { W, H, OPEN, LAND, TRAIL, DX, DY, GOAL, LIVES, SPEEDS, RADIUS, STAGES, create, step, ratio, at };
+const api = { W, H, OPEN, LAND, TRAIL, DX, DY, GOAL, LIVES, SPEEDS, RADIUS, STAGES, create, step, ratio, pace, at };
 if (typeof module !== 'undefined') module.exports = api; else root.LandLogic = api;
 })(typeof window === 'undefined' ? globalThis : window);

@@ -49,6 +49,17 @@ test('두 적 사이를 가르면 좁은 쪽이 땅이 되고 거기 갇힌 적�
   assert.strictEqual(s.claimed, (L.W - 1 - 30) * (L.H - 2));
 });
 
+test('적은 땅이 넓어지고 하나를 잡을수록, 그리고 빠르기 설정을 따라 빨라진다', () => {
+  const s = still({ stage: 1 });
+  assert.strictEqual(L.pace(s), 1);
+  s.claimed = s.total * L.GOAL / 2;
+  const half = L.pace(s);
+  s.caught = 1;
+  assert.ok(half > 1 && L.pace(s) > half);
+  const fast = L.create({ speed: 'fast' });
+  assert.strictEqual(L.pace(fast), L.SPEEDS.fast / L.SPEEDS.normal);
+});
+
 test('자르고 나면 빈 땅은 언제나 한 덩어리다', () => {
   let cuts = 0;
   for (let seed = 1; seed <= 40; seed++) {
