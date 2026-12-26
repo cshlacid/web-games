@@ -23,6 +23,11 @@ const t = SharedI18n.t;
 function effectText(def) {
   const e = D.skillEffect(def);
   if (!e) return '';
+  return mainEffectText(e) + (e.alsoHeal ? t('hl.eff.alsoHeal', { heal: e.alsoHeal }) : '')
+    + (e.alsoCleanse ? t('hl.eff.cleanse') : '');
+}
+
+function mainEffectText(e) {
   if (e.code === 'hl.eff.ward') return t('hl.eff.ward', e);
   if (e.code === 'hl.eff.aura') {
     return t('hl.eff.aura', {

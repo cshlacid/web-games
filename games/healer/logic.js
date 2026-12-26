@@ -945,6 +945,23 @@ function resolveTarget(state, def, target) {
   return null;
 }
 
+// **정화는 회복하면서 약화를 걷어낸다.** 걸린 목록에서 강화가 아닌 것만 뺀다 — 강화까지
+// 지우면 아군의 노래가 정화에 끊긴다. 피 흘리기·저주 같은 지속 피해도 걷어낸다. 약화만 걷던
+// 때는 적이 거는 것 대부분이 도트라 정화를 들고 갈 까닭이 없었다. 지속 회복은 남긴다.
+function cleanse(state, unit) {
+  if (!unit) return;
+  if (unit.auras) unit.auras = unit.auras.filter((aura) => aura.buff);
+  if (state.dots.some((dot) => dot.targetUid === unit.uid && dot.omen === 'bane')) answered(state, 'bane', unit.uid);
+  state.dots = state.dots.filter((dot) => dot.targetUid !== unit.uid || dot.kind !== 'damage');
+}
+
+// 여럿을 함께 채운다. 셋 넘게 닿으면 파동에 답한 것이다.
+function healAround(state, caster, point, def, amount) {
+  const reached = alive(state, 'ally').filter((u) => dist(u, point) <= def.radius && u.hp < u.maxHp).length;
+  healSpread(state, caster, 'ally', point, def.radius, amount);
+  if (reached >= 3) answered(state, 'shock');
+}
+
 // 시전이 끝났을 때(즉시 시전이면 곧바로) 실제로 터지는 자리.
 //
 // 대상은 여기서 다시 찾는다 — 캐스팅하는 동안 대상이 움직였을 수 있다. 장판은
@@ -969,6 +986,10 @@ function resolvePlayerSkill(state, def, spot) {
 
   // 넉백은 종류가 아니라 얹는 값이다(`knock`) — 동료 스킬과 같은 규칙이다.
   if (def.knock && unit) knockback(state, caster, unit, def.knock);
+
+  // 걷어내기와 함께 채우기는 본 효과에 얹힌다. 노래가 회복을, 방패가 정화를 겸한다.
+  if (def.cleanse) cleanse(state, unit);
+  if (def.heal && def.targeting === 'area-ally') healAround(state, caster, point, def, heal(def.heal));
 
   // **강화·약화와 마나 나눔은 종류를 보고 가른다.** 나머지가 대상(`targeting`)으로
   // 갈리는 것과 다른 것은, 같은 "아군 하나"에도 회복·마나·강화가 함께 있기
@@ -1033,16 +1054,6 @@ function resolvePlayerSkill(state, def, spot) {
     }
   } else if (def.damage) applyDamage(state, caster, unit, harm(def.damage), false, def.school);
   else if (def.targeting === 'ally' && def.heal) {
-    // **정화는 회복하면서 약화를 걷어낸다.** 거는 것과 반대되는 일이라 오라를
-    // 만드는 자리가 아니라 지우는 자리를 따로 두지 않고, 걸린 목록에서 강화가
-    // 아닌 것만 뺀다 — 강화까지 지우면 아군의 노래가 정화에 끊긴다.
-    if (def.cleanse && unit && unit.auras) unit.auras = unit.auras.filter((aura) => aura.buff);
-    // 피 흘리기·저주 같은 지속 피해도 걷어낸다. 약화만 걷던 때는 적이 거는 것 대부분이
-    // 도트라(베기·주술·찢기·짓이기기) 정화를 들고 갈 까닭이 없었다. 지속 회복은 남긴다.
-    if (def.cleanse && unit) {
-      if (state.dots.some((dot) => dot.targetUid === unit.uid && dot.omen === 'bane')) answered(state, 'bane', unit.uid);
-      state.dots = state.dots.filter((dot) => dot.targetUid !== unit.uid || dot.kind !== 'damage');
-    }
     applyHeal(state, caster, unit, heal(def.heal));
   }
   else if (def.targeting === 'ally') {
@@ -1050,11 +1061,7 @@ function resolvePlayerSkill(state, def, spot) {
     answered(state, 'hunt', unit.uid);
   }
   else if (def.targeting === 'enemy') addDot(state, caster, unit, def, 'damage', harm(def.tick));
-  else if (def.targeting === 'area-ally' && def.heal) {
-    const reached = alive(state, 'ally').filter((u) => dist(u, point) <= def.radius && u.hp < u.maxHp).length;
-    healSpread(state, caster, 'ally', point, def.radius, heal(def.heal));
-    if (reached >= 3) answered(state, 'shock');
-  } else if (def.targeting === 'area-ally') {
+  else if (def.targeting === 'area-ally' && !def.heal) {
     addZone(state, caster, def, point.x, point.y, 'heal', heal(def.tick));
   } else if (def.targeting === 'area-enemy') {
     addZone(state, caster, def, point.x, point.y, 'damage', harm(def.tick));

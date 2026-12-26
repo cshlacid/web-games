@@ -1437,3 +1437,9 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; }
 .panel.fold { display: block; }
 .panel.fold > *:not(summary) + * { margin-top: 8px; }
 .omen-tag { font-size: 12px; }
+/* 스킬이 일곱까지 놓이면 한 줄로는 「치유의…」에서 잘려 무엇인지 알 수 없다. 두 줄까지 보인다. */
+.slot .sname { white-space: normal; word-break: keep-all; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-height: 2.3em; align-content: center; }
+@media (max-width: 375px) {
+  .slot .sname, .portraits.allies .pname { font-size: 9px; letter-spacing: -0.07em; }
+  .slot { padding-inline: 1px; }
+}

@@ -40,6 +40,14 @@ for (const id of Object.keys(O.BY_ID)) {
   const mine = D.heroSkillsOf('priest').filter((def) => O.answers(id, def));
   check(`${id}: 사제에게 답이 있다`, mine.length > 0, true);
 }
+// 상위 계열은 아래 계열을 거쳐야 앉으므로 그때 배운 것까지 제 손으로 친다. 보호막은 누구나 안다.
+for (const job of Object.keys(D.HERO_JOBS)) {
+  const line = [job, ...Object.keys((D.HERO_JOBS[job].need || {}).jobLevel || {})];
+  for (const id of Object.keys(O.BY_ID)) {
+    const mine = line.flatMap((one) => D.heroSkillsOf(one)).concat(D.PLAYER_SKILLS.ward);
+    check(`${job}: ${id}의 답이 있다`, mine.some((def) => O.answers(id, def)), true);
+  }
+}
 check('손길은 어느 수의 답도 아니다',
   Object.keys(O.BY_ID).some((id) => O.answers(id, D.PLAYER_SKILLS.touch)), false);
 
@@ -102,6 +110,17 @@ check('수를 적지 않은 판은 시계가 없다', make(undefined).omens, nul
   check('적 전부가 한 명을 본다', AI.alive(state, 'enemy').every((u) => u.tauntUid === mate.uid), true);
   L.castSkill(state, 'regen', { uid: mate.uid });
   check('지속 회복이 답이다', state.omens.stats.answered, 1);
+}
+
+// --- 얹힌 답 --------------------------------------------------------------
+for (const id of ['refrain', 'holyShield', 'blessing', 'dispel', 'purify']) {
+  const state = make(['bane'], { skills: [id] }); near(state);
+  const mate = mateOf(state);
+  land(state, 'bane', mate);
+  L.castSkill(state, id, { uid: mate.uid });
+  const cast = L.hero(state).cast;
+  if (cast) { cast.endsAt = state.t; L.tickCast(state, L.hero(state)); }
+  check(`${id}: 맹독을 걷어낸다`, [state.dots.some((dot) => dot.omen === 'bane'), state.omens.stats.answered], [false, 1]);
 }
 
 // --- 못 버틴 수 ----------------------------------------------------------

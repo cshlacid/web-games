@@ -6152,6 +6152,12 @@
       'hl.st.ward': '보호막',
       'hl.eff.ward': '{duration}초 동안 피해 {absorb}을 대신 받음',
       'hl.eff.cleanse': ' · 독과 약화 제거',
+      'hl.eff.alsoHeal': ' · {heal}씩 회복',
+      'healer.pskill.refrain.desc': '동료 하나의 마나를 채우고 독과 약화를 걷어낸다. 제 마나보다 많이 준다.',
+      'healer.pskill.anthem.desc': '기준점 주변 아군을 함께 회복하고 공격력을 올린다.',
+      'healer.pskill.holyShield.desc': '동료 하나의 독과 약화를 걷어내고 받는 피해를 줄인다. 자신에게도 걸 수 있다.',
+      'healer.pskill.blessing.desc': '동료 하나의 독과 약화를 걷어내고, 시간을 두고 회복한다.',
+      'healer.pskill.chorus.desc': '기준점 주변 아군의 체력과 마나를 함께 채운다.',
 
       'hl.x.title': '원정',
       'hl.x.now': '지금 갈 곳',

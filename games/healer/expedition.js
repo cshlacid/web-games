@@ -19,27 +19,27 @@ const s = 'scout', h = 'shaman', o = 'orc', x = 'hexer', z = 'zombie', g = 'ogre
 const PLAN = [
   { region: 'mine', stages: [
     [1, ['smash'], [[s, s], [s, s, s]]],
-    [1, ['smash'], [[s, s, s, s], [s, s, s, h]]],
+    [1, ['smash'], [[s, s, s, s], [s, s, s, s, h]]],
     [2, ['smash'], [[s, s, s, h], [s, s, s, s, h]]],
     [3, ['smash'], [[s, s, s, h], [s, s, s, s, h], [s, s, s, s]]],
-    [4, ['smash'], [[s, s, s, h], ['goblinKing', s, s, h]]],
+    [4, ['smash'], [[s, s, s, s, h], ['goblinKing', s, s, s, h]]],
   ] },
   { region: 'outpost', stages: [
     [4, ['shock'], [[s, s, s, h], [o, s, s, h]]],
-    [5, ['shock'], [[o, s, s, h], [o, o, s]]],
+    [5, ['shock'], [[o, s, s, h], [o, s, s, s]]],
     [6, ['shock', 'smash'], [[s, s, s, s, h], [o, o, s, h]]],
     [6, ['shock', 'smash'], [[o, s, s], [o, s, s, h], [o, o, s]]],
     [7, ['shock', 'smash'], [[o, o, h], ['captain', o, s, h]]],
   ] },
   { region: 'crypt', stages: [
-    [7, ['bane'], [[z, z, z], [z, z, z, z]]],
+    [7, ['bane'], [[z, z, z, z], [z, z, z, z]]],
     [8, ['bane'], [[z, z, z, z], [z, z, z, z, z]]],
     [9, ['bane', 'shock'], [[z, z, z, z], [z, z, z, z, z]]],
     [9, ['bane', 'smash'], [[z, z, z], [z, z, z, z], [z, z, z, z]]],
     [10, ['bane', 'shock', 'smash'], [[z, z, z, z], ['gravelord', z, z, z]]],
   ] },
   { region: 'camp', stages: [
-    [11, ['hunt'], [[o, s, s, x], [o, o, x]]],
+    [11, ['hunt'], [[o, s, s, x], [o, o, s, x]]],
     [11, ['hunt', 'smash'], [[o, o, x], [g, o, s, s]]],
     [12, ['hunt', 'shock'], [[o, s, s, x], [g, x, s], [g, o, s]]],
     [13, ['hunt', 'bane', 'smash'], [[g, x, s, s], [o, o, x], [g, g, s]]],

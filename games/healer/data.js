@@ -1533,13 +1533,16 @@ const PLAYER_SKILLS = {
   }),
   refrain: shared('refrain', {
     job: 'bard', unlock: 1, range: 36, cast: 0, type: '마나 나눔', targeting: 'ally',
-    mp: 10, cd: 10, mana: 34,
-    desc: '동료 하나의 마나를 채운다. 제 마나보다 많이 준다.',
+    // **독도 걷어낸다.** 음유시인과 성기사에게 맹독의 답이 없어, 계열을 바꾸면 사제에게서
+    // 해독을 배워 오지 않은 사람만 답 없는 단계를 만났다(승률이 사제보다 30%p 낮았다).
+    mp: 10, cd: 8, mana: 34, cleanse: 1,
+    desc: '동료 하나의 마나를 채우고 독과 약화를 걷어낸다. 제 마나보다 많이 준다.',
   }),
   anthem: shared('anthem', {
     job: 'bard', unlock: 2, range: 30, cast: 1.2, type: '광역 강화', targeting: 'area-ally',
-    mp: 26, cd: 24, stat: 'atk', mul: 1.18, duration: 12, radius: 26,
-    desc: '기준점 주변 아군의 공격력을 올린다.',
+    // 파동의 답이 되도록 회복을 얹고 자주 쓰게 했다. 노래가 걸려 있는 몫은 그대로라 배수를 낮췄다.
+    mp: 26, cd: 11, stat: 'atk', mul: 1.14, duration: 7, radius: 26, heal: 80,
+    desc: '기준점 주변 아군을 함께 회복하고 공격력을 올린다.',
   }),
   lament: shared('lament', {
     job: 'bard', unlock: 3, range: 42, cast: 1.0, type: '약화', targeting: 'enemy',
@@ -1585,7 +1588,7 @@ const PLAYER_SKILLS = {
   }),
   layHands: shared('layHands', {
     job: 'paladin', unlock: 1, range: 30, cast: 0.6, type: '개별 대상', targeting: 'ally',
-    mp: 14, cd: 2.2, heal: 100,
+    mp: 13, cd: 1.7, heal: 103,
     desc: '동료 하나를 조금 회복한다. 사제의 손길보다 훨씬 작다.',
   }),
   taunt: shared('taunt', {
@@ -1595,8 +1598,8 @@ const PLAYER_SKILLS = {
   }),
   holyShield: shared('holyShield', {
     job: 'paladin', unlock: 3, range: 26, cast: 0, type: '강화', targeting: 'ally',
-    mp: 20, cd: 18, stat: 'armor', mul: 0.84, duration: 12,
-    desc: '동료 하나가 받는 피해를 줄인다. 자신에게도 걸 수 있다.',
+    mp: 18, cd: 9, stat: 'armor', mul: 0.84, duration: 7, cleanse: 1,
+    desc: '동료 하나의 독과 약화를 걷어내고 받는 피해를 줄인다. 자신에게도 걸 수 있다.',
   }),
   oath: shared('oath', {
     job: 'paladin', unlock: 3, range: 0, cast: 1.6, type: '마나 회복', targeting: 'self',
@@ -1605,7 +1608,7 @@ const PLAYER_SKILLS = {
   }),
   radiance: shared('radiance', {
     job: 'paladin', unlock: 4, range: 32, cast: 1.2, type: '범위', targeting: 'area-ally',
-    mp: 26, cd: 9, heal: 62, radius: 18,
+    mp: 26, cd: 9, heal: 84, radius: 18,
     desc: '기준점 주변의 아군을 조금씩 회복한다.',
   }),
   hammer: shared('hammer', {
@@ -1717,8 +1720,8 @@ const PLAYER_SKILLS = {
   },
   blessing: shared('blessing', {
     job: 'crusader', unlock: 2, range: 32, cast: 0.8, type: '도트', targeting: 'ally',
-    mp: 28, cd: 8, tick: 34, interval: 1, duration: 8,
-    desc: '동료 하나에게 걸어 두면 시간을 두고 회복된다.',
+    mp: 28, cd: 8, tick: 34, interval: 1, duration: 8, cleanse: 1,
+    desc: '동료 하나의 독과 약화를 걷어내고, 시간을 두고 회복한다.',
   }),
   thorns: shared('thorns', {
     job: 'crusader', unlock: 4, range: 20, cast: 0, type: '도트', targeting: 'enemy',
@@ -1753,8 +1756,8 @@ const PLAYER_SKILLS = {
   }),
   chorus: {
     id: 'chorus', job: 'laureate', unlock: 2, kind: 'mana-area', range: 32, cast: 1.6, name: '합창', type: '광역 마나', targeting: 'area-ally',
-    mp: 20, cd: 22, mana: 40, radius: 24, icon: 'chorus',
-    desc: '기준점 주변 아군의 마나를 함께 채운다. 메아리보다 많이 준다.',
+    mp: 28, cd: 10, mana: 20, heal: 90, radius: 24, icon: 'chorus',
+    desc: '기준점 주변 아군의 체력과 마나를 함께 채운다.',
   },
   epic: {
     id: 'epic', job: 'laureate', unlock: 3, kind: 'buff-area', range: 32, cast: 1.4, name: '서사시', type: '광역 강화', targeting: 'area-ally',
@@ -1891,6 +1894,13 @@ function skillAt(def, level) {
 // 조각만 골라 돌려주고, main.js가 고른 언어로 엮는다.
 function skillEffect(def) {
   if (!def) return null;
+  // 본 효과에 얹힌 회복과 정화. 본 효과가 회복이면 제 문장에 이미 들어 있다.
+  const more = { alsoHeal: def.heal && (def.stat || def.mana) ? def.heal : 0, alsoCleanse: Boolean(def.cleanse && !def.heal) };
+  const main = mainEffect(def);
+  return main && Object.assign(main, more);
+}
+
+function mainEffect(def) {
   if (def.stat) return { code: 'hl.eff.aura', stat: def.stat, radius: def.radius, mul: def.mul, duration: def.duration, tick: def.tick };
   if (def.absorb) return { code: 'hl.eff.ward', absorb: def.absorb, duration: def.duration };
   if (def.mana && def.targeting === 'ally') return { code: 'hl.eff.manaAlly', mana: def.mana };
