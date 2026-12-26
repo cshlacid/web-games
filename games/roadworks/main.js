@@ -11,7 +11,8 @@ for (const id of ['field', 'board', 'label', 'tip', 'goals', 'fill', 'hold', 'mo
 const STORE = 'web-games.roadworks.missions';
 // 비공개 시험판만 처음부터 다 연다.
 const OPEN_ALL = false;
-const FAST = 3, SLOW = 0.2, PROOF = 8;
+// 확인은 3초에 끝낸다. 8배로 15초를 보였더니 길다는 말이 바로 나왔다(사용자가 지적함).
+const FAST = 3, SLOW = 0.2, PROOF = 40;
 const TOP = 18, FIT_H = 504;   // 위아래 빈 땅을 조금 잘라 도시를 키운다
 
 let save = {};
@@ -338,15 +339,17 @@ function frame(now) {
       const r = Mission.tick(mission, sim, Traffic.DT);
       if (r === 'step') {
         Traffic.setFlows(sim, net, Mission.flowsOf(stage, mission.step)); sim.replan = 0;
-        goals(); buttons(); RoadSound.play('step');
+        acc = 0; goals(); buttons(); RoadSound.play('step');
         tip(t('road.step', { n: stage.steps[mission.step].budget }), 5000);
       } else if (r === 'again') {
         const p = mission.report;
+        acc = 0;
         tip(p.full ? t('road.againFull', { all: Math.round(p.asked), out: Math.round(p.out) }) : t('road.again'), 6000); RoadSound.play('bad');
       } else if (r) { hudAt = 0; hud(now); end(r); acc = 0; break; }
     }
   }
-  for (const c of sim.done) { const p = net.nodes[c.to]; pop(p, Art.COLS[p.place.col]); }
+  // 빨리 감는 동안에는 도착 물결이 한꺼번에 쏟아져 건물을 가린다.
+  if (!mission.proof) for (const c of sim.done) { const p = net.nodes[c.to]; pop(p, Art.COLS[p.place.col]); }
   sim.done.length = 0;
   for (const p of ui.pops) p.t += dt;
   ui.pops = ui.pops.filter((p) => p.t < 0.7);
