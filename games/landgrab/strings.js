@@ -1,0 +1,46 @@
+// 이 게임에만 나오는 문구. 게임 이름과 헤더 공통 문구는 shared/strings.js에 있다.
+//
+// **알파라 한국어만 있다**(저장소 규칙). 다른 언어에서는 엔진이 한국어로 내린다.
+(function () {
+  SharedI18n.add({
+    ko: {
+      'meta.desc': '적을 피해 선을 긋고 땅을 넓혀 숨은 사진을 찾는 아케이드 게임',
+      'landgrab.board': '땅따먹기 판',
+      'landgrab.menu': '멈춤과 설정',
+      'landgrab.restart': '처음부터',
+      'landgrab.resume': '계속하기',
+      'landgrab.pick': '판 고르기',
+      'landgrab.speed': '빠르기',
+      'landgrab.slow': '느림',
+      'landgrab.normal': '보통',
+      'landgrab.fast': '빠름',
+      'landgrab.foes': '적',
+      'landgrab.foe.wander': '빈 땅을 떠돌아요. 긋고 있는 선에 닿으면 목숨을 잃어요.',
+      'landgrab.foe.hunter': '선을 긋는 동안 쫓아와요. 짧게 자르세요.',
+      'landgrab.foe.crawler': '경계선을 따라 돌아요. 달아나거나 선을 그어 비키세요.',
+      'landgrab.rule': '두 적 사이를 가르면 좁은 쪽이 내 땅이 되고, 거기 갇힌 적은 잡혀요. 온 길로 되돌아가면 선이 감겨요.',
+      'landgrab.tip0': '화면 아무 데나 대고 미세요. 땅 끝에서 그쪽으로 더 밀면 선을 그어요.',
+      'landgrab.tip1': '두 적 사이를 가르면 좁은 쪽이 내 땅이 되고, 거기 갇힌 적은 잡혀요.',
+      'landgrab.tip2': '노란 적은 경계선을 따라 돌아요. 다가오면 빈 땅으로 선을 그어 비키세요.',
+      'landgrab.tip3': '붉은 적은 선을 긋는 동안 쫓아와요. 짧게 자르세요.',
+      'landgrab.start': '밀면 시작해요.',
+      'landgrab.again': '밀면 이어져요.',
+      'landgrab.stage': '{n}판',
+      'landgrab.share': '차지한 땅 {n}%, 목표 75%',
+      'landgrab.lives': '남은 목숨 {n}',
+      'landgrab.lost': '목숨을 다 썼어요',
+      'landgrab.won': '사진을 찾았어요',
+      'landgrab.all': '사진 {n}장을 모두 찾았어요',
+      'landgrab.left': '목표까지 {n}% 남았어요',
+      'landgrab.seconds': '{s}초',
+      'landgrab.minutes': '{m}분 {s}초',
+      'landgrab.retry': '다시 하기',
+      'landgrab.next': '다음 판',
+      'landgrab.caught': '잡았다',
+      'landgrab.caughtMany': '{n}마리 잡음',
+      'landgrab.found': '찾은 사진 {n}/{all}',
+      'landgrab.cardNew': '{n}판, 아직 못 찾음',
+      'landgrab.cardWon': '{n}판, 찾음, 남긴 목숨 {best}',
+    },
+  });
+})();

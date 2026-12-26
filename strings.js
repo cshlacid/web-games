@@ -6,6 +6,8 @@
       'hub.lang': '언어',
       'hub.alpha': '알파',
       'hub.alphaNote': '아직 다듬는 중입니다. 규칙과 균형이 바뀔 수 있어요.',
+      'hub.trash': '휴지통',
+      'hub.trashNote': '내려놓은 게임입니다. 열면 그대로 할 수 있어요.',
 
       'desc.2048': '숫자 합치기',
       'desc.kkodle': '한글 단어 맞히기',
@@ -39,6 +41,7 @@
       'desc.eyesbelow': '숫자를 읽고 약한 괴물부터 잡으며 내려가는 던전',
       'desc.tickworld': '쉬지 않고 흐르는 시간 속을 모험하기',
       'desc.roomsort': '어질러진 방에서 물건을 찾아 상자에 담기',
+      'desc.landgrab': '적을 피해 선을 긋고 땅을 넓혀 숨은 사진 찾기',
       'desc.knit': '실타래를 골라 올려 뜨개 그림 완성하기',
 
       'daily.title': '오늘의 도전',
@@ -55,6 +58,8 @@
       'hub.lang': 'Language',
       'hub.alpha': 'Alpha',
       'hub.alphaNote': 'Still being polished — rules and balance may change.',
+      'hub.trash': 'Trash',
+      'hub.trashNote': 'Games set aside. You can still open and play them.',
 
       'desc.2048': 'Merge the numbers',
       'desc.kkodle': 'Guess the Korean word',
@@ -102,6 +107,8 @@
       'hub.lang': '言語',
       'hub.alpha': 'アルファ',
       'hub.alphaNote': 'まだ調整中です。ルールやバランスが変わることがあります。',
+      'hub.trash': 'ゴミ箱',
+      'hub.trashNote': 'いったん外したゲームです。開けば今までどおり遊べます。',
 
       'desc.2048': '数字を合わせる',
       'desc.kkodle': 'ハングルの単語を当てる',
@@ -149,6 +156,8 @@
       'hub.lang': '语言',
       'hub.alpha': '内测',
       'hub.alphaNote': '仍在打磨中，规则和平衡可能会变。',
+      'hub.trash': '回收站',
+      'hub.trashNote': '已搁置的游戏，打开后仍然可以玩。',
 
       'desc.2048': '合并数字',
       'desc.kkodle': '猜韩语单词',
@@ -196,6 +205,8 @@
       'hub.lang': '語言',
       'hub.alpha': '內測',
       'hub.alphaNote': '仍在打磨中，規則與平衡可能會變。',
+      'hub.trash': '資源回收筒',
+      'hub.trashNote': '已擱置的遊戲，打開後仍然可以玩。',
 
       'desc.2048': '合併數字',
       'desc.kkodle': '猜韓語單字',
@@ -243,6 +254,8 @@
       'hub.lang': 'Idioma',
       'hub.alpha': 'Alfa',
       'hub.alphaNote': 'Aún en desarrollo: las reglas y el equilibrio pueden cambiar.',
+      'hub.trash': 'Papelera',
+      'hub.trashNote': 'Juegos apartados. Aún puedes abrirlos y jugar.',
 
       'desc.2048': 'Combina los números',
       'desc.kkodle': 'Adivina la palabra coreana',
