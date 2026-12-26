@@ -1,0 +1,79 @@
+/* 색은 흙 운동장과 분필이다. 숨은 그림이 가장 선명해야 하므로 나머지는 흙빛 하나로 둔다. */
+:root { color-scheme: dark; --clay: #4a2418; --deep: #341710; --chalk: #fff6e4; --stone: #19c7b1; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body {
+  margin: 0; overflow: hidden; background: var(--clay); color: var(--chalk);
+  font: 16px/1.4 system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  display: flex; flex-direction: column; height: 100dvh;
+}
+header { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 10px; background: var(--deep);
+  padding: calc(6px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 6px calc(12px + env(safe-area-inset-left)); }
+h1 { font-size: 18px; margin: 0; white-space: nowrap; line-height: 1.2; }
+button { font: inherit; color: inherit; border: 0; cursor: pointer; border-radius: 12px; min-height: 44px; background: var(--clay); font-weight: 700; }
+button:active { transform: scale(.97); }
+button:focus-visible { outline: 3px solid var(--stone); outline-offset: 2px; }
+svg { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.back { justify-self: start; display: flex; align-items: center; min-height: 44px; padding: 0 12px 0 4px; color: inherit; text-decoration: none; white-space: nowrap; }
+.back:focus-visible { outline: 3px solid var(--stone); outline-offset: 2px; border-radius: 12px; }
+/* 두 단추가 붙어 있어 멈추려다 소리를 끄지 않게 사이를 띄운다. */
+.tools { justify-self: end; display: flex; gap: 10px; }
+.tools button { width: 46px; padding: 0; display: grid; place-items: center; }
+.tools svg { width: 24px; height: 24px; }
+#sound svg { stroke-width: 2; }
+#sound[aria-pressed=true] .off, #sound[aria-pressed=false] .on { display: none; }
+#sound[aria-pressed=false] { color: #c9a184; }
+
+main { position: relative; flex: 1; min-height: 0; }
+/* 판과 그 아래 빈자리가 모두 손가락을 받는다. 그래서 이 안에는 단추를 두지 않는다. */
+.field { position: absolute; inset: 0; touch-action: none; display: flex; flex-direction: column; align-items: center; overflow: hidden; }
+.field * { touch-action: none; }
+.hud { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 560px; padding: 9px 14px; font-variant-numeric: tabular-nums; }
+#stageName { font-size: 18px; white-space: nowrap; }
+.bar { flex: 1; height: 12px; border-radius: 6px; background: var(--deep); overflow: hidden; }
+.bar i { display: block; height: 100%; transform-origin: left; transform: scaleX(0); background: var(--stone); transition: transform .3s; }
+.score { white-space: nowrap; }
+.score b { display: inline-block; min-width: 2.4em; text-align: right; font-size: 18px; }
+#lives, .stones { display: flex; gap: 4px; }
+#lives i, .stones i { width: 15px; height: 13px; border-radius: 50% 50% 45% 45%; background: var(--stone); border: 2px solid var(--chalk); transition: transform .3s, opacity .3s; }
+#lives i.gone, .stones i.gone { background: none; opacity: .4; transform: scale(.75); }
+#board { display: block; flex: none; }
+#tip { margin: 0; padding: 10px 16px; text-align: center; max-width: 30em; text-wrap: balance; }
+#tip, .sheet p, .foes { word-break: keep-all; overflow-wrap: anywhere; }
+#thumb { position: absolute; left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 3px solid var(--chalk); border-radius: 50%; opacity: .55; pointer-events: none; }
+#thumb.guide i { animation: guide 2.4s ease-in-out infinite; }
+@keyframes guide { 0%, 15% { transform: none; } 40%, 60% { transform: translateX(26px); } 85%, 100% { transform: none; } }
+#thumb i { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: var(--chalk); }
+
+/* 드러난 사진이 이 판의 보상이라 가운데를 덮지 않고 엄지 자리에 놓는다. */
+.end { position: absolute; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(380px, calc(100% - 24px)); padding: 12px; border-radius: 18px; background: var(--deep); text-align: center; animation: rise .25s ease-out; }
+@keyframes rise { from { transform: translate(-50%, 16px); opacity: 0; } }
+[hidden] { display: none !important; }
+.end p { margin: 0; }
+#endTitle { font-size: 20px; font-weight: 800; line-height: 1.3; text-wrap: balance; }
+#endText { display: flex; justify-content: center; align-items: center; gap: 10px; }
+.row { display: flex; gap: 8px; margin-top: 10px; }
+.row button { flex: 1; min-height: 50px; }
+.row .main { flex: 1.6; background: var(--chalk); color: var(--deep); }
+
+.sheet-layer { --sheet-bg: var(--deep); --line: #a37146; }
+.sheet-panel .sheet { padding: 0 16px 18px; }
+.sheet .row { margin-top: 4px; }
+h2 { font-size: 16px; margin: 18px 0 8px; }
+h2 b { font: inherit; font-weight: 700; }
+h2 span { font-weight: 400; margin-left: 6px; }
+.stages { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.stages button { position: relative; aspect-ratio: 8 / 9; padding: 0; min-height: 0; overflow: hidden; background: var(--clay) center / cover; font-size: 20px; font-variant-numeric: tabular-nums; }
+.stages button[aria-current=true] { box-shadow: 0 0 0 3px var(--chalk); }
+.stages .won span { position: absolute; left: 0; top: 0; padding: 1px 7px; border-radius: 0 0 10px 0; background: var(--deep); font-size: 14px; }
+.stages .stones { position: absolute; left: 0; right: 0; bottom: 4px; justify-content: center; gap: 2px; }
+.stages .stones i { width: 12px; height: 10px; border-width: 1.5px; }
+.stages .stones .gone { display: none; }
+.pick { display: flex; background: var(--clay); border-radius: 14px; padding: 3px; }
+.pick button { flex: 1; background: none; font-weight: 400; }
+.pick button[aria-pressed=true] { background: var(--chalk); color: var(--deep); font-weight: 700; }
+.foes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.foes li { display: flex; align-items: center; gap: 12px; }
+.foes svg { flex: none; width: 30px; height: 30px; stroke: none; }
+.sheet > p { margin: 14px 0 0; }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }

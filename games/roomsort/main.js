@@ -22,7 +22,7 @@ const FIRST_MODE = 'kind';
 const LEVEL_LABEL = { easy: 'ui.easy', normal: 'ui.medium', hard: 'ui.hard' };
 // 두던 판은 씨앗과 누른 순서만 남기고 다시 만들어 이어 간다. 그림이나 생성기가 바뀌면 같은
 // 씨앗에서 다른 방이 나오므로, 그때는 이 숫자를 올려 옛 판을 버린다.
-const SAVE_VERSION = 3;
+const SAVE_VERSION = 4;
 
 // 이만큼 누르고 있으면 집지 않고 이름을 보인다.
 const HOLD_MS = 380;

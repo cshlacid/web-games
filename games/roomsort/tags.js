@@ -5,7 +5,7 @@
 // **누가 봐도 같은 답이 나오는 분류만 쓴다.** 그림의 세 가지 모양이 모두 맞아야 하고(탁상시계는 하나가
 // 네모라 "동그란 것"에 못 든다), 어느 분류인지 분명하지 않은 물건은 이 방식에서 뺀다. "방 장식"과
 // "손잡이 달린 것"도 있었는데, 무엇이 장식인지와 촛대나 배낭 고리도 손잡이인지가 사람마다 달라 뺐다.
-// 돋보기는 테만 동그랗고 자루가 있어 "동그란 것"에 넣지 않는다.
+// 돋보기와 선풍기는 머리만 동그래서 "동그란 것"인지 말이 갈린다. 그래서 둘 다 뺐다.
 (function (root) {
   const KINDS = {
     teddy: ['toy'], car: ['toy'], duck: ['toy'], rocket: ['toy'], die: ['toy'],
@@ -17,6 +17,13 @@
     headphones: ['wear', 'electric'],
     camera: ['electric'], lamp: ['electric', 'light'], bulb: ['electric', 'light'],
     candle: ['light'], globe: ['round'],
+    train: ['toy'], dino: ['toy'], kite: ['toy'], yoyo: ['toy', 'round'],
+    icecream: ['snack'], pizza: ['snack'], banana: ['snack'], watermelon: ['snack'], strawberry: ['snack'],
+    cookie: ['snack', 'round'], orange: ['snack', 'round'],
+    eraser: ['school'], paintbrush: ['school'], glue: ['school'], stapler: ['school'],
+    glove: ['wear'], scarf: ['wear'], tshirt: ['wear'], crown: ['wear'],
+    phone: ['electric'], radio: ['electric'], hairdryer: ['electric'], flashlight: ['electric', 'light'],
+    lantern: ['light'], coin: ['round'], record: ['round'],
   };
 
   // 표지는 색과 그림을 함께 쓴다. 색만으로 가르면 색을 구분하기 어려운 사람이 일곱을 못 가린다.
