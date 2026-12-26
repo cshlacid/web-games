@@ -427,6 +427,7 @@ function frame(now) {
   }
   if (mode === 'ready' && reader.dir >= 0) {
     mode = 'play';
+    if (finger === null) thumb.hidden = true;
     $('tip').style.visibility = 'hidden';
   }
   if (mode === 'play') {
@@ -491,7 +492,10 @@ addEventListener('keydown', (event) => {
   held = event.key;
   reader.cancel();
   reader.start(0, 0);
-  reader.move(...ARROWS[event.key]);
+  // 한 번은 방향, 한 번은 일부러 민 몫이다. 한 번에 다 밀면 땅 끝에서 선이 시작되지 않는다.
+  const [x, y] = ARROWS[event.key];
+  reader.move(x / 2, y / 2);
+  reader.move(x, y);
 });
 addEventListener('keyup', (event) => {
   if (event.key !== held) return;
