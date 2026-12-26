@@ -74,7 +74,7 @@ h1 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; whit
 .back:hover { opacity: 1; }
 
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.picker, .tools { display: flex; gap: 4px; }
+.picker, .tools, .picks { display: flex; gap: 4px; }
 .pick, .tool {
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -92,7 +92,9 @@ h1 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; whit
 .tool { display: inline-flex; align-items: center; gap: 4px; padding: 0 7px; }
 .tool-icon { display: inline-flex; line-height: 0; }
 .tool-icon svg { width: 16px; height: 16px; }
+@media (max-width: 439px) { .tool.small .tool-label { display: none; } }
 @media (max-width: 379px) { .tool-label { display: none; } }
+@media (max-width: 339px) { .pick { padding: 0 7px; } [data-mode="tags"] .box .box-name { font-size: 11px; } }
 
 /* --- 상자 --- */
 
@@ -143,6 +145,13 @@ h1 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; whit
 .next svg { width: 30px; height: 30px; display: block; }
 .next-item { width: 32px; height: 31px; display: grid; place-items: center; }
 
+/* 분류 상자는 그림 자리를 줄여 두 줄짜리 이름이 들어가게 한다. */
+.box .badge { width: 28px; height: 28px; }
+[data-mode="tags"] .box { grid-template-columns: 28px minmax(0, 1fr); padding-right: 3px; }
+[data-mode="tags"] .box-name { font-size: 12px; }
+.next .badge { width: 26px; height: 26px; }
+[data-mode="kind"] [data-only="tags"], [data-mode="tags"] [data-only="kind"] { display: none; }
+
 /* --- 보관대 --- */
 
 .rack {
@@ -153,8 +162,10 @@ h1 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; whit
   border-radius: 8px;
   background: var(--wood);
 }
-.slot { aspect-ratio: 1; max-height: 48px; width: 100%; border-radius: 5px; background: var(--slot); display: grid; place-items: center; }
+.slot { aspect-ratio: 1; max-height: 48px; width: 100%; position: relative; border-radius: 5px; background: var(--slot); display: grid; place-items: center; }
 .slot svg { width: 88%; height: 88%; display: block; }
+.slot .badges { position: absolute; left: 3px; bottom: 3px; display: flex; gap: 2px; }
+.slot .badge { width: 17px; height: 17px; border-radius: 5px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.75); }
 .rack.tight { box-shadow: 0 0 0 3px #e0523f; }
 .rack.shake { animation: shake 0.3s; }
 
@@ -205,11 +216,14 @@ h1 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; whit
 
 .name-tag {
   position: absolute; z-index: 1; transform: translate(-50%, -100%);
-  padding: 6px 12px; border-radius: 999px;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 6px 12px; border-radius: 14px;
   background: #2f2a33; color: #ffffff;
   font-size: 15px; font-weight: 800; white-space: nowrap; pointer-events: none;
 }
 .name-tag[hidden] { display: none; }
+.tag-line { display: flex; align-items: center; gap: 5px; font-size: 13px; }
+.tag-line .badge { width: 17px; height: 17px; }
 
 .flyer { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; }
 .flyer svg { width: 100%; height: 100%; display: block; }
@@ -232,6 +246,9 @@ h1 { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; whit
 }
 .btn.ghost { background: none; color: var(--fg); border-color: var(--line); }
 .help-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.55; }
+.tag-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 1.5; }
+.tag-list li { display: flex; gap: 8px; }
+.tag-list .badge { flex: none; width: 22px; height: 22px; }
 button:focus-visible, a:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {

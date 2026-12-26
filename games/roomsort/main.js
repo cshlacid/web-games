@@ -3,6 +3,7 @@
 (function () {
 
 const Art = window.RoomArt;
+const Tags = window.RoomTags;
 const Scene = window.RoomScene;
 const Rules = window.RoomRules;
 const G = window.RoomGenerator;
@@ -14,6 +15,10 @@ const $ = (id) => document.getElementById(id);
 const LEVEL_KEY = 'web-games.roomsort.level';
 const GAME_KEY = 'web-games.roomsort.game';
 const ROOM_KEY = 'web-games.roomsort.room';
+const MODE_KEY = 'web-games.roomsort.mode';
+// 상자에 물건 이름을 적는 방식(kind)과 분류를 적는 방식(tags).
+const MODES = ['kind', 'tags'];
+const FIRST_MODE = 'kind';
 const LEVEL_LABEL = { easy: 'ui.easy', normal: 'ui.medium', hard: 'ui.hard' };
 // 두던 판은 씨앗과 누른 순서만 남기고 다시 만들어 이어 간다. 그림이나 생성기가 바뀌면 같은
 // 씨앗에서 다른 방이 나오므로, 그때는 이 숫자를 올려 옛 판을 버린다.
@@ -29,7 +34,7 @@ const PACK_MS = 420;
 const TOAST_MS = 3600;
 
 const el = {
-  levels: $('levels'), hint: $('hint'), restart: $('restart'), newGame: $('new-game'),
+  levels: $('levels'), mode: $('mode'), tagList: $('tag-list'), nextBox: $('next'), hint: $('hint'), restart: $('restart'), newGame: $('new-game'),
   boxes: [...document.querySelectorAll('.box')], next: [...document.querySelectorAll('.next-item')],
   rack: $('rack'), wrap: $('wrap'), room: $('room'), defs: $('room-defs'), scene: $('scene'),
   items: $('items'), marks: $('marks'), tag: $('name-tag'), unzoom: $('unzoom'), toast: $('toast'),
@@ -45,10 +50,14 @@ const save = (key, value) => { try { localStorage.setItem(key, value); } catch {
 
 const game = {
   level: G.LEVELS[load(LEVEL_KEY)] ? load(LEVEL_KEY) : 'easy',
+  mode: MODES.includes(load(MODE_KEY)) ? load(MODE_KEY) : FIRST_MODE,
   puzzle: null,
   state: null,
   taps: [],
   hints: 0,
+  // 들어갈 상자가 둘이라 고르기를 기다리는 물건과, 힌트가 짚어 준 물건과 상자.
+  ask: null,
+  tip: null,
   nodes: [],
   // 규칙은 누르는 순간 다 끝나 있고, 화면은 물건이 날아가 닿는 것을 기다려 뒤따라간다. 화면이
   // 어디까지 보였는지를 따로 든다.
@@ -57,6 +66,10 @@ const game = {
 };
 
 const icon = (kind, variant) => `<svg viewBox="-3 -3 70 70" aria-hidden="true"><use href="#${Art.symbolId(kind, variant)}" x="-3" y="-3" width="70" height="70"/></svg>`;
+const badge = (tag) => `<svg class="badge" viewBox="0 0 32 32" aria-hidden="true"><use href="#${Tags.symbolId(tag)}"/></svg>`;
+const byTag = () => game.mode === 'tags';
+// 상자의 이름. 방식에 따라 물건 이름이거나 분류 이름이다.
+const boxName = (kind) => t(byTag() ? `roomsort.tag.${kind}` : `roomsort.kind.${kind}`);
 const nameOf = (kind) => t(`roomsort.kind.${kind}`);
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
@@ -66,13 +79,15 @@ function open(level, seed, room, taps, hints) {
   game.level = level;
   if (game.room !== room) { game.room = room; el.scene.innerHTML = Scene.markup(room); }
   save(LEVEL_KEY, level);
-  if (!game.puzzle || game.puzzle.seed !== seed || game.puzzle.level !== level) game.puzzle = G.build(level, seed);
+  const made = `${game.mode}/${level}/${seed}`;
+  if (game.made !== made) { game.puzzle = G.build(level, seed, game.mode); game.made = made; }
   game.state = Rules.create(game.puzzle);
   game.taps = [];
   game.hints = hints || 0;
   game.round++;
-  for (const i of taps || []) {
-    if (Rules.take(game.state, i).ok) game.taps.push(i);
+  for (const tap of taps || []) {
+    const [i, slot] = Array.isArray(tap) ? tap : [tap];
+    if (Rules.take(game.state, i, slot).ok) game.taps.push(tap);
   }
   const { state } = game;
   game.view = {
@@ -86,6 +101,8 @@ function open(level, seed, room, taps, hints) {
   el.rack.style.setProperty('--slots', game.puzzle.rack);
   resetZoom();
   buildLevels();
+  document.body.dataset.mode = game.mode;
+  el.mode.setAttribute('aria-pressed', String(byTag()));
   drawRoom();
   state.open.forEach((box, slot) => drawBox(slot, box));
   drawNext();
@@ -105,13 +122,14 @@ function newGame(level) {
 }
 
 function keep() {
-  save(GAME_KEY, JSON.stringify({ v: SAVE_VERSION, level: game.level, seed: game.puzzle.seed, room: game.room, taps: game.taps, hints: game.hints }));
+  save(GAME_KEY, JSON.stringify({ v: SAVE_VERSION, mode: game.mode, level: game.level, seed: game.puzzle.seed, room: game.room, taps: game.taps, hints: game.hints }));
 }
 
 function resume() {
   try {
     const old = JSON.parse(load(GAME_KEY) || 'null');
     if (old && old.v === SAVE_VERSION && G.LEVELS[old.level] && Array.isArray(old.taps)) {
+      if (MODES.includes(old.mode)) game.mode = old.mode;
       open(old.level, old.seed, old.room || Scene.NAMES[0], old.taps, old.hints);
       if (game.state.status === 'play') return;
     }
@@ -154,16 +172,17 @@ function drawBox(slot, box, fresh) {
   const node = el.boxes[slot];
   node.className = box ? 'box' : 'box empty';
   node.innerHTML = box
-    ? `${icon(box.kind, 0)}<span class="box-text"><span class="box-name">${nameOf(box.kind)}</span><span class="box-count">${box.have}/${box.need}</span></span>`
+    ? `${byTag() ? badge(box.kind) : icon(box.kind, 0)}<span class="box-text"><span class="box-name">${boxName(box.kind)}</span><span class="box-count">${box.have}/${box.need}</span></span>`
     : '';
   if (fresh && box) replay(node, 'fresh');
+  if (game.ask && game.ask.slots.includes(slot)) node.classList.add('want');
 }
 
 function drawNext() {
   const list = game.puzzle.boxes.slice(game.view.opened, game.view.opened + Rules.PREVIEW);
   el.next.forEach((node, i) => {
-    node.innerHTML = list[i] ? icon(list[i].kind, 0) : '';
-    if (list[i]) { node.setAttribute('role', 'img'); node.setAttribute('aria-label', nameOf(list[i].kind)); }
+    node.innerHTML = list[i] ? (byTag() ? badge(list[i].kind) : icon(list[i].kind, 0)) : '';
+    if (list[i]) { node.setAttribute('role', 'img'); node.setAttribute('aria-label', boxName(list[i].kind)); }
     else { node.removeAttribute('role'); node.removeAttribute('aria-label'); }
   });
 }
@@ -173,16 +192,21 @@ function drawRack() {
   const slots = [];
   for (let i = 0; i < game.puzzle.rack; i++) {
     const item = game.puzzle.items[rack[i]];
-    slots.push(`<span class="slot">${item ? icon(item.kind, item.variant) : ''}</span>`);
+    slots.push(`<span class="slot">${item ? icon(item.kind, item.variant) : ''}${item && item.tags ? `<span class="badges">${item.tags.map(badge).join('')}</span>` : ''}</span>`);
   }
   el.rack.innerHTML = slots.join('');
   el.rack.classList.toggle('tight', game.state.status === 'play' && game.state.rack.length >= game.puzzle.rack - 1);
 }
 
+const boxesLeft = (state) => state.puzzle.boxes.length - state.next + state.open.filter(Boolean).length;
+
 let toastTimer = null;
 function say(text) {
   clearTimeout(toastTimer);
-  el.toast.textContent = text || t('roomsort.left', { count: game.state.left });
+  const { state } = game;
+  el.toast.textContent = text || (byTag()
+    ? t('roomsort.leftBoxes', { count: boxesLeft(state) })
+    : t('roomsort.left', { count: state.left }));
   if (text) toastTimer = setTimeout(() => say(''), TOAST_MS);
 }
 
@@ -282,13 +306,15 @@ function land(e, round) {
   Sound.play('drop');
 }
 
-function takeItem(i) {
+function takeItem(i, want) {
   const { state, puzzle } = game;
   const from = rectOf(i);
-  const res = Rules.take(state, i);
+  const { tip } = game;
+  const res = Rules.take(state, i, want ?? (tip && tip.item === i ? tip.slot : undefined));
   clearMarks();
   if (!res.ok) {
     if (res.why === 'over') return;
+    if (res.why === 'choose') { askBox(i, res.slots); return; }
     Sound.play('no');
     if (game.nodes[i]) replay(game.nodes[i], 'shake');
     if (res.why === 'covered') {
@@ -303,14 +329,32 @@ function takeItem(i) {
     return;
   }
   Sound.play('pick');
-  game.taps.push(i);
+  game.taps.push(byTag() ? [i, res.events[0].slot ?? -1] : i);
   keep();
   if (game.nodes[i]) { game.nodes[i].remove(); game.nodes[i] = null; }
   show(res.events, from);
   const room = puzzle.rack - state.rack.length;
   const stored = res.events[0].type === 'rack';
+  const { saved } = res.events[0];
+  if (saved && state.status === 'play') { say(t('roomsort.saved', { item: nameOf(puzzle.items[i].kind), tag: boxName(saved) })); return; }
   say(state.status !== 'play' || !stored ? '' : room === 1 ? t('roomsort.tight') : room === 0 ? t('roomsort.last') : '');
   if (state.status !== 'play') finish();
+}
+
+// 두 상자에 다 맞는 물건은 어디에 넣을지 물어본다. 방의 다른 곳을 누르면 없던 일이 된다.
+function askBox(i, slots) {
+  game.ask = { item: i, slots };
+  Sound.play('click');
+  light(i);
+  for (const slot of slots) el.boxes[slot].classList.add('want');
+  say(t('roomsort.choose', { item: nameOf(game.puzzle.items[i].kind) }));
+}
+
+function light(i) {
+  const item = game.puzzle.items[i];
+  game.nodes[i].classList.add('lit');
+  const r = 36 * item.scale;
+  el.marks.innerHTML = ['halo-edge', 'halo'].map((c) => `<circle class="${c}" cx="${item.x}" cy="${item.y}" r="${r}"/>`).join('');
 }
 
 // 마지막 물건이 상자에 들어가고 상자가 닫히는 것까지 보고 나서 안내를 덮는다.
@@ -321,8 +365,13 @@ function finish() {
     const win = state.status === 'win';
     Sound.play(win ? 'win' : 'lose');
     el.resultTitle.textContent = t(win ? 'roomsort.winTitle' : 'roomsort.loseTitle');
-    el.resultNote.textContent = win
-      ? t(game.hints ? 'roomsort.winHints' : 'roomsort.winNote', { items: puzzle.items.length, boxes: puzzle.boxes.length, hints: game.hints })
+    const count = { items: puzzle.items.length, boxes: puzzle.boxes.length, hints: game.hints, left: state.left };
+    if (byTag()) {
+      el.resultNote.textContent = win
+        ? t(game.hints ? 'roomsort.winTagsHints' : 'roomsort.winTags', count)
+        : t('roomsort.loseTags', { left: boxesLeft(state) });
+    } else el.resultNote.textContent = win
+      ? t(game.hints ? 'roomsort.winHints' : 'roomsort.winNote', count)
       : t('roomsort.loseNote', { left: state.left });
     el.result.hidden = false;
   });
@@ -331,6 +380,8 @@ function finish() {
 // --- 힌트 ---
 
 function clearMarks() {
+  game.ask = null;
+  game.tip = null;
   el.marks.replaceChildren();
   for (const node of el.items.querySelectorAll('.lit')) node.classList.remove('lit');
   for (const box of el.boxes) box.classList.remove('want');
@@ -350,13 +401,14 @@ function showHint() {
   const name = nameOf(item.kind);
   // 키워 둔 화면 밖을 짚으면 보이지 않는다.
   resetZoom();
-  game.nodes[found.item].classList.add('lit');
-  const r = 36 * item.scale;
-  el.marks.innerHTML = ['halo-edge', 'halo'].map((c) => `<circle class="${c}" cx="${item.x}" cy="${item.y}" r="${r}"/>`).join('');
+  light(found.item);
   if (found.code === 'fit') {
-    const slot = state.open.findIndex((box) => box && box.kind === item.kind);
+    const slot = found.slot ?? state.open.findIndex((box) => box && box.kind === item.kind);
     el.boxes[slot].classList.add('want');
-    say(t('roomsort.hintFit', { item: name }));
+    if (byTag()) {
+      game.tip = { item: found.item, slot };
+      say(t('roomsort.hintTag', { item: name, tag: boxName(state.open[slot].kind) }));
+    } else say(t('roomsort.hintFit', { item: name }));
   } else if (found.target != null) {
     say(t('roomsort.hintDig', { target: nameOf(puzzle.items[found.target].kind), over: name }));
   } else {
@@ -428,9 +480,10 @@ function dropPress() {
 
 function showName(i, px, py) {
   const box = el.wrap.getBoundingClientRect();
-  el.tag.textContent = nameOf(game.puzzle.items[i].kind);
+  const item = game.puzzle.items[i];
+  el.tag.innerHTML = `<span>${nameOf(item.kind)}</span>${(item.tags || []).map((tag) => `<span class="tag-line">${badge(tag)}${boxName(tag)}</span>`).join('')}`;
   el.tag.style.left = `${Math.max(50, Math.min(box.width - 50, px - box.left))}px`;
-  el.tag.style.top = `${Math.max(34, py - box.top - 34)}px`;
+  el.tag.style.top = `${Math.max(item.tags ? 82 : 34, py - box.top - 34)}px`;
   el.tag.hidden = false;
 }
 
@@ -488,7 +541,9 @@ function lift(e, cancelled) {
   if (!press || press.id !== e.pointerId) return;
   const { item, held, moved } = press;
   dropPress();
-  if (!cancelled && !held && !moved && item >= 0) takeItem(item);
+  if (cancelled || held || moved) return;
+  if (item >= 0) takeItem(item);
+  else if (game.ask) { clearMarks(); say(''); }
 }
 el.room.addEventListener('pointerup', (e) => lift(e, false));
 el.room.addEventListener('pointercancel', (e) => lift(e, true));
@@ -505,6 +560,22 @@ el.unzoom.addEventListener('click', () => { Sound.play('click'); resetZoom(); })
 // --- 배선 ---
 
 el.hint.addEventListener('click', showHint);
+el.mode.addEventListener('click', () => {
+  game.mode = byTag() ? 'kind' : 'tags';
+  save(MODE_KEY, game.mode);
+  Sound.play('click');
+  newGame();
+});
+// click이 아니라 누르는 순간에 받는다. 물건을 누르고 바로 상자를 누르면 shared/base.js가 두 번째
+// 두드림을 더블 탭으로 보고 click을 없앤다.
+el.boxes.forEach((box, slot) => box.addEventListener('pointerdown', () => {
+  if (game.ask && game.ask.slots.includes(slot)) takeItem(game.ask.item, slot);
+}));
+el.nextBox.addEventListener('click', () => {
+  if (!byTag()) return;
+  const list = game.puzzle.boxes.slice(game.view.opened, game.view.opened + Rules.PREVIEW);
+  if (list.length) say(t('roomsort.nextTags', { list: list.map((box) => boxName(box.kind)).join(', ') }));
+});
 const again = () => { Sound.play('click'); open(game.level, game.puzzle.seed, game.room); };
 const fresh = () => { Sound.play('click'); newGame(); };
 el.restart.addEventListener('click', again);
@@ -528,7 +599,8 @@ bindSoundToggle(el.toggleBgm, 'bgm', (on) => Sound.setBgm(on));
 bindSoundToggle(el.toggleSfx, 'sfx', (on) => Sound.setSfx(on));
 
 window.SharedIcons.paint();
-el.defs.innerHTML = Art.symbols();
+el.defs.innerHTML = Art.symbols() + Tags.symbols();
+el.tagList.innerHTML = Tags.NAMES.map((tag) => `<li>${badge(tag)}<span><b>${t(`roomsort.tag.${tag}`)}</b> ${Tags.kindsOf(tag).map(nameOf).join(', ')}</span></li>`).join('');
 resume();
 
 })();

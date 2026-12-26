@@ -9,6 +9,7 @@
   const node = typeof require === 'function';
   const Art = node ? require('./art.js') : root.RoomArt;
   const Rules = node ? require('./rules.js') : root.RoomRules;
+  const Tags = node ? require('./tags.js') : root.RoomTags;
 
   // 방 그림의 크기와 물건이 놓이는 자리. 위쪽은 벽이라 비우고, 가장자리는 가장 큰 물건이
   // 기울어도 잘리지 않을 만큼 뗀다(scatter).
@@ -23,6 +24,15 @@
     hard: { items: 105, kinds: 18, rack: 7, size: 45, bury: 0.65 },
   };
   const LEVEL_NAMES = Object.keys(LEVELS);
+
+  // 분류 상자. 열린 상자 셋에 맞는 물건이 이름 상자보다 훨씬 많아, 보관대를 줄이고 상자를 키워야
+  // 자리를 아껴 쓸 일이 생긴다. tags는 한 판에 나오는 분류 수, need는 상자 하나에 모을 수의
+  // 범위, extra는 상자에 다 들어가고도 남는 물건 수다.
+  const TAG_LEVELS = {
+    easy: { items: 45, tags: 5, rack: 5, slack: 3, size: 58, bury: 0.3, need: [3, 5], extra: 8 },
+    normal: { items: 80, tags: 7, rack: 4, slack: 3, size: 50, bury: 0.7, need: [3, 6], extra: 14 },
+    hard: { items: 105, tags: 7, rack: 4, slack: 3, size: 45, bury: 1, need: [5, 8], extra: 18 },
+  };
 
   // 판을 만들 때 걷는 길은 보관대를 이만큼까지만 쓴다. 실제 칸 수보다 적어, 만든 길과 조금
   // 다르게 두어도 끝까지 갈 여유가 남는다.
@@ -296,15 +306,139 @@
     return { boxes: puzzle.boxes, path };
   }
 
-  function build(level, seed) {
-    const spec = LEVELS[level];
+  // --- 분류 상자 ---
+
+  function splitTags(spec, rng) {
+    const names = shuffle(Tags.NAMES.slice(), rng).slice(0, spec.tags);
+    const [low, high] = spec.need;
+    let left = spec.items - spec.extra;
+    const boxes = names.map((kind) => ({ kind, need: low }));
+    left -= boxes.length * low;
+    while (left > 0) {
+      const small = boxes.filter((box) => box.need < high);
+      if (left < low || (small.length && rng() < 0.5)) {
+        if (small.length) { small[Math.floor(rng() * small.length)].need++; left--; continue; }
+        boxes[Math.floor(rng() * boxes.length)].need++;
+        left--;
+        continue;
+      }
+      // 같은 분류만 몰리면 그 분류의 물건으로 방이 찬다. 가장 적게 나온 것들에서 고른다.
+      const times = (kind) => boxes.filter((box) => box.kind === kind).length;
+      const least = Math.min(...names.map(times));
+      const rare = names.filter((kind) => times(kind) === least);
+      boxes.push({ kind: rare[Math.floor(rng() * rare.length)], need: low });
+      left -= low;
+    }
+    return { names, boxes };
+  }
+
+  function fillTags(spec, { names, boxes }, rng) {
+    const items = [];
+    const add = (list) => {
+      const kind = list[Math.floor(rng() * list.length)];
+      // 이 판에 상자가 없는 분류는 떼어 둔다. 남겨 두면 이름표에 나와 올 리 없는 상자를 기다리게 한다.
+      items.push({ kind, tags: Tags.KINDS[kind].filter((tag) => names.includes(tag)), variant: Math.floor(rng() * Art.VARIANTS), by: [], on: [] });
+    };
+    for (const box of boxes) for (let n = 0; n < box.need; n++) add(Tags.kindsOf(box.kind));
+    // 남는 물건은 가장 빠듯한 분류부터 채운다. 아무거나 더하면 어떤 분류는 딱 맞아떨어져, 두 분류짜리를
+    // 한쪽에 못 넣게 막는 일이 잦아진다(rules.js의 spare).
+    const due = (tag) => boxes.reduce((n, box) => n + (box.kind === tag ? box.need : 0), 0);
+    const lent = {};
+    for (const tag of names) lent[tag] = items.filter((item) => item.tags.includes(tag)).length - due(tag);
+    while (items.length < spec.items) {
+      const least = Math.min(...names.map((tag) => lent[tag]));
+      const tight = names.filter((tag) => lent[tag] === least);
+      add(Tags.kindsOf(tight[Math.floor(rng() * tight.length)]));
+      for (const tag of items[items.length - 1].tags) lent[tag]++;
+    }
+    return items;
+  }
+
+  // 규칙대로 걸으면서 상자가 열릴 때마다 다음 것을 정한다. 걸음은 [물건, 상자 자리].
+  function orderTags(items, boxes, spec, bury, rng) {
+    const pool = boxes.slice();
+    const due = {};
+    for (const box of boxes) due[box.kind] = (due[box.kind] || 0) + box.need;
+    const has = (i, kind) => items[i].tags.includes(kind);
+
+    const cost = (state, box) => {
+      const each = [];
+      let need = box.need - state.rack.filter((i) => has(i, box.kind)).length;
+      for (let i = 0; i < items.length; i++) {
+        if (state.gone[i] || !has(i, box.kind)) continue;
+        let n = 0;
+        for (const j of above(items, state.gone, i)) if (!has(j, box.kind)) n++;
+        each.push(n);
+      }
+      each.sort((a, b) => a - b);
+      return each.slice(0, Math.max(0, need)).reduce((a, b) => a + b, 0);
+    };
+    const deal = (state) => {
+      if (state.next < puzzle.boxes.length || !pool.length) return;
+      let list = pool.filter((box) => !Rules.wanted(state, box.kind));
+      if (!list.length) list = pool.slice();
+      list = list.map((box) => ({ box, cost: cost(state, box) })).sort((a, b) => a.cost - b.cost);
+      const picked = rng() < bury ? list[list.length - 1] : list[Math.floor(rng() * list.length)];
+      pool.splice(pool.indexOf(picked.box), 1);
+      puzzle.boxes.push(picked.box);
+    };
+    const puzzle = { items, boxes: [], rack: spec.slack, due, deal };
+    const state = Rules.create(puzzle);
+    const path = [];
+    while (state.status === 'play') {
+      const open = [];
+      for (let i = 0; i < items.length; i++) if (Rules.free(state, i)) open.push(i);
+      const fits = open.filter((i) => Rules.slotsFor(state, i).length);
+      let pick;
+      if (fits.length) {
+        pick = fits[Math.floor(rng() * fits.length)];
+      } else {
+        const best = digs(state)[0];
+        if (!best) return null;
+        const list = open.filter((i) => best.over.includes(i));
+        pick = list[Math.floor(rng() * list.length)];
+      }
+      const slots = Rules.slotsFor(state, pick);
+      const slot = slots.length ? slots[Math.floor(rng() * slots.length)] : -1;
+      if (!Rules.take(state, pick, slot).ok) return null;
+      path.push([pick, slot]);
+    }
+    return state.status === 'win' ? { boxes: puzzle.boxes, path } : null;
+  }
+
+  // 지금 상자에 넣을 수 있지만 덮여 있는 물건들. 치우는 데 보관대를 적게 쓰는 것부터.
+  function digs(state) {
+    const { items } = state.puzzle;
+    const list = [];
+    const seen = new Set();
+    for (let i = 0; i < items.length; i++) {
+      if (state.gone[i] || !state.cover[i] || !Rules.slotsFor(state, i).length) continue;
+      const over = [...above(items, state.gone, i)].sort((a, b) => a - b);
+      const id = over.join();
+      if (seen.has(id)) continue;
+      seen.add(id);
+      list.push({ item: i, over, store: over.filter((j) => !Rules.slotsFor(state, j).length).length });
+    }
+    return list.sort((a, b) => a.store - b.store);
+  }
+
+  function build(level, seed, mode) {
+    const byTag = mode === 'tags';
+    const spec = (byTag ? TAG_LEVELS : LEVELS)[level];
     const rng = mulberry32(seed);
     for (let tries = 1; ; tries++) {
-      const boxes = split(spec, rng);
-      const items = [];
-      for (const box of boxes) {
-        for (let n = 0; n < box.need; n++) {
-          items.push({ kind: box.kind, variant: Math.floor(rng() * Art.VARIANTS), by: [], on: [] });
+      let boxes, items;
+      if (byTag) {
+        const parts = splitTags(spec, rng);
+        boxes = parts.boxes;
+        items = fillTags(spec, parts, rng);
+      } else {
+        boxes = split(spec, rng);
+        items = [];
+        for (const box of boxes) {
+          for (let n = 0; n < box.need; n++) {
+            items.push({ kind: box.kind, variant: Math.floor(rng() * Art.VARIANTS), by: [], on: [] });
+          }
         }
       }
       shuffle(items, rng);
@@ -313,7 +447,8 @@
       // 순서를 정하는 것보다 오래 걸린다.
       let found = null;
       for (let again = 0; !found && again < ORDER_TRIES; again++) {
-        found = order(items, boxes, spec.rack, spec.bury * (1 - again / ORDER_TRIES), rng);
+        const bury = spec.bury * (1 - again / ORDER_TRIES);
+        found = byTag ? orderTags(items, boxes, spec, bury, rng) : order(items, boxes, spec.rack, bury, rng);
       }
       if (!found) continue;
       for (const item of items) {
@@ -322,11 +457,12 @@
         delete item.points;
         delete item.bits;
       }
-      return { level, seed, tries, items, boxes: found.boxes, rack: spec.rack, path: found.path };
+      const puzzle = { level, seed, tries, items, boxes: found.boxes, rack: spec.rack, path: found.path };
+      return byTag ? { mode, ...puzzle } : puzzle;
     }
   }
 
-  const api = { ROOM, LEVELS, LEVEL_NAMES, SLACK, COVERED, VISIBLE, build, hits, above, mulberry32 };
+  const api = { ROOM, LEVELS, TAG_LEVELS, LEVEL_NAMES, SLACK, COVERED, VISIBLE, build, hits, above, digs, mulberry32 };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.RoomGenerator = api;
 })(typeof window !== 'undefined' ? window : globalThis);
