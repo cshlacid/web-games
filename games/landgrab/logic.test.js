@@ -227,6 +227,7 @@ function walk(s, r, path) {
 test('땅이 끝나면 멈추고, 그쪽으로 더 밀어야 선이 시작된다', () => {
   const s = still();
   for (let y = 40; y < L.H; y++) for (let x = 0; x < 16; x++) s.grid[L.at(x, y)] = L.LAND;
+  s.way = L.border(s.grid);
   s.player.x = 6;
   s.player.y = 40;
   const r = C.reader();
@@ -254,6 +255,47 @@ test('땅 위를 걷다 엄지가 조금 휘어도 가던 길을 가고, 제대�
   assert.ok(s.player.x > x);
   walk(s, r, Array.from({ length: 20 }, (_, i) => [57, -up - 5 - Math.min(i, 10) * 2]));
   assert.ok(s.trail.length > 0);
+});
+
+test('땅 안쪽으로는 걷지 못하고, 작은 계단은 알아서 돌아간다', () => {
+  const s = still();
+  for (let y = 40; y < L.H; y++) for (let x = 0; x < 30; x++) if (x < 16 || y >= 43) s.grid[L.at(x, y)] = L.LAND;
+  s.way = L.border(s.grid);
+  s.player.x = 6;
+  s.player.y = 40;
+  s.want = 1;
+  for (let i = 0; i < 60; i++) L.step(s, 1 / 60);
+  assert.deepStrictEqual([s.player.x, s.player.y], [6, 40]);
+  s.player.x = 25;
+  s.player.y = 43;
+  go(s, 2, 10);
+  s.want = 2;
+  for (let i = 0; i < 60; i++) L.step(s, 1 / 60);
+  assert.strictEqual(s.player.y, 40);
+  assert.ok(s.player.x < 15);
+  assert.strictEqual(s.trail.length, 0);
+});
+
+test('어디를 어떻게 다녀도 선을 긋지 않을 때는 가장자리에 있다', () => {
+  let inner = 0;
+  let steps = 0;
+  for (let seed = 1; seed <= 20; seed++) {
+    const s = L.create({ stage: 5, seed });
+    s.lives = 99;
+    const roll = L.create({ seed: seed + 300 }).random;
+    let stay = 0;
+    for (let n = 0; n < 5000 && !s.over; n++) {
+      if (n % 12 === 0) s.want = Math.floor(roll() * 4);
+      L.step(s, 1 / 60);
+      if (s.trail.length || s.rest > 0) { stay = 0; continue; }
+      steps++;
+      if (s.way[L.at(s.player.x, s.player.y)] === 0) { stay = 0; continue; }
+      inner++;
+      // 막 차지하고 안쪽에 남았을 때만 잠깐 지나간다.
+      assert.ok(++stay < 60 * 4, `안쪽에 ${stay}프레임`);
+    }
+  }
+  assert.ok(inner < steps * 0.05, `안쪽 ${inner}/${steps}`);
 });
 
 test('떼면 멈추고, 다시 대면 밀기 전까지 가만히 있는다', () => {

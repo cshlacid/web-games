@@ -23,6 +23,8 @@ const TURN = 1.2;
 const HEAT = 0.5;
 const ANGER = 0.2;
 const PUSH = 10;
+const HOP = 5;
+const CHASE = 0.9;
 
 // 적은 셋이다. wander는 빈 땅을 떠돌고, hunter는 선을 긋는 동안 내 쪽으로 몸을 틀고,
 // crawler는 내 땅의 가장자리를 돈다. crawler는 빈 땅에 없어 땅을 가르는 데는 끼지 않으므로
@@ -30,24 +32,24 @@ const PUSH = 10;
 const STAGES = [
   { photo: 'baker', foes: [['wander', 6]] },
   { photo: 'gardener', foes: [['wander', 6], ['wander', 6]] },
-  { photo: 'harbor', foes: [['wander', 8], ['crawler', 8]] },
+  { photo: 'harbor', foes: [['wander', 7], ['crawler', 11]] },
   { photo: 'explorer', foes: [['hunter', 5]] },
-  { photo: 'farmer', foes: [['wander', 7], ['wander', 6], ['crawler', 8]] },
+  { photo: 'farmer', foes: [['wander', 7], ['wander', 6], ['crawler', 11]] },
   { photo: 'painter', foes: [['wander', 7], ['wander', 6], ['wander', 5]] },
   { photo: 'tea', foes: [['hunter', 6]] },
   { photo: 'hanbok', foes: [['hunter', 5], ['wander', 7]] },
-  { photo: 'potter', foes: [['wander', 9], ['wander', 8]] },
-  { photo: 'winter', foes: [['wander', 8], ['wander', 7], ['crawler', 9]] },
+  { photo: 'potter', foes: [['wander', 8], ['crawler', 11], ['crawler', 11]] },
+  { photo: 'winter', foes: [['wander', 8], ['wander', 7], ['crawler', 11]] },
   { photo: 'detective', foes: [['hunter', 6], ['wander', 7]] },
   { photo: 'conductor', foes: [['hunter', 6], ['hunter', 5]] },
-  { photo: 'drummer', foes: [['hunter', 6], ['wander', 7], ['crawler', 9]] },
-  { photo: 'camper', foes: [['hunter', 6], ['hunter', 5], ['crawler', 9]] },
-  { photo: 'scientist', foes: [['wander', 8], ['wander', 7], ['wander', 6], ['crawler', 8]] },
+  { photo: 'drummer', foes: [['hunter', 6], ['wander', 7], ['crawler', 11]] },
+  { photo: 'camper', foes: [['hunter', 5], ['crawler', 11], ['crawler', 11]] },
+  { photo: 'scientist', foes: [['wander', 8], ['wander', 7], ['wander', 6], ['crawler', 11]] },
   { photo: 'beekeeper', foes: [['hunter', 6], ['hunter', 6]] },
-  { photo: 'skier', foes: [['wander', 9], ['wander', 8], ['wander', 7], ['crawler', 9]] },
-  { photo: 'pilot', foes: [['hunter', 6], ['wander', 8], ['wander', 7], ['crawler', 9]] },
-  { photo: 'firefighter', foes: [['hunter', 6], ['hunter', 6], ['wander', 7]] },
-  { photo: 'astronaut', foes: [['hunter', 6], ['hunter', 6], ['wander', 8], ['crawler', 9], ['crawler', 9]] },
+  { photo: 'skier', foes: [['wander', 8], ['wander', 7], ['crawler', 12], ['crawler', 12]] },
+  { photo: 'pilot', foes: [['hunter', 6], ['hunter', 6], ['wander', 7]] },
+  { photo: 'firefighter', foes: [['hunter', 6], ['wander', 8], ['wander', 7], ['crawler', 12]] },
+  { photo: 'astronaut', foes: [['hunter', 6], ['hunter', 6], ['wander', 8], ['crawler', 12], ['crawler', 12]] },
 ];
 
 function rng(seed) {
@@ -158,7 +160,8 @@ function turn(state, foe) {
 }
 
 function crawl(state, foe, dt) {
-  let left = foe.pace * dt;
+  // 같은 길을 걸으므로 나보다 빠르면 달아날 수가 없다.
+  let left = Math.min(foe.pace * pace(state), SPEEDS[state.speed] * CHASE) * dt;
   while (left > 1e-9) {
     if (foe.t === 0 && !turn(state, foe)) break;
     const go = Math.min(left, 1 - foe.t);
@@ -206,6 +209,7 @@ function pace(state) {
 
 function moveFoe(state, foe, dt) {
   if (foe.kind === 'crawler') { crawl(state, foe, dt); return; }
+  dt *= pace(state);
   if (foe.kind === 'hunter' && state.trail.length) chase(state, foe, dt);
   const { grid } = state;
   // 땅이 바로 옆까지 넓어지면 몸이 땅에 걸친다. 그때는 중심만 따져야 틈에서 빠져나온다.
@@ -318,28 +322,67 @@ function meant(state) {
 
 // 막힌 쪽으로 엄지가 휘어도 가던 길에 땅이 이어지면 멈추지 않고 그대로 간다.
 function glide(state, was, d) {
-  const { player, grid } = state;
+  const { player } = state;
   if (was < 0 || (was - d) % 2 === 0) return false;
   const nx = player.x + DX[was];
   const ny = player.y + DY[was];
-  if (!inside(nx, ny) || grid[at(nx, ny)] !== LAND) return false;
+  if (!inside(nx, ny) || state.way[at(nx, ny)] !== 0) return false;
   player.dir = was;
   player.back = false;
   return true;
+}
+
+// 가장자리의 작은 계단은 알아서 돈다. 여러 번 자르고 나면 계단이 많아져, 칸마다 꺾게 하면 걷기가 일이 된다.
+function hop(state, d) {
+  const { player, way } = state;
+  const edge = (x, y) => inside(x, y) && way[at(x, y)] === 0;
+  for (let far = 1; far <= HOP; far++) {
+    for (const p of [(d + 1) % 4, (d + 3) % 4]) {
+      const x = player.x + DX[p] * far;
+      const y = player.y + DY[p] * far;
+      if (!edge(x + DX[d], y + DY[d])) continue;
+      let open = true;
+      for (let k = 1; k <= far; k++) if (!edge(player.x + DX[p] * k, player.y + DY[p] * k)) open = false;
+      if (!open) continue;
+      player.dir = p;
+      player.back = false;
+      return true;
+    }
+  }
+  return false;
+}
+
+// 땅을 차지하고 나면 선 자리가 안쪽이 될 때가 있다. 그때는 손을 대지 않아도 새 가장자리까지 간다.
+function home(state) {
+  const { player, way } = state;
+  const here = way[at(player.x, player.y)];
+  for (const d of [state.want, 0, 1, 2, 3]) {
+    if (d < 0) continue;
+    const nx = player.x + DX[d];
+    const ny = player.y + DY[d];
+    if (!inside(nx, ny) || way[at(nx, ny)] < 0 || way[at(nx, ny)] >= here) continue;
+    player.dir = d;
+    player.back = false;
+    return true;
+  }
+  return false;
 }
 
 function depart(state) {
   const { player, grid, trail } = state;
   const was = player.dir;
   player.dir = -1;
+  if (!trail.length && state.way[at(player.x, player.y)] > 0) return home(state);
   const d = state.want;
   if (d < 0) return false;
   const nx = player.x + DX[d];
   const ny = player.y + DY[d];
   const next = at(nx, ny);
-  if (!trail.length && (!inside(nx, ny) || (grid[next] === OPEN && !meant(state)))) {
-    if (inside(nx, ny)) state.edge = d;
-    return glide(state, was, d);
+  // 땅 안쪽으로는 걷지 못한다. 안쪽에 서 있을 수 있으면 가장자리를 도는 적이 닿지 않는다.
+  const shut = !inside(nx, ny) || (grid[next] === OPEN ? !meant(state) : state.way[next] !== 0);
+  if (!trail.length && shut) {
+    if (inside(nx, ny) && grid[next] === OPEN) { state.edge = d; return glide(state, was, d); }
+    return glide(state, was, d) || hop(state, d);
   }
   if (!inside(nx, ny)) return false;
   // 온 길로 되돌아가면 선이 감긴다. 막거나 지게 하면 엄지가 조금 튄 것만으로 판이 끊긴다.
@@ -415,8 +458,7 @@ function tick(state, dt, events) {
     if (player.t >= 1 - 1e-9) { arrive(state, events); player.t = 0; }
   }
   if (state.over) return;
-  const fast = dt * pace(state);
-  for (const foe of state.foes) moveFoe(state, foe, fast);
+  for (const foe of state.foes) moveFoe(state, foe, dt);
   if (touched(state)) {
     hit(state);
     events.push({ type: 'hit' });
@@ -436,6 +478,6 @@ function step(state, dt) {
   return events;
 }
 
-const api = { W, H, OPEN, LAND, TRAIL, DX, DY, GOAL, LIVES, SPEEDS, RADIUS, PUSH, STAGES, create, step, ratio, pace, at };
+const api = { W, H, OPEN, LAND, TRAIL, DX, DY, GOAL, LIVES, SPEEDS, RADIUS, PUSH, STAGES, create, step, ratio, pace, border, at };
 if (typeof module !== 'undefined') module.exports = api; else root.LandLogic = api;
 })(typeof window === 'undefined' ? globalThis : window);
