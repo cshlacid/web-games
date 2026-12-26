@@ -1,0 +1,127 @@
+'use strict';
+
+// node games/roadworks/roadworks.test.js
+const assert = require('assert');
+const G = require('./geom.js'), Net = require('./network.js'), Traffic = require('./traffic.js'), Mission = require('./mission.js');
+const Stages = require('./stages.js'), { play } = require('./tune.js');
+
+let n = 0;
+const test = (name, fn) => { fn(); n++; console.log('통과', name); };
+const by = (id) => Stages.find((s) => s.id === id);
+
+// 손가락이 지나간 것처럼 촘촘한 점으로 편다. 'o'로 시작하면 고가도로다.
+function stroke(text) {
+  const over = text[0] === 'o', p = text.replace(/^o/, '').trim().split(/\s+/).map((q) => q.split(',').map(Number)), raw = [];
+  for (let i = 0; i + 1 < p.length; i++) for (let k = 0; k < 12; k++) raw.push({ x: p[i][0] + (p[i + 1][0] - p[i][0]) * k / 12, y: p[i][1] + (p[i + 1][1] - p[i][1]) * k / 12 });
+  raw.push({ x: p[p.length - 1][0], y: p[p.length - 1][1] });
+  return { raw, over };
+}
+function put(stage, texts) {
+  const done = [];
+  for (const text of texts) {
+    const s = stroke(text), pl = Net.plan(Net.build(stage, done), s.raw, { over: s.over });
+    assert(pl.ok, `${stage.id} ${text}: ${pl.why}`);
+    done.push({ pts: pl.pts, over: s.over, cost: pl.cost });
+  }
+  return done;
+}
+const live = (net) => net.edges.filter((e) => !e.dead);
+
+test('길 자르기는 길이를 지킨다', () => {
+  const ln = G.line(G.fillet([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }], 40, 5));
+  const a = G.line(G.cut(ln, 0, 70)), b = G.line(G.cut(ln, 70, ln.len));
+  assert(Math.abs(a.len + b.len - ln.len) < 0.5);
+});
+
+test('처음 길은 판마다 한 덩어리로 이어져 있다', () => {
+  for (const st of Stages) {
+    const net = Net.build(st, []), seen = new Set([net.nodes.findIndex((v) => v.place && v.edges.length)]), todo = [...seen];
+    while (todo.length) for (const id of net.nodes[todo.pop()].edges) for (const k of [net.edges[id].a, net.edges[id].b]) if (!seen.has(k)) { seen.add(k); todo.push(k); }
+    // 첫 판의 아래 동네만 일부러 끊어 두었다.
+    const cut = net.nodes.filter((v) => v.place && !seen.has(v.id)).map((v) => v.place.id);
+    assert.deepStrictEqual(cut, st.id === 'first' ? ['n'] : [], st.id);
+  }
+});
+
+test('길 한가운데에 이으면 그 자리에 교차로가 난다', () => {
+  const st = by('corner'), before = Net.build(st, []), after = Net.build(st, put(st, ['100,280 180,190']));
+  assert.strictEqual(after.nodes.filter((v) => v.edges.length > 2).length, before.nodes.filter((v) => v.edges.length > 2).length + 2);
+});
+
+test('가로지르는 길에도 교차로가 나고, 고가도로는 만나지 않는다', () => {
+  const st = by('final');
+  const flat = Net.build(st, put(st, ['136,400 121,298 106,190'])), high = Net.build(st, put(st, ['o 136,400 121,298 106,190']));
+  const cross = (net) => net.nodes.filter((v) => v.edges.length > 3).length;
+  assert.strictEqual(cross(flat), cross(high) + 1);
+  assert(high.cost > flat.cost * 1.4);
+});
+
+test('놓을 수 없는 길은 까닭을 댄다', () => {
+  const why = (id, text) => { const s = stroke(text); return Net.plan(Net.build(by(id), []), s.raw, { over: s.over }).why; };
+  assert.strictEqual(why('corner', '100,280 100,400'), 'open');
+  assert.strictEqual(why('grid', '120,215 240,215'), 'block');
+  assert.strictEqual(why('rail', '270,150 270,400'), 'rail');
+  assert.strictEqual(why('corner', '80,280 90,281 100,280'), 'short');
+});
+
+test('물 위는 세 배다', () => {
+  const st = by('river'), s = stroke('300,180 300,370'), pl = Net.plan(Net.build(st, []), s.raw);
+  assert(pl.ok && pl.wet > 40);
+  assert(Math.abs(pl.cost - (G.line(pl.pts).len + pl.wet * 2)) < 2);
+});
+
+test('지우면 처음과 똑같은 길로 돌아온다', () => {
+  const st = by('grid'), both = put(st, ['80,150 120,215', '120,268 240,268']);
+  const shape = (net) => live(net).map((e) => e.line.len.toFixed(2)).sort().join();
+  assert.strictEqual(shape(Net.build(st, [])), shape(Net.build(st, Net.build(st, both).strokes.slice(0, 0))));
+  assert.strictEqual(shape(Net.build(st, both.slice(1))), shape(Net.build(st, Net.build(st, both).strokes.slice(1))));
+});
+
+test('붙어 있던 길을 지우면 매달린 길도 함께 사라진다', () => {
+  const st = by('corner'), two = put(st, ['40,280 110,150 180,120', '112,146 125,90 180,70']);
+  const net = Net.build(st, two.slice(1));
+  assert.strictEqual(net.lost.length, 1);
+  assert.strictEqual(net.cost, 0);
+});
+
+test('차가 서로 겹치지 않는다', () => {
+  for (const id of ['corner', 'grid', 'final']) {
+    const st = by(id), net = Net.build(st, []), sim = Traffic.create(net, Mission.flowsOf(st, 0));
+    let bad = 0;
+    for (let i = 0; i < 1800; i++) {
+      Traffic.step(sim);
+      if (i % 6) continue;
+      const p = sim.cars.map((c) => { const q = Traffic.pose(sim, c); return [q.x - q.dx * 4.5, q.y - q.dy * 4.5]; });
+      for (let a = 0; a < p.length; a++) for (let b = a + 1; b < p.length; b++) if (Math.hypot(p[a][0] - p[b][0], p[a][1] - p[b][1]) < 4.2) bad++;
+    }
+    assert(bad <= 3, `${id} 겹침 ${bad}`);
+  }
+});
+
+test('길을 이어도 달리던 차는 그 자리에 남는다', () => {
+  const st = by('corner'), sim = Traffic.create(Net.build(st, []), Mission.flowsOf(st, 0));
+  Traffic.run(sim, 60);
+  const was = new Map(sim.cars.map((c) => [c.id, Traffic.pose(sim, c)]));
+  const lost = Traffic.swap(sim, Net.build(st, put(st, ['100,280 180,190'])));
+  assert(lost <= 1, `사라진 차 ${lost}`);
+  for (const c of sim.cars) { const p = Traffic.pose(sim, c), q = was.get(c.id); assert(Math.hypot(p.x - q.x, p.y - q.y) < 21); }
+});
+
+// 판마다 사람이 떠올릴 만한 풀이. 예산 안이고, 차가 달리 나와도(씨앗 셋) 셋 중 둘 넘게 풀려야 한다.
+const WAYS = {
+  first: [['250,420 250,250']], corner: [['40,280 120,200 180,120']], merge: [['70,200 125,245 180,286']], river: [['300,180 300,370']],
+  rail: [['o 310,150 335,270 310,400']], siren: [['310,380 310,170', '50,380 50,170']], stadium: [['180,270 212,215 240,160', '180,300 140,340 100,380']],
+  factory: [['50,80 310,80'], ['180,490 310,400']], island: [['o 310,150 310,400']], grid: [['80,150 120,215', '120,268 240,268']], final: [['136,400 121,298 106,190']],
+};
+for (const st of Stages) {
+  test(`미션 ${st.id}: 그대로는 안 풀리고 길을 이으면 풀린다`, () => {
+    for (const seed of [7, 21, 99]) assert(!play(st, [], 90, seed).ok, '그대로 풀림 ' + seed);
+    const all = put(st, WAYS[st.id].flat()), steps = WAYS[st.id].map((g, i, a) => { const from = a.slice(0, i).flat().length; return all.slice(from, from + g.length); });
+    const got = [7, 21, 99].map((seed) => play(st, steps, 120, seed));
+    assert(got.filter((r) => r.ok).length >= 2, got.map((r) => `${r.ok}/${r.jam}`).join(' '));
+    steps.forEach((s, i) => assert(steps.slice(0, i + 1).flat().reduce((a, b) => a + b.cost, 0) <= Mission.budgetOf(st, i), '예산 넘음'));
+    assert(st.stars[1] < st.stars[0] && st.stars[0] < Mission.budgetOf(st, 9));
+  });
+}
+
+console.log(`${n}개 통과`);

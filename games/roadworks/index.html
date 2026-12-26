@@ -2,22 +2,22 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <title data-i18n="game.roadworks">도로공사</title>
-<meta name="description" content="곡선과 직선이 섞인 도시의 도로 위로 자동차·택시·버스·트럭·오토바이가 실시간으로 오간다" data-i18n-attr="content=meta.desc">
+<meta name="description" content="막히는 도시에서 도로 아무 데나 새 도로를 이어 교통 체증을 푸는 미션 게임" data-i18n-attr="content=meta.desc">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7a8f' stroke-width='2.4' stroke-linecap='round'><path d='M6 2 V22'/><path d='M18 2 V22'/><path d='M12 4 V8'/><path d='M12 11 V13'/><path d='M12 16 V20'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke-linecap='round'><path d='M7 2 V22' stroke='%235b6373' stroke-width='6'/><path d='M7 15 C15 15 17 11 17 3' stroke='%23ff7f11' stroke-width='6'/></svg>">
 <link rel="manifest" href="../../manifest.json">
 <link rel="apple-touch-icon" href="../../icons/icon-180.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="도로공사" data-i18n-attr="content=game.roadworks">
-<meta name="theme-color" content="#eff1f4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#131619" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b222c" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="../../shared/base.css">
 <link rel="stylesheet" href="../../shared/result.css">
-<link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="../../shared/sheet.css">
+<link rel="stylesheet" href="style.css">
 <script src="../../shared/analytics.js"></script>
 <script src="../../shared/offline.js"></script>
 <script src="../../shared/i18n.js"></script>
@@ -25,142 +25,74 @@
 <script src="strings.js"></script>
 </head>
 <body>
-<main class="app">
-  <div class="hud hud-top">
-    <header class="head">
-      <div class="title-row">
-        <div class="head-nav">
-          <a class="back" href="../../" data-i18n="ui.back">← 목록</a>
-          <button class="toggle" id="help-open" type="button" aria-pressed="false" data-i18n="ui.help">도움말</button>
-        </div>
-        <h1 data-i18n="game.roadworks">도로공사</h1>
-        <div class="head-actions">
-          <button class="toggle sound" id="toggle-bgm" type="button" aria-pressed="true" data-i18n="ui.bgm">BGM</button>
-          <button class="toggle sound" id="toggle-sfx" type="button" aria-pressed="true" data-i18n="ui.sfx">효과음</button>
-        </div>
-      </div>
-      <div class="gauges">
-        <span class="gauge"><b id="stat-count">0</b><i data-i18n="road.onRoad">주행</i></span>
-        <span class="gauge"><b id="stat-speed">0</b><i data-i18n="road.avgSpeed">평균 속도</i></span>
-        <span class="gauge"><b id="stat-gone">0</b><i data-i18n="road.left">시외로</i></span>
-        <span class="gauge"><b id="stat-money">0</b><i data-i18n="road.money">예산</i></span>
-      </div>
-    </header>
-
-    <div class="mission" id="mission" hidden>
-      <b id="mission-time">0:00</b>
-      <i id="mission-what" data-i18n="road.missionOn">배달 중</i>
-      <button class="pick" id="mission-find" type="button" data-i18n="road.missionFind">보기</button>
-    </div>
+<header>
+  <nav>
+    <a class="back" href="../../" data-i18n="ui.back">← 목록</a>
+    <button type="button" class="plain" id="help-open" data-i18n="ui.help">도움말</button>
+  </nav>
+  <h1 data-i18n="game.roadworks">도로공사</h1>
+  <button type="button" class="plain icon" id="sound" aria-label="효과음" data-i18n-attr="aria-label=ui.sfx" data-road-icon="sound"></button>
+</header>
+<section class="hud">
+  <div class="top">
+    <button type="button" id="list-open" aria-label="미션 목록" data-i18n-attr="aria-label=road.list"><span data-road-icon="list"></span><b id="stage-no"></b><span id="stage-name"></span></button>
+    <p class="money"><span data-i18n="road.budget">남은 공사비</span> <b id="money"></b></p>
   </div>
-
-  <div class="board-wrap" id="board-wrap">
-    <canvas class="board" id="board" aria-hidden="true"></canvas>
-    <div class="result" id="result" role="status" aria-live="polite" hidden>
-      <div class="result-card">
-        <p class="sheet-title" id="result-title"></p>
-        <p class="sheet-note" id="result-note"></p>
-        <div class="sheet-actions">
-          <button class="btn" id="result-again" type="button" data-i18n="road.newCity">새 도시</button>
-        </div>
+  <ul id="goals"></ul>
+  <div class="hold"><i id="fill"></i><span id="hold"></span></div>
+</section>
+<main id="field">
+  <canvas id="board" role="img" aria-label="도시 지도" data-i18n-attr="aria-label=road.board"></canvas>
+  <p id="label" hidden></p>
+  <p id="tip" role="status"></p>
+  <div class="result" id="result" role="status" hidden>
+    <div class="result-card">
+      <p class="stars" id="result-stars" role="img"></p>
+      <p class="sheet-title" id="result-title"></p>
+      <p class="sheet-note" id="result-note"></p>
+      <div class="sheet-actions">
+        <button type="button" id="result-stay"></button>
+        <button type="button" class="main" id="result-next"></button>
       </div>
-    </div>
-  </div>
-
-  <div class="hud hud-bottom">
-    <div class="panel" id="panel" hidden>
-      <div class="panel-body" id="panel-body"></div>
-      <button class="panel-close" type="button" data-close="1" data-i18n="ui.close">닫기</button>
-    </div>
-
-    <div class="pad">
-      <div class="row">
-        <button class="btn" id="play" type="button" aria-pressed="true">
-          <span class="play-label" data-i18n="road.pause">멈춤</span>
-        </button>
-        <div class="picker" id="rates" role="group" aria-label="빠르기" data-i18n-attr="aria-label=road.rate">
-          <button class="pick" type="button" data-rate="1" aria-pressed="true">1×</button>
-          <button class="pick" type="button" data-rate="2" aria-pressed="false">2×</button>
-          <button class="pick" type="button" data-rate="4" aria-pressed="false">4×</button>
-        </div>
-        <button class="btn ghost" id="fresh" type="button" data-i18n="road.newCity">새 도시</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="sheet" id="help" hidden>
-    <p class="sheet-title" data-i18n="ui.rules">규칙</p>
-    <ul class="help-list">
-      <li data-i18n-html="road.rule1"><b>교차로를 누르면</b> 아래에서 신호 없음·신호등·회전교차로를 고르고,
-        신호등은 <b>현시 구성</b>과 <b>횡단보도</b>까지 정합니다. <b>도로를 누르면</b> 차로마다
-        좌회전·직진·우회전·유턴을 켜고 끄고, <b>방향을 바꾸거나 차로를 늘립니다</b>.
-       </li>
-      <li data-i18n-html="road.rule2">도시의 길은 <b>곧은 길과 굽은 길이 섞여</b> 있고, 길마다 <b>1~8차로</b>입니다.
-        가운데 노란 선이 마주 오는 방향을 가르고, 흰 점선이 같은 방향의 차로를 가릅니다.
-        <b>이어진 길은 굽이가 끊기지 않습니다.</b></li>
-      <li data-i18n-html="road.rule3"><b>우측 통행</b>입니다. 차는 제 진행 방향에서 오른쪽 차로를 씁니다.</li>
-      <li data-i18n-html="road.rule4">맵 가장자리의 점선은 <b>다른 도시로 이어지는 관문</b>입니다. 차는 거기서
-        들어와 다른 관문으로 빠져나갑니다.</li>
-      <li data-i18n-html="road.rule5">달리는 것은 <b>자동차·택시·버스·트럭·오토바이</b> 다섯입니다. 길이도 속도도
-        가속도 저마다 달라서, 트럭 뒤에 승용차가 물리면 줄이 길어집니다.</li>
-      <li data-i18n-html="road.rule6">앞차와의 거리에 따라 <b>알아서 서고 다시 나갑니다</b>.</li>
-      <li data-i18n-html="road.rule7"><b>지나는 길이 서로 가로지르는 자리만 교차로입니다</b> —
-        중앙선을 넘는 이동이 하나도 없으면(이를테면 일방통행 곁길에 마주편 좌회전을 끄면)
-        교차로가 아니고 아무도 기다리지 않습니다. 아무것도 놓지 않은 교차로는
-        <b>먼저 닿은 차가 하나씩</b> 지납니다.
-        <b>신호등</b>은 2현시면 마주 보는 두 갈래를 함께 열고(좌회전만 틈을 기다립니다),
-        갈래 수만큼의 현시면 한 갈래씩 엽니다. 기다리는 차가 없는 갈래는 건너뜁니다.
-        <b>회전교차로</b>는 도는 차가 먼저이고 들어가려는 차가 틈을 기다립니다.</li>
-      <li data-i18n-html="road.rule8"><b>차로 바닥의 화살표</b>가 그 차로에서 갈 수 있는 곳입니다. 좌회전 차로를
-        없애면 그 길로 가려던 차가 <b>다른 길로 돌아갑니다</b>.</li>
-      <li data-i18n-html="road.rule15"><b>도시는 자랍니다.</b> 처음에는 큰길 하나가 가로,
-        하나가 세로로 있을 뿐이지만 시간이 지날수록 <b>통행량이 늘고 길가에 건물이 들어섭니다</b>.
-        길을 놓으면 그 둘레가 도시가 되고, 가만히 두면 언젠가 반드시 막힙니다.</li>
-      <li data-i18n-html="road.rule14"><b>이따금 배달 미션이 붙습니다.</b> 관문 하나에서 다른
-        관문까지 <b>정해진 시간 안에</b> 그 차를 보내야 하고, 늦으면 <b>거기서 게임이 끝납니다</b>.
-        닿으면 <b>삯을 더 받습니다</b>. 미션 차는 판 위에 테두리로 표시되고, 화면 밖에 있으면
-        가장자리의 화살표가 가리킵니다.</li>
-      <li data-i18n-html="road.rule13">빈 땅에는 <b>건물·산·강·호수</b>가 있습니다.
-        <b>건물 위로는 길을 낼 수 없고</b>, 산은 <b>터널</b>을, 강과 호수는 <b>다리</b>를 놓고
-        지나므로 그만큼 값이 더 듭니다.</li>
-      <li data-i18n-html="road.rule12"><b>판은 도시의 한 조각만 비춥니다.</b> 빈 땅을 끌면
-        둘러보고, 손가락 둘을 벌리거나 오므리면(마우스는 휠) 크기를 바꿉니다. 길 위에서 끄는
-        것은 새 길을 놓는 것이라, 옮겨 볼 때는 길이 없는 곳을 잡거나 손가락 둘을 함께
-        움직이세요.</li>
-      <li data-i18n-html="road.rule11"><b>길 위의 아무 데서나 다른 길까지 끌면</b> 새 길이 생깁니다.
-        끌기를 마치면 값이 나오고, 그때 <b>가운데 손잡이를 끌어 굽이를 고친 뒤</b> 놓거나 취소합니다.
-        끌기를 시작한 자리와 끝낸 자리,
-        그리고 <b>지나가며 가로지른 길마다 교차로가 새로 납니다</b>.
-        <b>맵 가장자리까지 끌면 관문이 새로 나서</b> 도시 밖으로 빠지는 길이 됩니다.</li>
-      <li data-i18n-html="road.rule10"><b>차로를 늘리는 데는 돈이 듭니다</b>(긴 길일수록 비쌉니다).
-        돈은 <b>차가 시외로 빠져나갈 때마다</b> 들어오니, 막힌 곳을 풀어야 다음 공사를 할 수 있습니다.
-        방향을 바꾸는 것은 선만 다시 긋는 일이라 값이 없습니다.</li>
-      <li data-i18n-html="road.rule9"><b>횡단보도</b>를 놓으면 사람이 건넙니다. 신호가 있으면 빨간 불일 때,
-        없으면 차가 뜸할 때 건너고, 건너는 사람이 있으면 차가 섭니다.</li>
-      <li data-i18n-html="road.rule16"><b>우회전은 신호를 기다리지 않습니다.</b> 빨간 불에도 모퉁이를
-        돌아 나갑니다. 다만 같은 차로로 나갈 차가 녹색을 받고 오면 그 차를 먼저 보내고,
-        횡단보도에 사람이 있으면 그 앞에 섭니다.</li>
-    </ul>
-    <div class="sheet-actions">
-      <button class="btn" id="help-close" type="button" data-i18n="ui.close">닫기</button>
     </div>
   </div>
 </main>
-
+<footer>
+  <button type="button" id="remove" class="main" hidden></button>
+  <button type="button" id="go" class="main" hidden></button>
+  <div class="tools">
+    <button type="button" id="undo"><span data-icon="undo"></span><span data-i18n="road.undo">되돌리기</span></button>
+    <button type="button" id="over" aria-pressed="false"><span data-road-icon="over"></span><span data-i18n="road.over">고가도로</span></button>
+    <button type="button" id="pause" aria-pressed="false"><span data-road-icon="pause"></span><span id="pause-text"></span></button>
+    <button type="button" id="fast" aria-pressed="false"><span data-road-icon="fast"></span><span data-i18n="road.fast">빠르게</span></button>
+  </div>
+</footer>
+<section class="sheet" id="list" aria-label="미션 목록" data-i18n-attr="aria-label=road.list" hidden>
+  <h2><b data-i18n="road.list">미션 목록</b> <span id="total"></span></h2>
+  <div class="cards" id="cards"></div>
+</section>
+<section class="sheet" id="help" aria-label="도움말" data-i18n-attr="aria-label=ui.help" hidden>
+  <h2 data-i18n="road.h.now">이번 미션</h2>
+  <p id="help-now"></p>
+  <h2 data-i18n="road.h.title">하는 법</h2>
+  <ul class="how">
+    <li data-i18n-html="road.h.1"></li><li data-i18n-html="road.h.2"></li><li data-i18n-html="road.h.3"></li><li data-i18n-html="road.h.4"></li>
+    <li data-i18n-html="road.h.5"></li><li data-i18n-html="road.h.6"></li><li data-i18n-html="road.h.7"></li><li data-i18n-html="road.h.8"></li>
+  </ul>
+</section>
 <script>SharedI18n.apply();</script>
 <script src="../../shared/base.js"></script>
+<script src="../../shared/icons.js"></script>
+<script src="../../shared/sheet.js"></script>
+<script src="../../shared/audio.js"></script>
+<script src="icons.js"></script>
 <script src="geom.js"></script>
 <script src="network.js"></script>
-<script src="terrain.js"></script>
-<script src="mapgen.js"></script>
 <script src="traffic.js"></script>
-<script src="grow.js"></script>
+<script src="stages.js"></script>
 <script src="mission.js"></script>
-<script src="icons.js"></script>
-<script src="../../shared/audio.js"></script>
+<script src="art.js"></script>
 <script src="audio.js"></script>
-<script src="../../shared/snap.js"></script>
-<script src="../../shared/sheet.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

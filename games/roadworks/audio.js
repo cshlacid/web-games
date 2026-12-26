@@ -1,63 +1,40 @@
 'use strict';
 
-// 곡과 효과음만 여기서 정의한다. 컨텍스트·리미터·자동재생 처리는 ../../shared/audio.js.
+// 효과음만 여기서 정의한다. 컨텍스트·리미터·자동재생 처리는 ../../shared/audio.js.
 //
-// 시계가 끊기지 않고 흐르는 화면이라 **박자를 세지 않는 소리**를 깔았다. 느린 화음
-// 둘이 번갈아 겹치기만 하고 맥박이 없다 — 차가 도는 것을 보는 중에 박자가 들어오면
-// 그 박자에 맞춰 무언가 일어날 것 같아진다.
+// 공사장 소리다. 놓을 때는 다지는 소리에 짧은 음 둘, 미션이 풀리면 같은 음들이 위로 이어진다.
+// 차 소리는 두지 않는다 — 백 대가 도는 화면이라 무엇을 붙여도 잡음이 된다.
 (function () {
-  const STEP = 0.75;
-  const CHORDS = [
-    [45, 57, 64, 69],
-    [43, 55, 62, 67],
-    [40, 52, 59, 65],
-    [41, 53, 60, 67],
-  ];
-  const HOLD = 8;   // 화음 하나가 머무는 스텝 수
-
   const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
-
+  const mallet = (tone, at, note, gain) => {
+    tone({ freq: midi(note), at, dur: 0.3, type: 'triangle', gain, attack: 0.003 });
+    tone({ freq: midi(note + 12), at, dur: 0.1, type: 'sine', gain: gain * 0.4, attack: 0.002 });
+  };
   window.RoadSound = window.createGameAudio({
     storageKey: 'web-games.roadworks.sound',
-    bgmLevel: 0.8,
-    sfxLevel: 0.7,
-    step: STEP,
-    stepsPerLoop: CHORDS.length * HOLD,
-
-    scheduleStep(index, at, tone) {
-      if (index % HOLD !== 0) return;
-      const chord = CHORDS[Math.floor(index / HOLD) % CHORDS.length];
-      chord.forEach((note, i) => {
-        // 음마다 조금씩 늦게 들어오게 해 화음이 한 덩어리로 툭 나타나지 않게 한다.
-        tone({
-          freq: midi(note),
-          at: at + i * 0.12,
-          dur: STEP * HOLD,
-          type: i === 0 ? 'triangle' : 'sine',
-          gain: i === 0 ? 0.16 : 0.07,
-          attack: 1.6,
-        });
-      });
-    },
-
+    sfxLevel: 0.9,
+    tracks: {},
     sfx: {
-      click(now, tone) {
-        tone({ freq: midi(74), at: now, dur: 0.08, type: 'sine', gain: 0.12, attack: 0.003 });
+      grab(now, tone) { tone({ freq: midi(67), at: now, dur: 0.07, type: 'triangle', gain: 0.12, attack: 0.002 }); },
+      place(now, tone, arg, noise) {
+        noise({ at: now, dur: 0.12, gain: 0.3, type: 'lowpass', freq: 500, glide: 160, q: 0.8 });
+        mallet(tone, now + 0.04, 62, 0.17); mallet(tone, now + 0.13, 69, 0.17);
       },
-      // 무언가를 고를 때. 짧고 가볍게.
-      pick(now, tone) {
-        tone({ freq: midi(81), at: now, dur: 0.06, type: 'sine', gain: 0.1, attack: 0.002 });
+      remove(now, tone, arg, noise) {
+        noise({ at: now, dur: 0.16, gain: 0.18, type: 'bandpass', freq: 1400, glide: 400, q: 0.9 });
+        mallet(tone, now + 0.02, 64, 0.13); mallet(tone, now + 0.11, 57, 0.13);
       },
-      // 교차로에 무언가를 놓을 때. 올라가는 두 음.
-      place(now, tone) {
-        tone({ freq: midi(69), at: now, dur: 0.1, type: 'triangle', gain: 0.13 });
-        tone({ freq: midi(76), at: now + 0.08, dur: 0.16, type: 'triangle', gain: 0.12 });
+      bad(now, tone) {
+        tone({ freq: 196, at: now, dur: 0.1, type: 'square', gain: 0.05, attack: 0.004 });
+        tone({ freq: 165, at: now + 0.11, dur: 0.14, type: 'square', gain: 0.05, attack: 0.004 });
       },
-      // 거둘 때. 내려가는 두 음.
-      clear(now, tone) {
-        tone({ freq: midi(74), at: now, dur: 0.1, type: 'triangle', gain: 0.12 });
-        tone({ freq: midi(67), at: now + 0.08, dur: 0.16, type: 'triangle', gain: 0.11 });
+      go(now, tone) { [62, 62, 69].forEach((n, i) => mallet(tone, now + i * 0.12, n, 0.16)); },
+      step(now, tone) { [62, 66, 69].forEach((n, i) => mallet(tone, now + i * 0.1, n, 0.16)); },
+      win(now, tone) {
+        [62, 66, 69, 74, 78].forEach((n, i) => mallet(tone, now + i * 0.1, n, 0.17));
+        for (const n of [62, 69, 74]) tone({ freq: midi(n), at: now + 0.5, dur: 1.1, type: 'sine', gain: 0.07, attack: 0.04 });
       },
+      lose(now, tone) { [64, 60, 57].forEach((n, i) => mallet(tone, now + i * 0.16, n, 0.15)); },
     },
   });
 })();

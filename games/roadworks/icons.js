@@ -1,53 +1,20 @@
 'use strict';
 
-// 이 게임에만 있는 아이콘 — 차로가 허락하는 이동을 나타내는 화살표 넷.
-//
-// **이모지나 화살표 글자(↑←→↩)로 대신하지 않는다.** 글꼴이 그리는 그림이라 기기마다
-// 모양과 크기가 다르고, 제 색을 들고 와서 화면이 정한 색 규칙을 깬다. 도로 바닥에
-// 그리는 화살표는 캔버스가 같은 모양을 직접 긋는다(main.js).
+// 이 게임에만 있는 아이콘. 되돌리기는 `shared/icons.js`의 것을 쓴다.
 (function (root) {
-
-const BOX = 24;
-const STROKE = 2;
-
-// 아래에서 위로 올라가는 화살표다. 도로 바닥의 화살표도 같은 뜻으로 읽히게 방향을
-// 맞췄다 — 진행 방향이 위쪽이다.
 const ICONS = {
-  through: [{ d: 'M12 21 V5' }, { d: 'M7 10 L12 4.5 L17 10' }],
-  left: [{ d: 'M12 21 V13 A5 5 0 0 0 7 8 H4.5' }, { d: 'M8.5 3.5 L3.5 8 L8.5 12.5' }],
-  right: [{ d: 'M12 21 V13 A5 5 0 0 1 17 8 H19.5' }, { d: 'M15.5 3.5 L20.5 8 L15.5 12.5' }],
-  // 유턴. 고리를 돌아 반대로 내려가는 모양이라야 좌회전과 갈린다.
-  uturn: [{ d: 'M8 21 V11 A4 4 0 0 1 16 11 V17' }, { d: 'M12 13 L16 18 L20 13' }],
+  over: '<path d="M2 17 C7 17 7 8 12 8 S17 17 22 17"/><path d="M12 12 V21"/><path d="M8 21 H16"/>',
+  pause: '<path d="M8.500 5.500 V18.500 M15.500 5.500 V18.500"/>',
+  play: '<path d="M8 5 L19 12 L8 19 Z" fill="currentColor"/>',
+  fast: '<path d="M4 6 L12 12 L4 18 Z M12 6 L20 12 L12 18 Z" fill="currentColor"/>',
+  bin: '<path d="M4 7 H20 M9.500 7 V4 H14.500 V7 M6.500 7 L7.500 20 H16.500 L17.500 7"/>',
+  star: '<path d="M12 2.800 L14.800 8.900 L21.500 9.700 L16.500 14.200 L17.900 20.800 L12 17.400 L6.100 20.800 L7.500 14.200 L2.500 9.700 L9.200 8.900 Z" fill="currentColor"/>',
+  list: '<path d="M4 5 H10 V11 H4 Z M14 5 H20 V11 H14 Z M4 14 H10 V20 H4 Z M14 14 H20 V20 H14 Z"/>',
+  lock: '<path d="M6 11 H18 V20 H6 Z M8.500 11 V8 A3.500 3.500 0 0 1 15.500 8 V11"/>',
+  go: '<path d="M3 15 V11.500 L5.500 7 H15 L18.500 11 L21 12 V15 Z"/><path d="M7.500 17.500 h.01 M16.500 17.500 h.01" stroke-width="4"/>',
+  sound: '<path d="M4 9.500 H7.500 L12 5.500 V18.500 L7.500 14.500 H4 Z"/><path class="on" d="M15.500 9.500 A4 4 0 0 1 15.500 14.500 M18 6.500 A8 8 0 0 1 18 17.500"/><path class="off" d="M16 9.500 L21 14.500 M21 9.500 L16 14.500"/>',
 };
-
-function shape(part) {
-  const fill = part.f ? ' fill="currentColor" stroke="none"' : '';
-  return `<path d="${part.d}"${fill}/>`;
-}
-
-const cache = new Map();
-
-function svg(name) {
-  if (cache.has(name)) return cache.get(name);
-  const parts = (ICONS[name] || []).map(shape).join('');
-  const markup = `<svg class="ico" viewBox="0 0 ${BOX} ${BOX}"`
-    + ` fill="none" stroke="currentColor" stroke-width="${STROKE}"`
-    + ` stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${parts}</svg>`;
-  cache.set(name, markup);
-  return markup;
-}
-
-// 공용 아이콘과 자리를 나눠 쓰지 않도록 속성 이름을 따로 둔다.
-function paint(scope) {
-  const where = scope || document;
-  for (const slot of where.querySelectorAll('[data-road-icon]')) {
-    slot.innerHTML = svg(slot.dataset.roadIcon);
-  }
-}
-
-const api = { svg, paint, ICONS, BOX, STROKE };
-
-if (typeof module !== 'undefined' && module.exports) module.exports = api;
-root.RoadIcons = api;
-
-})(typeof window !== 'undefined' ? window : globalThis);
+const svg = (name) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+function paint(scope) { for (const el of scope.querySelectorAll('[data-road-icon]')) el.innerHTML = svg(el.dataset.roadIcon); }
+root.RoadIcons = { svg, paint };
+})(window);
