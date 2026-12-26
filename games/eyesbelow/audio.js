@@ -46,12 +46,19 @@
         tone({ freq: 330, at: now, dur: 0.05, type: 'sine', gain: 0.05, attack: 0.004 });
       },
       // 센 놈일수록 낮고 길게 울린다.
-      hit(now, tone, level, noise) {
+      hit(now, tone, strong, noise) {
+        const level = Math.min(strong, 8);
         noise({ at: now, dur: 0.1, gain: 0.14, type: 'lowpass', freq: 1100 - level * 90, q: 0.9 });
         tone({ freq: 230 - level * 18, glide: 90, at: now, dur: 0.12 + level * 0.025, type: 'square', gain: 0.07, attack: 0.004 });
       },
       mark(now, tone) {
         tone({ freq: 740, at: now, dur: 0.05, type: 'sine', gain: 0.06, attack: 0.004 });
+      },
+      eat(now, tone, arg, noise) {
+        noise({ at: now, dur: 0.05, gain: 0.06, type: 'highpass', freq: 2200, q: 0.7 });
+        [392, 523].forEach((freq, i) => {
+          tone({ freq, at: now + 0.05 + i * 0.09, dur: 0.22, type: 'triangle', gain: 0.1, attack: 0.006 });
+        });
       },
       levelUp(now, tone) {
         [523, 659, 784].forEach((freq, i) => {

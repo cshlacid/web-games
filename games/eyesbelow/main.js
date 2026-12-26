@@ -39,14 +39,20 @@ let game = null;   // { floor, plan, practice, seed, board, state, marks, log, h
 let cells = [];    // 칸마다 { node, foe, num, mark }
 let floorNodes = [];
 const zoneRows = []; // 구역마다 { row, gate }
+let boss = null;    // 처음부터 보이는 보스 { node, power }. 없는 층에서는 null이다
 let lights = null; // 판 위에 얹는 빛 { layer, halo, lamp }
 let mode = OPEN;
 let risky = -1;    // 한 번 더 누르면 여는 칸
 
 // --- 저장 ---
 //
+// 둔 수(log)는 연 칸의 번호이고, 레벨업은 -1, 약초를 먹은 것은 -2에서 칸 번호를 뺀 값,
+// 보이는 보스를 친 것은 STRIKE다.
+//
 // 두던 판은 씨앗이 아니라 판째 적는다. 씨앗만 적으면 층의 자료나 생성기를 고친 배포 뒤에 다른
 // 판이 나와 적어 둔 수가 어긋난다. 상태는 적지 않고 둔 수(log)를 처음부터 다시 둔다.
+
+const STRIKE = -1000;
 
 function load() {
   try { return JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') || {}; } catch { return {}; }
@@ -69,7 +75,9 @@ function save() {
 
 function replay(game, log) {
   for (const step of log) {
-    if (step < 0) { if (R.levelUp(game.state)) game.ups += 1; } else R.openCell(game.state, step);
+    if (step === STRIKE) R.strike(game.state);
+    else if (step < -1) R.eat(game.state, -step - 2);
+    else if (step < 0) { if (R.levelUp(game.state)) game.ups += 1; } else R.openCell(game.state, step);
     game.log.push(step);
   }
 }
@@ -79,16 +87,24 @@ function replay(game, log) {
 // 말할 것이 없을 때는 같은 자리에 이 층의 숫자가 무슨 뜻인지를 둔다. 줄을 따로 두면 그만큼
 // 판이 밀려 내려간다.
 function toast(html) {
-  el.toast.innerHTML = html ? `<span>${html}</span>` : legend(game.plan);
+  el.toast.innerHTML = html ? `<span>${html}</span>` : legend({ ...game.plan, clues: cluesNow() });
 }
 
+// 지금 숫자들의 뜻. 페이즈 보스를 치면 바뀐다.
+const cluesNow = () => {
+  const { sets } = game.board.boss || {};
+  return sets ? sets[Math.min(game.state.hits, sets.length - 1)] : game.plan.clues;
+};
+
+// 단서처럼 이름과 뜻이 있지만 칸이 아니라 층에 걸린 것
 const meaning = (name) => `<span>${Art.kind(name)}<span><b>${t(`md.clue.${name}`)}</b>${t(`md.mean.${name}`)}</span></span>`;
 
-// 뜻이 둘까지는 풀어 적고, 셋부터는 이름만 늘어놓는다. 두 줄을 넘기면 판이 밀린다.
+// 뜻이 둘까지는 풀어 적고, 셋부터는 이름만 늘어놓는다. 두 줄을 넘기면 판이 밀린다. 이름을 누르면
+// 그림 설명이 다시 나온다 — 층에 걸린 규칙은 눌러 볼 칸이 없어 여기 말고는 다시 볼 자리가 없다.
 function legend(floor) {
-  const names = floor.clues.concat(floor.blur ? ['blur'] : []);
+  const names = floor.clues.concat(floor.blur ? ['blur'] : [], Guide.traitsOf(floor));
   if (names.length < 3) return `<span class="legend">${names.map(meaning).join('')}</span>`;
-  const short = names.map((name) => `<span>${Art.kind(name)}<b>${t(`md.clue.${name}`)}</b></span>`).join('');
+  const short = names.map((name) => `<button type="button" data-item="${name}">${Art.kind(name)}<b>${t(`md.clue.${name}`)}</b></button>`).join('');
   return `<span class="legend"><span class="short">${short}</span><span>${t('md.tapMean')}</span></span>`;
 }
 
@@ -98,7 +114,7 @@ const join = (parts) => parts.join(t('md.gap'));
 // 덮으므로 두 줄로 접는다.
 function markText(mask) {
   const runs = [];
-  for (let lv = 0; lv <= R.TOP; lv++) {
+  for (let lv = 0; lv <= R.LIMIT; lv++) {
     if (!(mask & S.bit(lv))) continue;
     const last = runs[runs.length - 1];
     if (last && last[1] === lv - 1) last[1] = lv; else runs.push([lv, lv]);
@@ -132,13 +148,12 @@ function build() {
   const { board } = game;
   el.board.textContent = '';
   el.board.style.gridTemplateColumns = `repeat(${board.w}, auto)`;
-  el.board.classList.toggle('mixed', game.plan.clues.length > 1);
   cells = board.levels.map((_, i) => {
     const node = document.createElement('button');
     node.type = 'button';
     const kindName = board.kinds[i];
-    const isWall = kindName === R.WALL;
-    node.className = isWall ? 'cell wall' : `cell k-${kindName}`;
+    const isWall = R.solid(kindName);
+    node.className = isWall ? `cell wall${kindName === R.LAIR ? ' lair' : ''}` : 'cell';
     node.disabled = isWall;
     node.dataset.i = i;
     const foe = document.createElementNS(NS, 'svg');
@@ -146,7 +161,7 @@ function build() {
     foe.setAttribute('viewBox', '0 0 48 48');
     const kind = document.createElement('span');
     kind.className = 'kind';
-    if (!isWall) kind.innerHTML = Art.kind(kindName);
+    if (kindName === 'herb') foe.innerHTML = Art.herbCell();
     const num = document.createElement('span');
     num.className = 'num';
     const mark = document.createElement('span');
@@ -159,8 +174,10 @@ function build() {
     if (pick % 5 === 0) node.style.setProperty('--prop', `var(--prop-${(pick >> 4) % Art.PROPS})`);
     node.append(foe, kind, num, mark, rock);
     el.board.append(node);
-    return { node, foe, num, mark };
+    return { node, foe, num, mark, kind };
   });
+  dressClues();
+  boss = board.boss && board.boss.at ? seat(board) : null;
   const layer = document.createElement('div');
   layer.className = 'lights';
   const halo = document.createElement('div');
@@ -172,6 +189,32 @@ function build() {
   el.board.append(layer, lamp);
   lights = { layer, halo, lamp };
   fitBoard();
+}
+
+// 칸마다 지금 보여 줄 단서의 색과 표시를 입힌다.
+function dressClues() {
+  const { kinds } = game.state.board;
+  cells.forEach(({ node, kind }, i) => {
+    if (R.solid(kinds[i]) || node.dataset.kind === kinds[i]) return;
+    node.classList.remove(`k-${node.dataset.kind}`);
+    node.classList.add(`k-${kinds[i]}`);
+    node.dataset.kind = kinds[i];
+    kind.innerHTML = Art.kind(kinds[i]);
+  });
+}
+
+// 네 칸을 깔고 앉은 보스. 칸이 아니라 판 위에 얹는 단추 하나다.
+function seat(board) {
+  const { at, kind, powers = [] } = board.boss;
+  const node = document.createElement('button');
+  node.type = 'button';
+  node.className = 'boss';
+  node.dataset.kind = kind;
+  node.style.setProperty('--x', String(at[0] % board.w));
+  node.style.setProperty('--y', String(Math.floor(at[0] / board.w)));
+  node.innerHTML = `${Art.boss(kind)}<b class="boss-power"></b>${powers.length ? `<span class="boss-hits">${'<i></i>'.repeat(powers.length)}</span>` : ''}`;
+  el.board.append(node);
+  return { node, power: node.querySelector('.boss-power') };
 }
 
 // 등불을 지금 서 있는 칸(마지막에 연 칸)으로 옮긴다.
@@ -190,7 +233,7 @@ function moveLamp() {
 // 닫힌 칸이 밝힌 자리에서 얼마나 떨어졌나. 1이면 바로 옆이다.
 function depths() {
   const { w, h, kinds } = game.board;
-  const depth = Array.from(game.state.open, (open, i) => (open && kinds[i] !== R.WALL ? 0 : -1));
+  const depth = Array.from(game.state.open, (open, i) => (open && !R.solid(kinds[i]) ? 0 : -1));
   let edge = depth.flatMap((d, i) => (d ? [] : [i]));
   for (let d = 1; edge.length; d++) {
     const next = [];
@@ -264,6 +307,7 @@ function paint() {
   const over = state.won || state.lost;
   const depth = depths();
   cells.forEach(({ node, foe, num, mark }, i) => {
+    if (board.kinds[i] === R.LAIR) { node.setAttribute('aria-hidden', 'true'); return; }
     if (board.kinds[i] === R.WALL) {
       node.setAttribute('aria-label', t('md.cell.wall', { r: Math.floor(i / board.w) + 1, c: (i % board.w) + 1 }));
       return;
@@ -272,24 +316,27 @@ function paint() {
     const level = board.levels[i];
     const clue = open ? R.clue(state, i) : 0;
     const killer = game.killer === i;
+    const herb = board.kinds[i] === 'herb';
     node.classList.toggle('open', open);
     node.classList.toggle('slain', open && level > 0 && !killer);
     node.classList.toggle('killer', killer);
     node.classList.toggle('has-num', clue > 0);
     node.classList.toggle('bare', open && clue === 0 && !level);
-    node.classList.toggle('blurred', open && clue === null);
+    node.classList.toggle('blurred', open && clue === null && !herb);
+    node.classList.toggle('grown', open && herb);
+    node.classList.toggle('used', state.used[i] === 1);
     node.classList.toggle('fog-1', depth[i] === 2);
     node.classList.toggle('fog-2', depth[i] > 2);
     if (open && level && !foe.childNodes.length) {
       foe.innerHTML = `<g class="alive">${Art.figure(level)}</g><g class="dead">${Art.remains(level)}</g>`;
     }
-    num.textContent = clue === null ? '?' : clue ? String(clue) : '';
+    num.textContent = clue === null ? (herb ? '' : '?') : clue ? String(clue) : '';
     const text = open ? '' : markText(marks[i]);
     mark.textContent = text;
     mark.classList.toggle('many', text.length > 3);
     const at = { r: Math.floor(i / board.w) + 1, c: (i % board.w) + 1, level, clue, marks: text };
     node.setAttribute('aria-label', t(killer ? 'md.cell.shown'
-      : open ? (clue === null ? 'md.cell.blur' : level ? 'md.cell.foe' : 'md.cell.open')
+      : open ? (herb ? (state.used[i] ? 'md.cell.herbUsed' : 'md.cell.herb') : clue === null ? 'md.cell.blur' : level ? 'md.cell.foe' : 'md.cell.open')
         : text ? 'md.cell.marked' : 'md.cell.hidden', at));
   });
 
@@ -304,14 +351,25 @@ function paint() {
   el.board.classList.toggle('dark', game.killer >= 0);
   moveLamp();
 
+  const foe = R.lair(state);
+  if (boss) {
+    boss.node.dataset.left = String(foe.seals);
+    boss.node.dataset.hits = String(Math.min(state.hits, 2));
+    boss.node.classList.toggle('ready', R.canStrike(state));
+    boss.node.classList.toggle('beaten', state.won);
+    boss.power.textContent = String(foe.power);
+    boss.node.querySelectorAll('.boss-hits i').forEach((dot, k) => dot.classList.toggle('on', k < state.hits));
+    boss.node.setAttribute('aria-label', t(foe.seals ? 'md.cell.bossSealed' : 'md.cell.boss', { power: foe.power, n: foe.seals }));
+  }
+
   // 후보 단추가 남은 마릿수도 들고 있다. 줄을 따로 두면 그만큼 칸이 작아진다.
   const rest = R.tally(state);
   for (const node of el.modes.children) {
     const level = Number(node.dataset.mode);
     if (!level) continue;
-    node.querySelector('i').textContent = String(rest[level]);
-    node.classList.toggle('gone', !rest[level]);
-    node.setAttribute('aria-label', t('md.mode.markLeft', { level, count: rest[level] }));
+    node.querySelector('i').textContent = board.untold ? '?' : String(rest[level]);
+    node.classList.toggle('gone', !board.untold && !rest[level]);
+    node.setAttribute('aria-label', t(board.untold ? 'md.mode.mark' : 'md.mode.markLeft', { level, count: rest[level] }));
   }
 }
 
@@ -322,9 +380,11 @@ function paintFloors() {
     node.setAttribute('aria-pressed', String(k === game.floor));
     node.classList.toggle('done', done.has(k));
     node.disabled = locked;
-    node.setAttribute('aria-label', t(locked ? 'md.floorLocked' : done.has(k) ? 'md.floorDone' : 'md.floor', { n: k + 1 }));
+    const label = t(locked ? 'md.floorLocked' : done.has(k) ? 'md.floorDone' : 'md.floor', { n: k + 1 });
+    const { boss: chief } = G.FLOORS[k];
+    node.setAttribute('aria-label', chief ? `${label}, ${t(`md.clue.${Guide.BOSSES[chief.kind]}`)}` : label);
   });
-  // 여는 조건은 바로 다음 구역에만 적는다. 잠긴 줄마다 적으면 같은 말이 아홉 번 나온다.
+  // 여는 조건은 바로 다음 구역에만 적는다. 잠긴 줄마다 적으면 같은 말이 열아홉 번 나온다.
   zoneRows.forEach(({ row, gate }, z) => {
     row.classList.toggle('locked', z >= open);
     gate.hidden = z !== open;
@@ -340,6 +400,7 @@ function paintModes() {
 
 function clearGlow() {
   for (const { node } of cells) node.classList.remove('reach', 'lit', 'source');
+  if (boss) boss.node.classList.remove('lit');
 }
 
 function glow(list, name) {
@@ -369,7 +430,7 @@ function crumble(list, from) {
 }
 
 function strike(i, level) {
-  play(cells[i].node, 'fight', 800);
+  if (i >= 0) play(cells[i].node, 'fight', 800);
   play(el.status, 'hurt', 300);
   // 센 놈과 싸울 때만 방이 흔들린다. 늘 흔들리면 어지럽고 센 놈이 센 줄 모른다.
   if (level > 3) play(el.chamber, 'hurt', 300);
@@ -416,7 +477,13 @@ function dressFloor() {
   };
   add(OPEN, `${Art.lantern()}<span>${t('md.mode.open')}</span>`, t('md.mode.open'));
   add(0, '<b>0</b>', t('md.mode.empty'));
-  floor.counts.forEach((_, k) => add(k + 1, `<b>${k + 1}</b><span class="left">${Art.foe(k + 1)}<i></i></span>`, ''));
+  const { boss: chief } = game.board;
+  const levels = floor.counts.map((_, k) => k + 1);
+  if (chief && chief.kind === 'hidden') levels.push(chief.level);
+  for (const level of levels) {
+    add(level, `<b>${level}</b><span class="left">${Art.foe(level)}<i></i></span>`, '');
+    if (chief && level === chief.keeper) el.modes.lastChild.classList.add('keeper');
+  }
 }
 
 function setMode(value) {
@@ -425,9 +492,19 @@ function setMode(value) {
   paintModes();
 }
 
+// 두던 판을 다시 열 때는 그 판에 있는 것을 따른다. 보스가 없던 배포에서 두던 판에는 보스도, 그 층의
+// 지금 마릿수도 없다.
+function planOf(floor, board) {
+  const { levels, boss: chief = null } = board;
+  const hides = chief && chief.kind === 'hidden' ? chief.level : 0;
+  const most = Math.max(...levels.filter((lv) => lv !== hides));
+  const counts = Array.from({ length: most }, (_, k) => levels.filter((lv) => lv === k + 1).length);
+  return { ...G.FLOORS[floor], boss: chief, counts };
+}
+
 function begin(floor, made, now, practice = false) {
   game = {
-    floor, practice, plan: practice ? Guide.PRACTICE : G.FLOORS[floor], seed: made.seed, board: made.board,
+    floor, practice, plan: practice ? Guide.PRACTICE : planOf(floor, made.board), seed: made.seed, board: made.board,
     state: R.start(made.board),
     marks: now ? now.marks : new Array(made.board.levels.length).fill(0),
     log: [], hints: now ? now.hints : 0, ups: 0, killer: -1, at: made.board.start,
@@ -459,7 +536,7 @@ function announce() {
   // 한 줄도 다 가려지지 않을 만큼만 넘치는 판은 굳이 알리지 않는다.
   const cell = cells[0].node.offsetHeight;
   const tall = board.h * (cell + GAP) > room + cell / 2;
-  const items = Guide.due(game.floor, GuideView.seen(), { done: [...done], tall });
+  const items = Guide.due(game.floor, GuideView.seen(), { done: [...done], tall }).filter((id) => board.boss || !id.startsWith('boss'));
   const at = game;
   if (items.length) setTimeout(() => { if (game === at) GuideView.show(items); }, 560);
 }
@@ -515,7 +592,8 @@ const again = () => begin(game.floor, { seed: game.seed, board: game.board });
 function openCell(i) {
   const { state } = game;
   // 다 잡아 없는 레벨은 적은 뒤에 사라졌어도 후보에 남아 있다. 걷어 내지 않으면 안전한 칸에서 막아선다.
-  const mask = R.tally(state).reduce((m, count, lv) => (count ? m : m & ~S.bit(lv)), game.marks[i]);
+  // 남은 수를 숨긴 층에서는 걷어 내지 않는다. 막아서지 않는 것으로 숨긴 것이 새어 나간다.
+  const mask = game.board.untold ? game.marks[i] : R.tally(state).reduce((m, count, lv) => (count ? m : m & ~S.bit(lv)), game.marks[i]);
   if (mask && !R.bears(state, S.top(mask)) && risky !== i) {
     risky = i;
     clearGlow();
@@ -525,6 +603,7 @@ function openCell(i) {
   }
   risky = -1;
   const before = state.hp;
+  const seals = boss ? R.lair(state).seals : 0;
   const seen = R.openCell(state, i);
   if (!seen) return;
   game.log.push(i);
@@ -537,7 +616,11 @@ function openCell(i) {
   if (seen.level) {
     Sound.play('hit', seen.level);
     if (!seen.died) strike(i, seen.level);
-    toast(R.canLevel(state) ? `<b>${t('md.say.canLevel')}</b>` : '');
+    const left = boss ? R.lair(state).seals : 0;
+    const say = left < seals ? [left ? t('md.say.sealBroken', { n: left }) : t('md.say.sealsGone')] : [];
+    if (left < seals) play(boss.node, 'cracked', 500);
+    if (R.canLevel(state)) say.push(`<b>${t('md.say.canLevel')}</b>`);
+    toast(join(say));
   } else {
     Sound.play('open');
     toast('');
@@ -562,15 +645,66 @@ function levelUp() {
   if (game.state.lost) lose({ died: false }, game.state.hp);
 }
 
+function eatHerb(i) {
+  const { state } = game;
+  clearGlow();
+  const gain = Math.min(R.HEAL, state.max - state.hp);
+  if (state.used[i] || !gain) { risky = -1; toast(t(state.used[i] ? 'md.say.herbUsed' : 'md.say.herbFull')); return; }
+  if (gain < R.HEAL && risky !== i) {
+    risky = i;
+    glow([i], 'lit');
+    toast(t('md.say.herbWaste', { n: gain }));
+    return;
+  }
+  risky = -1;
+  if (!R.eat(state, i)) return;
+  game.log.push(-i - 2);
+  paint();
+  Sound.play('eat');
+  play(el.status, 'up', 420);
+  toast(t('md.say.herb', { n: gain }));
+  save();
+  if (state.lost) lose({ died: false }, state.hp);
+}
+
+function hitBoss() {
+  const { state } = game;
+  if (state.won || state.lost) return;
+  clearGlow();
+  risky = -1;
+  const foe = R.lair(state);
+  if (foe.seals) { toast(t('md.say.sealed', { n: foe.seals, level: game.board.boss.keeper })); return; }
+  if (!R.canStrike(state)) { toast(t('md.say.tooWeak', { power: foe.power })); return; }
+  const seen = R.strike(state);
+  game.log.push(STRIKE);
+  for (const j of seen.opened) game.marks[j] = 0;
+  dressClues();
+  paint();
+  Sound.play('hit', seen.power);
+  strike(-1, seen.power);
+  play(boss.node, 'struck', 500);
+  crumble(seen.opened, game.board.boss.at[0]);
+  toast(state.won ? '' : t('md.say.phase', { list: cluesNow().map((name) => t(`md.clue.${name}`)).join(', ') }));
+  save();
+  if (state.won) win();
+  else if (state.lost) lose({ died: false }, state.hp);
+  // 층을 건너뛰며 온 사람은 바뀐 단서를 여기서 처음 만날 수 있다.
+  else {
+    const news = cluesNow().filter((name) => !GuideView.seen().has(name));
+    if (news.length) setTimeout(() => GuideView.show(news), 560);
+  }
+}
+
 function tap(i) {
   const { state } = game;
+  if (state.open[i] && game.board.kinds[i] === 'herb' && !state.won && !state.lost) { eatHerb(i); return; }
   // 끝난 판에서도 열린 숫자가 무엇을 세는지는 볼 수 있다.
   if (state.open[i]) {
     clearGlow();
     risky = -1;
     const clue = R.clue(state, i);
-    if (clue) glow(R.scope(game.board, i).filter((j) => !state.open[j]), 'reach');
-    if (clue !== 0) toast(`<span class="legend">${meaning(game.board.kinds[i])}</span>`);
+    if (clue) glow(R.scope(state.board, i).filter((j) => !state.open[j]), 'reach');
+    if (clue !== 0) toast(`<span class="legend">${meaning(state.board.kinds[i])}</span>`);
     return;
   }
   if (state.won || state.lost) return;
@@ -620,7 +754,7 @@ function win() {
   if (open > before) note.push(t('md.winOpen', { name: t(`md.zone.${Art.ZONES[open - 1].name}`) }));
   else if (!last && to !== floor + 1) note.push(t('md.winGate', { left: Floors.GATE - Floors.cleared([...done], Math.floor(floor / ZONE_SIZE)) }));
   const next = Art.zoneOf(last ? floor : to);
-  showResult(last ? Art.treasure(next) : Art.stairs(next), t(last ? 'md.winLast' : 'md.win', { n: floor + 1 }), join(note),
+  showResult(last ? Art.treasure(next) : Art.stairs(next), t(last ? 'md.winLast' : game.board.boss ? 'md.winBoss' : 'md.win', { n: floor + 1 }), join(note),
     last ? [more] : [[to === floor + 1 ? t('md.nextFloor') : t('md.goFloor', { n: to + 1 }), () => fresh(to)], more]);
 }
 
@@ -661,6 +795,14 @@ function hint() {
   } else if (step.kind === 'open') {
     glow([step.cell], 'lit');
     toast(step.worst ? t('md.hint.fight', { worst: step.worst }) : t('md.hint.free'));
+  } else if (step.kind === 'eat') {
+    glow([step.cell], 'lit');
+    risky = step.cell; // 먹으라고 해 놓고 넘친다고 막아서지 않는다
+    toast(t('md.hint.eat'));
+  } else if (step.kind === 'strike') {
+    boss.node.classList.add('lit');
+    toast(t('md.hint.strike', { power: R.lair(state).power }));
+    reveal(game.board.boss.at, true);
   } else toast(t(step.kind === 'levelUp' ? 'md.hint.levelUp' : 'md.hint.dead'));
   reveal(cells.flatMap(({ node }, i) => (node.matches('.lit, .source') ? [i] : [])), true);
   save();
@@ -676,9 +818,14 @@ let slid = -Infinity;
 window.addEventListener('scroll', () => { slid = performance.now(); askMore(); }, { passive: true });
 
 el.board.addEventListener('click', (event) => {
-  const node = event.target.closest('.cell');
+  const node = event.target.closest('.cell, .boss');
   // 자판으로 누른 것(detail이 0)은 자리를 잘못 짚을 일이 없다.
-  if (node && (!event.detail || performance.now() - slid > 120)) tap(Number(node.dataset.i));
+  if (!node || (event.detail && performance.now() - slid <= 120)) return;
+  if (node.matches('.boss')) hitBoss(); else tap(Number(node.dataset.i));
+});
+el.toast.addEventListener('click', (event) => {
+  const node = event.target.closest('[data-item]');
+  if (node) GuideView.show([node.dataset.item]);
 });
 el.levelUp.addEventListener('click', levelUp);
 el.hint.addEventListener('click', hint);
@@ -729,13 +876,14 @@ Art.ZONES.forEach((zone, z) => {
       floorSheet.close();
       fresh(k);
     });
+    if (G.FLOORS[k].boss) node.insertAdjacentHTML('beforeend', Art.kind(Guide.BOSSES[G.FLOORS[k].boss.kind]));
     floorNodes.push(node);
     row.append(node);
   }
   el.floors.append(row);
 });
 
-$('help-clues').innerHTML = Object.keys(R.CLUES).map(meaning).join('');
+$('help-clues').innerHTML = [...Object.keys(R.CLUES), 'apart', 'untold', ...Object.values(Guide.BOSSES)].map(meaning).join('');
 
 // 방이 올라오는 동안에는 판의 자리가 어긋나 있다. 다 올라온 뒤에 남은 줄을 다시 센다.
 el.chamber.addEventListener('animationend', askMore);

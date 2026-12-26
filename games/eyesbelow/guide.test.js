@@ -10,8 +10,9 @@ const { FLOORS } = require('./floors.js');
 // 처음 나오는 층. 층을 고쳐 차례가 바뀌면 여기서 드러난다.
 const first = Object.fromEntries([...G.firstFloor].map(([id, k]) => [id, k + 1]));
 assert.deepStrictEqual(first, {
-  sum: 1, foe3: 3, foe4: 5, max: 6, mix: 9, foe5: 10, wall: 11, cross: 16, foe6: 20,
-  count: 21, diag: 26, blur: 31, foe7: 35, min: 36, many: 41,
+  sum: 1, foe3: 3, foe4: 5, max: 6, mix: 9, bossHidden: 10, wall: 11, foe5: 13, cross: 16,
+  count: 21, foe6: 24, diag: 26, blur: 31, foe7: 35, min: 36, many: 41, bossSeal: 50,
+  row: 51, col: 56, apart: 61, top2: 66, knight: 71, untold: 76, herb: 81, about: 86, bossPhase: 100,
 });
 
 // 차례로 내려가면 저마다 한 번씩만, 한 층에 셋을 넘지 않게 나온다.
@@ -30,6 +31,10 @@ assert.deepStrictEqual(G.known([]), new Set());
 const old = G.known([0, 1, 2, 5, 6, 7], { done: [0, 1, 2, 5, 6, 7], hints: 2 });
 for (const id of ['sum', 'foe3', 'max', 'tall', 'gate', 'range']) assert.ok(old.has(id), id);
 for (const id of ['mix', 'wall', 'foe5']) assert.ok(!old.has(id), id);
+// 보스는 나중에 들어왔다. 그 층을 이미 지난 사람에게도 처음 한 번은 알린다.
+const past = G.known([9, 49], { done: [9, 49] });
+assert.ok(!past.has('bossHidden') && !past.has('bossSeal') && past.has('max'));
+assert.ok(G.due(9, past, { done: [9, 49] }).includes('bossHidden'));
 
 // 보기 그림의 숫자
 const read = (id) => { const { values, levels } = G.example(id); return [values, levels]; };
@@ -42,6 +47,11 @@ assert.strictEqual(G.example('diag').values[0], 4, '바로 옆 레벨 4는 세�
 assert.deepStrictEqual(read('wall'), [[3], [2, 1]]);
 assert.deepStrictEqual(read('blur')[0], [2, null]);
 assert.deepStrictEqual(read('mix')[0], [5, 3]);
+assert.deepStrictEqual(read('row'), [[3], [2, 1]]);
+assert.deepStrictEqual(read('col'), [[3], [2, 1]]);
+assert.deepStrictEqual(read('top2'), [[7], [1, 3, 4]]);
+assert.strictEqual(G.example('knight').values[0], 5, '맞닿은 레벨 4는 세지 않는다');
+assert.ok(Math.abs(read('about')[0][0] - 4) === 1);
 assert.ok(read('many')[0].every((v) => v > 0));
 
 // 연습 판: 적힌 차례대로 해 보면 끝나고, 말과 숫자가 맞는다.
