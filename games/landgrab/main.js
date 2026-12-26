@@ -14,14 +14,16 @@ const saved = (() => {
 const PHOTOS = document.body.dataset.photos;
 // 새 적은 처음 나오는 판에서 한 번 알려 준다.
 const TIPS = {
-  any: '화면 아무 데나 대고 미세요. 땅 끝에서는 멈추고, 그쪽으로 더 밀면 선을 긋습니다.',
-  1: '두 적 사이를 가르면 좁은 쪽이 내 땅이 되고, 거기 갇힌 적은 잡힙니다.',
-  2: '노란 적은 경계선을 따라 돕니다. 다가오면 빈 땅으로 선을 그어 비키세요.',
-  3: '붉은 적은 선을 긋는 동안 쫓아옵니다. 짧게 자르세요.',
+  0: '화면 아무 데나 대고 미세요. 땅 끝에서 그쪽으로 더 밀면 선을 그어요.',
+  1: '두 적 사이를 가르면 좁은 쪽이 내 땅이 되고, 거기 갇힌 적은 잡혀요.',
+  2: '노란 적은 경계선을 따라 돌아요. 다가오면 빈 땅으로 선을 그어 비키세요.',
+  3: '붉은 적은 선을 긋는 동안 쫓아와요. 짧게 자르세요.',
 };
 const settings = {
   speed: L.SPEEDS[saved.speed] ? saved.speed : 'normal',
   stage: L.STAGES[saved.stage] ? saved.stage : 0,
+  // 찾은 사진마다 가장 많이 남긴 목숨. 판 번호로 적으면 판의 차례를 바꿀 때 기록이 남의 사진에 붙는다.
+  found: saved.found && typeof saved.found === 'object' ? saved.found : {},
 };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* 저장이 막혀도 논다 */ } };
 
@@ -39,28 +41,48 @@ let cell = 8;
 let size = 1; // 기기 픽셀로 잰 한 칸
 let flash = 0;
 let pops = [];
+let notes = [];
 let reveal = 0;
+let shake = 0;
+let time = 0;
+let after = 0; // 판이 끝나고 흐른 시간
+// ready는 첫 밀기를, pause는 멈춤 창이 닫히기를 기다린다. over는 판이 끝난 뒤다.
+let mode = 'ready';
 let clock = 0;
 let finger = null;
+let held = null; // 누르고 있는 화살표 키
 let seed = Date.now() | 0;
 
 function begin(n) {
   settings.stage = n;
   save();
-  $('stage').value = n;
-  $('tip').textContent = TIPS[n] || TIPS.any;
+  $('stageName').textContent = `${n + 1}판`;
   load(n);
   if (L.STAGES[n + 1]) load(n + 1);
   pops = [];
-  reveal = 0;
+  notes = [];
+  reveal = shake = time = after = 0;
   state = L.create({ stage: n, seed: seed++, speed: settings.speed });
-  reader.cancel();
-  finger = null;
-  thumb.hidden = true;
   $('end').hidden = true;
-  $('tip').hidden = false;
+  wait(TIPS[n] || '밀면 시작해요.');
   resize();
   hud();
+}
+
+// 판을 세워 두고 첫 밀기를 기다린다. 바로 움직이면 엄지를 대기도 전에 적이 다가와 있다.
+function wait(text) {
+  mode = 'ready';
+  reader.cancel();
+  finger = null;
+  held = null;
+  $('tip').textContent = text;
+  $('tip').style.visibility = '';
+  // 처음 온 사람에게만 어디를 어떻게 미는지 손가락 자국으로 보여 준다.
+  const first = settings.stage === 0 && !Object.keys(settings.found).length;
+  thumb.hidden = !first;
+  thumb.classList.toggle('guide', first);
+  const room = field.getBoundingClientRect();
+  thumb.style.transform = `translate(${room.width / 2}px, ${room.height - 46}px)`;
 }
 
 const photos = new Map();
@@ -110,7 +132,7 @@ function resize() {
   const top = board.offsetTop;
   const wide = Math.min(room.width - 12, 560);
   // 아래에 엄지 자리를 남긴다. 화면이 낮으면 판이 먼저다.
-  const tall = Math.max(room.height - top - 110, room.height * 0.6);
+  const tall = Math.max(room.height - top - 130, room.height * 0.6);
   size = Math.max(3, Math.floor(Math.min(wide / (L.W + 2), tall / (L.H + 2)) * ratio));
   cell = size / ratio;
   for (const c of [picture, cover]) { c.width = L.W * size; c.height = L.H * size; }
@@ -183,13 +205,15 @@ function draw() {
     g.strokeStyle = '#4a2418';
     g.lineWidth = size * 0.95;
     g.stroke();
-    g.strokeStyle = '#fff6e4';
+    // 적이 선에 가까우면 붉어진다. 눈은 돌멩이를 따라가서 뒤쪽 선에 붙는 적을 놓치기 쉽다.
+    g.strokeStyle = threat() < 5 ? '#ff7a4d' : '#fff6e4';
     g.lineWidth = size * 0.55;
     g.stroke();
   }
 
   for (const foe of state.foes) blob(foe);
   for (const pop of pops) burst(pop);
+  for (const note of notes) shout(note);
 
   // 땅 끝에서 멈췄을 때, 더 밀면 나간다는 표시.
   if (state.edge >= 0 && state.rest <= 0) {
@@ -283,28 +307,83 @@ function blob(foe) {
   }
 }
 
+const stones = (n) => Array.from({ length: L.LIVES }, (_, i) => `<i${i < n ? '' : ' class="gone"'}></i>`).join('');
+
 function hud() {
   const done = L.ratio(state);
   $('percent').textContent = `${Math.floor(done * 100)}%`;
-  $('fill').style.transform = `scaleX(${done})`;
+  $('fill').style.transform = `scaleX(${Math.min(1, done / L.GOAL)})`;
   $('bar').setAttribute('aria-label', `차지한 땅 ${Math.floor(done * 100)}%, 목표 75%`);
-  $('lives').innerHTML = Array.from({ length: L.LIVES }, (_, i) => `<i${i < state.lives ? '' : ' class="gone"'}></i>`).join('');
+  // 통째로 갈아 끼우면 목숨이 사라지는 움직임이 나오지 않는다.
+  if (!$('lives').children.length) $('lives').innerHTML = stones(L.LIVES);
+  [...$('lives').children].forEach((el, i) => el.classList.toggle('gone', i >= state.lives));
   $('lives').setAttribute('aria-label', `남은 목숨 ${state.lives}`);
 }
 
 function finish() {
   const won = state.over === 'won';
-  const last = settings.stage === L.STAGES.length - 1;
-  $('endTitle').textContent = won ? '사진을 찾았어요' : '목숨을 다 썼어요';
-  $('endText').textContent = `땅 ${Math.floor(L.ratio(state) * 100)}% 차지`;
-  $('next').textContent = won && last ? '첫 판부터' : '다음 판';
-  $('next').hidden = !won;
-  $('end').hidden = false;
-  $('tip').hidden = true;
+  const { photo } = L.STAGES[settings.stage];
+  if (won) {
+    settings.found[photo] = Math.max(settings.found[photo] || 0, state.lives);
+    save();
+  }
+  mode = 'over';
+  finger = null;
+  reader.cancel();
   thumb.hidden = true;
 }
 
+function report() {
+  const won = state.over === 'won';
+  const all = Object.keys(settings.found).length >= L.STAGES.length;
+  $('endTitle').textContent = !won ? '목숨을 다 썼어요' : all ? '사진 20장을 모두 찾았어요' : '사진을 찾았어요';
+  const spent = Math.round(time);
+  $('endText').innerHTML = won
+    ? `<span class="stones" role="img" aria-label="남은 목숨 ${state.lives}">${stones(state.lives)}</span>${spent >= 60 ? `${Math.floor(spent / 60)}분 ` : ''}${spent % 60}초`
+    : `목표까지 ${Math.ceil((L.GOAL - L.ratio(state)) * 100)}% 남았어요`;
+  $('again').textContent = '다시 하기';
+  $('again').className = won ? '' : 'main';
+  $('next').textContent = won && settings.stage < L.STAGES.length - 1 ? '다음 판' : '판 고르기';
+  $('next').className = won ? 'main' : '';
+  $('end').hidden = false;
+}
+
 let before = 0;
+// 얼마나 얻었는지 자른 자리에서 바로 보여 준다. 위쪽 막대는 판을 보는 눈에 잘 안 들어온다.
+function cheer({ gained, caught }) {
+  const share = Math.round(gained / state.total * 100);
+  if (share < 1 && !caught.length) return;
+  const x = Math.max(7, Math.min(L.W - 7, state.player.x));
+  const y = Math.max(7, Math.min(L.H - 4, state.player.y));
+  notes.push({ x, y, text: `+${share}%`, big: Math.min(1, share / 25), t: 0 });
+  if (caught.length) notes.push({ x, y: y + 4.5, text: caught.length > 1 ? `${caught.length}마리 잡음` : '잡았다', big: 0.2, t: 0 });
+}
+
+function shout({ x, y, text, big, t }) {
+  g.globalAlpha = Math.min(1, (1 - t) * 2.5);
+  g.font = `800 ${size * (3 + big * 2.2)}px system-ui, sans-serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  g.lineWidth = size * 0.9;
+  g.strokeStyle = '#341710';
+  g.fillStyle = '#fff6e4';
+  const at = mid(y) - size * 3 * (1 - (1 - t) ** 3);
+  g.strokeText(text, mid(x), at);
+  g.fillText(text, mid(x), at);
+  g.globalAlpha = 1;
+}
+
+// 떠도는 적이 긋는 선에 얼마나 가까운지(칸).
+function threat() {
+  let near = Infinity;
+  for (const foe of state.foes) {
+    if (foe.kind === 'crawler') continue;
+    for (const i of state.trail) near = Math.min(near, Math.hypot(foe.x - i % L.W, foe.y - ((i / L.W) | 0)));
+  }
+  return near;
+}
+
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min((now - before) / 1000, 0.1);
@@ -314,16 +393,33 @@ function frame(now) {
   flash = Math.max(0, flash - dt * 2.5);
   for (const pop of pops) pop.t += dt * 1.6;
   pops = pops.filter((pop) => pop.t < 1);
+  for (const note of notes) note.t += dt / 1.1;
+  notes = notes.filter((note) => note.t < 1);
+  if (shake > 0) {
+    shake = Math.max(0, shake - dt * 3);
+    board.style.transform = shake > 0 && !calm.matches ? `translateX(${Math.sin(clock * 70) * shake * 7}px)` : '';
+  }
   if (state.over === 'won') reveal = Math.min(1, reveal + dt / 0.9);
-  if (!state.over) {
+  if (mode === 'over' && after < 1) {
+    // 바로 띄우면 밀던 엄지가 단추를 누른다.
+    after += dt;
+    if (after >= 1) report();
+  }
+  if (mode === 'ready' && reader.dir >= 0) {
+    mode = 'play';
+    $('tip').style.visibility = 'hidden';
+  }
+  if (mode === 'play') {
+    time += dt;
     if (state.rest <= 0) { state.want = reader.dir; state.push = reader.push; }
     for (const event of L.step(state, dt)) {
       if (event.type === 'claim') {
         soil();
         hud();
+        cheer(event);
         for (const foe of event.caught) pops.push({ x: foe.x, y: foe.y, skin: LOOKS[foe.kind].skin, t: 0 });
       }
-      if (event.type === 'hit') { flash = 1; reader.cancel(); finger = null; thumb.hidden = true; hud(); }
+      if (event.type === 'hit') { flash = shake = 1; reader.cancel(); finger = null; thumb.hidden = true; hud(); }
       if (event.type === 'won' || event.type === 'lost') finish();
     }
   }
@@ -336,12 +432,13 @@ function nub() {
 }
 
 field.addEventListener('pointerdown', (event) => {
-  if (finger !== null || state.over || event.button > 0) return;
+  if (finger !== null || mode === 'over' || mode === 'pause' || event.button > 0) return;
   finger = event.pointerId;
   field.setPointerCapture(finger);
   reader.start(event.clientX, event.clientY);
   const box = field.getBoundingClientRect();
   thumb.style.transform = `translate(${event.clientX - box.left}px, ${event.clientY - box.top}px)`;
+  thumb.classList.remove('guide');
   thumb.hidden = false;
   nub();
 });
@@ -362,9 +459,8 @@ for (const type of ['pointerup', 'pointercancel']) {
 }
 
 const ARROWS = { ArrowRight: [40, 0], ArrowDown: [0, 40], ArrowLeft: [-40, 0], ArrowUp: [0, -40] };
-let held = null;
 addEventListener('keydown', (event) => {
-  if (!ARROWS[event.key] || event.repeat) return;
+  if (!ARROWS[event.key] || event.repeat || mode === 'over' || mode === 'pause') return;
   event.preventDefault();
   held = event.key;
   reader.cancel();
@@ -388,11 +484,50 @@ function pick(name, change) {
   }));
   show();
 }
-$('stage').innerHTML = L.STAGES.map((_, i) => `<option value="${i}">${i + 1}판</option>`).join('');
-$('stage').addEventListener('change', () => begin(+$('stage').value));
 pick('speed', () => { state.speed = settings.speed; });
+
+const menu = window.SharedSheet.bind({
+  sheet: $('menu'),
+  onOpen() {
+    if (mode !== 'over') mode = 'pause';
+    reader.cancel();
+    finger = null;
+    thumb.hidden = true;
+    $('resume').hidden = mode === 'over';
+    album();
+  },
+  onClose() { if (mode === 'pause') wait(time > 0 ? '밀면 이어져요.' : TIPS[settings.stage] || '밀면 시작해요.'); },
+});
+
+function album() {
+  const count = L.STAGES.filter(({ photo }) => settings.found[photo]).length;
+  $('found').textContent = `찾은 사진 ${count}/${L.STAGES.length}`;
+  $('stages').innerHTML = L.STAGES.map(({ photo }, i) => {
+    const best = settings.found[photo];
+    const now = i === settings.stage ? ' aria-current="true"' : '';
+    if (!best) return `<button type="button" data-n="${i}"${now} aria-label="${i + 1}판, 아직 못 찾음">${i + 1}</button>`;
+    return `<button type="button" data-n="${i}"${now} class="won" style="background-image:url(${PHOTOS}hidden${photo}.jpg)" aria-label="${i + 1}판, 찾음, 남긴 목숨 ${best}"><span>${i + 1}</span><b class="stones">${stones(best)}</b></button>`;
+  }).join('');
+}
+
+const go = (n) => { begin(n); menu.close(); };
+$('stage').addEventListener('click', menu.open);
+$('pause').addEventListener('click', menu.open);
+$('resume').addEventListener('click', menu.close);
+$('restart').addEventListener('click', () => go(settings.stage));
+$('stages').addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (button) go(+button.dataset.n);
+});
 $('again').addEventListener('click', () => begin(settings.stage));
-$('next').addEventListener('click', () => begin((settings.stage + 1) % L.STAGES.length));
+$('next').addEventListener('click', () => {
+  if (state.over === 'won' && settings.stage < L.STAGES.length - 1) begin(settings.stage + 1);
+  else menu.open();
+});
+// 전화가 오거나 다른 앱에 다녀오면 멈춰 둔다.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && mode === 'play') wait('밀면 이어져요.');
+});
 addEventListener('resize', resize);
 
 const hot = window.claude && window.claude.hot;
