@@ -88,4 +88,3 @@ node games/roadworks/make.js gate jam-river 1 5 /tmp/cand   # 새 판 후보를 
 ## 다음
 
 - 여섯 언어, 오늘의 도전, 알파 떼기
-- 루트 목록의 설명("막히는 길 고쳐 민원 막기")은 이 판을 공개할 때 같이 고친다

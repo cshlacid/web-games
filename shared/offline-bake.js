@@ -21,6 +21,7 @@ function served(file) {
   if (['CNAME', 'sw.js', 'robots.txt', 'sitemap.xml'].includes(file)) return false;
   if (/^google[0-9a-f]+\.html$/.test(file)) return false;
   if (/\.md$/.test(file) || /\.test\.js$/.test(file) || /\.zst$/.test(file)) return false;
+  if (/^games\/roadworks\/(make|tune)\.js$/.test(file)) return false;
   if (/(^|\/)bake\.js$/.test(file) || file.startsWith('shared/offline-bake')) return false;
   return true;
 }
