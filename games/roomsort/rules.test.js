@@ -81,4 +81,46 @@ test('사본을 고쳐도 원래 진행은 그대로다', () => {
   assert.strictEqual(s.left, 3);
 });
 
+// 분류 판. 물건을 '분류+분류'로 적는다.
+function tagged(list, boxes, rack) {
+  const p = puzzle(list.map(() => 'x'), boxes, rack);
+  p.items.forEach((item, i) => { item.tags = list[i].split('+'); });
+  return p;
+}
+
+test('두 상자에 다 맞는 물건은 어느 상자인지 골라야 들어간다', () => {
+  const s = R.create(tagged(['a+b', 'a', 'b', 'a', 'b', 'c'], ['a2', 'b2', 'c1'], 3));
+  assert.deepStrictEqual(R.take(s, 0), { ok: false, why: 'choose', slots: [0, 1] });
+  assert.strictEqual(s.left, 6);
+  assert.ok(R.take(s, 0, 1).ok);
+  assert.deepStrictEqual(s.open.map((b) => b.have), [0, 1, 0]);
+});
+
+test('상자를 다 채우면 물건이 남아도 이긴다', () => {
+  const s = R.create(tagged(['a', 'a+b', 'b', 'b'], ['a1', 'b1'], 3));
+  R.take(s, 0);
+  assert.strictEqual(s.status, 'play');
+  R.take(s, 2);
+  assert.strictEqual(s.status, 'win');
+  assert.strictEqual(s.left, 2);
+});
+
+test('다른 상자에 꼭 필요한 두 분류짜리는 거기에만 들어간다', () => {
+  // d에 드는 물건은 a+d 하나뿐이라 a에 쓰면 d를 채울 수 없다.
+  const s = R.create(tagged(['a+d', 'a', 'a', 'b', 'c'], ['a2', 'b1', 'c1', 'd1'], 3));
+  const res = R.take(s, 0);
+  assert.strictEqual(types(res), 'rack');
+  assert.strictEqual(res.events[0].saved, 'd');
+  assert.strictEqual(types(R.take(s, 3)), 'box pack open pull pack open');
+  R.take(s, 1); R.take(s, 2); R.take(s, 4);
+  assert.strictEqual(s.status, 'win');
+});
+
+test('상자가 열리면 보관대에서 한 분류짜리부터 들어간다', () => {
+  const s = R.create(tagged(['d+e', 'd', 'a', 'b', 'c', 'd', 'e', 'e'], ['a1', 'b1', 'c1', 'd1', 'e1'], 3));
+  R.take(s, 0); R.take(s, 1);
+  const pulls = R.take(s, 2).events.filter((e) => e.type === 'pull').map((e) => e.item);
+  assert.deepStrictEqual(pulls, [1, 0]);
+});
+
 console.log(`rules: ${passed} passed`);

@@ -47,6 +47,26 @@
       'roomsort.kind.bulb': '전구',
       'roomsort.kind.palette': '팔레트',
 
+      'roomsort.tag.toy': '장난감',
+      'roomsort.tag.snack': '먹고 마실 때',
+      'roomsort.tag.school': '학용품',
+      'roomsort.tag.wear': '몸에 걸치는 것',
+      'roomsort.tag.electric': '전기로 켜는 것',
+      'roomsort.tag.light': '빛나는 것',
+      'roomsort.tag.decor': '방 장식',
+      'roomsort.tag.round': '동그란 것',
+      'roomsort.tag.handle': '손잡이 달린 것',
+
+      'roomsort.mode': '분류',
+      'roomsort.leftBoxes': '남은 상자 {count}개',
+      'roomsort.nextTags': '다음 상자: {list}',
+      'roomsort.choose': '{item}, 어느 상자에 넣을까요? 테두리가 켜진 상자를 누르세요.',
+      'roomsort.saved': '{item}: {tag} 상자에 꼭 필요해서 보관대에 두었어요.',
+      'roomsort.hintTag': '깜빡이는 {item}, {tag} 상자에 넣으세요.',
+      'roomsort.winTags': '상자 {boxes}개를 다 채웠어요. 남은 물건 {left}개는 그대로 두어도 돼요.',
+      'roomsort.winTagsHints': '상자 {boxes}개를 다 채웠어요. 힌트는 {hints}번 썼어요.',
+      'roomsort.loseTags': '상자에 넣을 수 있는 물건이 없어요. 남은 상자는 {left}개예요.',
+
       'roomsort.next': '다음',
       'roomsort.unzoom': '전체 보기',
       'roomsort.left': '남은 물건 {count}개',
@@ -74,6 +94,11 @@
       'roomsort.rule6': '물건을 <b>길게 누르면</b> 이름이 나옵니다. 색과 모양이 달라도 이름이 같으면 같은 상자에 들어갑니다.',
       'roomsort.rule7': '<b>두 손가락</b>으로 방을 키울 수 있습니다. 키운 뒤에는 한 손가락으로 밀어 옮깁니다.',
       'roomsort.rule8': '모든 방은 끝까지 치울 수 있게 만들어집니다. 시간제한은 없습니다.',
+      'roomsort.modeRule': '<b>분류</b>를 켜면 상자에 물건 이름 대신 "장난감", "동그란 것" 같은 분류가 적힙니다.',
+      'roomsort.tagRule1': '위쪽 <b>상자</b>에 적힌 분류에 드는 물건을 방에서 찾아 누르세요. 개수를 다 채우면 새 상자가 열리고, 상자를 모두 채우면 끝납니다.',
+      'roomsort.tagRule2': '물건 하나가 <b>두 분류</b>에 들기도 합니다. 맞는 상자가 둘 다 열려 있으면 어디에 넣을지 고릅니다.',
+      'roomsort.tagRule3': '물건을 <b>길게 누르면</b> 이름과 분류가 나옵니다. 보관대의 물건에는 분류 표시가 붙습니다.',
+      'roomsort.tagRule4': '물건은 상자보다 넉넉합니다. 다른 상자에 꼭 필요한 물건은 상자에 들어가지 않고 보관대로 갑니다.',
     },
   });
 })();

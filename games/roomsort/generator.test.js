@@ -98,6 +98,72 @@ test('막힌 판은 막혔다고 한다', () => {
   assert.deepStrictEqual(S.hint(s), { code: 'dead' });
 });
 
+// --- 분류 상자 ---
+
+const Tags = require('./tags.js');
+const tagBoards = {};
+for (const level of G.LEVEL_NAMES) {
+  tagBoards[level] = Array.from({ length: BOARDS }, (_, i) => G.build(level, i + 1, 'tags'));
+}
+const eachTag = (fn) => { for (const level of G.LEVEL_NAMES) tagBoards[level].forEach((p) => fn(p, G.TAG_LEVELS[level])); };
+
+test('분류표의 물건은 모두 그림이 있고, 분류는 하나나 둘이다', () => {
+  for (const [kind, tags] of Object.entries(Tags.KINDS)) {
+    assert.ok(Art.NAMES.includes(kind), kind);
+    assert.ok(tags.length === 1 || tags.length === 2);
+    for (const tag of tags) assert.ok(Tags.NAMES.includes(tag));
+  }
+  for (const tag of Tags.NAMES) assert.ok(Tags.kindsOf(tag).length >= 3, tag);
+});
+
+test('분류 판: 물건은 이 판에 나오는 분류만 들고, 만든 길로 끝까지 간다', () => eachTag((p, spec) => {
+  assert.strictEqual(p.items.length, spec.items);
+  const names = new Set(p.boxes.map((box) => box.kind));
+  assert.strictEqual(names.size, spec.tags);
+  for (const item of p.items) {
+    assert.ok(item.tags.length >= 1);
+    for (const tag of item.tags) assert.ok(names.has(tag) && Tags.KINDS[item.kind].includes(tag));
+  }
+  assert.strictEqual(p.boxes.reduce((n, box) => n + box.need, 0), spec.items - spec.extra);
+  const s = R.create(p);
+  for (const [i, slot] of p.path) assert.ok(R.take(s, i, slot).ok);
+  assert.strictEqual(s.status, 'win');
+  assert.strictEqual(p.path.length, spec.items - s.left);
+}));
+
+test('분류 판: 무엇을 어디에 넣어도 남은 상자를 채울 물건은 모자라지 않는다', () => eachTag((p) => {
+  // 보관대를 넉넉히 주고 아무렇게나 둔다. 자리 때문에 지는 것을 빼면 언제나 끝까지 가야 한다.
+  const rng = G.mulberry32(p.seed);
+  const s = R.create({ ...p, rack: p.items.length });
+  while (s.status === 'play') {
+    const open = p.items.map((_, i) => i).filter((i) => R.free(s, i));
+    assert.ok(open.length);
+    const i = open[Math.floor(rng() * open.length)];
+    const slots = R.slotsFor(s, i);
+    assert.ok(R.take(s, i, slots[Math.floor(rng() * slots.length)]).ok);
+  }
+  assert.strictEqual(s.status, 'win');
+}));
+
+test('분류 판: 힌트만 따라가도 끝까지 가고, 한 번에 0.2초를 넘지 않는다', () => {
+  let worst = 0;
+  for (const level of G.LEVEL_NAMES) {
+    for (const p of tagBoards[level].slice(0, 40)) {
+      const s = R.create(p);
+      while (s.status === 'play') {
+        const at = Date.now();
+        const h = S.hint(s);
+        worst = Math.max(worst, Date.now() - at);
+        assert.ok(h.code === 'fit' || h.code === 'dig', `${level} ${p.seed} ${h.code}`);
+        assert.ok(R.take(s, h.item, h.slot).ok);
+      }
+      assert.strictEqual(s.status, 'win', `${level} ${p.seed}`);
+    }
+  }
+  console.log(`  분류 힌트 최대 ${worst}ms`);
+  assert.ok(worst < 200, `${worst}ms`);
+});
+
 for (const level of G.LEVEL_NAMES) {
   const list = times[level].sort((a, b) => a - b);
   console.log(`  ${level}: 판 만들기 평균 ${(list.reduce((a, b) => a + b, 0) / list.length).toFixed(0)}ms, 최대 ${list[list.length - 1].toFixed(0)}ms`);

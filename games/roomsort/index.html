@@ -39,15 +39,18 @@
   </header>
 
   <div class="bar">
-    <div class="picker" id="levels" role="group" aria-label="난이도" data-i18n-attr="aria-label=ui.difficulty"></div>
+    <div class="picks">
+      <div class="picker" id="levels" role="group" aria-label="난이도" data-i18n-attr="aria-label=ui.difficulty"></div>
+      <button class="pick" id="mode" type="button" aria-pressed="false" data-i18n="roomsort.mode">분류</button>
+    </div>
     <div class="tools">
       <button class="tool" id="hint" type="button">
         <span class="tool-icon" data-icon="hint"></span><span class="tool-label" data-i18n="ui.hint">힌트</span>
       </button>
-      <button class="tool" id="restart" type="button">
+      <button class="tool small" id="restart" type="button" data-i18n-attr="aria-label=ui.restart">
         <span class="tool-icon" data-icon="restart"></span><span class="tool-label" data-i18n="ui.restart">다시</span>
       </button>
-      <button class="tool" id="new-game" type="button">
+      <button class="tool small" id="new-game" type="button" data-i18n-attr="aria-label=ui.newBoard">
         <span class="tool-icon" data-icon="plus"></span><span class="tool-label" data-i18n="ui.newBoard">새 판</span>
       </button>
     </div>
@@ -57,7 +60,7 @@
     <div class="box"></div>
     <div class="box"></div>
     <div class="box"></div>
-    <div class="next">
+    <div class="next" id="next">
       <span class="next-label" data-i18n="roomsort.next">다음</span>
       <span class="next-item"></span>
       <span class="next-item"></span>
@@ -91,15 +94,21 @@
   <div class="sheet" id="help" hidden>
     <p class="sheet-title" data-i18n="ui.rules">규칙</p>
     <ul class="help-list">
-      <li data-i18n-html="roomsort.rule1"></li>
+      <li data-only="kind" data-i18n-html="roomsort.rule1"></li>
+      <li data-only="tags" data-i18n-html="roomsort.tagRule1"></li>
+      <li data-only="tags" data-i18n-html="roomsort.tagRule2"></li>
       <li data-i18n-html="roomsort.rule2"></li>
       <li data-i18n-html="roomsort.rule3"></li>
       <li data-i18n-html="roomsort.rule4"></li>
       <li data-i18n-html="roomsort.rule5"></li>
-      <li data-i18n-html="roomsort.rule6"></li>
+      <li data-only="kind" data-i18n-html="roomsort.rule6"></li>
+      <li data-only="tags" data-i18n-html="roomsort.tagRule3"></li>
+      <li data-only="tags" data-i18n-html="roomsort.tagRule4"></li>
       <li data-i18n-html="roomsort.rule7"></li>
       <li data-i18n-html="roomsort.rule8"></li>
+      <li data-only="kind" data-i18n-html="roomsort.modeRule"></li>
     </ul>
+    <ul class="tag-list" id="tag-list" data-only="tags"></ul>
     <div class="sheet-actions">
       <button class="btn" id="help-close" type="button" data-i18n="ui.close">닫기</button>
     </div>
@@ -111,6 +120,7 @@
 <script src="art.js"></script>
 <script src="scene.js"></script>
 <script src="rules.js"></script>
+<script src="tags.js"></script>
 <script src="generator.js"></script>
 <script src="solver.js"></script>
 <script src="../../shared/icons.js"></script>
