@@ -14,7 +14,10 @@
 <header>
   <button type="button" id="stage" aria-haspopup="dialog"><span id="stageName"></span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5 6 6l4.5-4.5"/></svg></button>
   <h1>땅따먹기</h1>
+  <div class="tools">
+  <button type="button" id="sound" aria-label="효과음"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4Z"/><path class="on" d="M15.500 9.500a4 4 0 0 1 0 5M18 6.500a8 8 0 0 1 0 11"/><path class="off" d="m16 9.500 5 5m0-5-5 5"/></svg></button>
   <button type="button" id="pause" aria-haspopup="dialog" aria-label="멈춤과 설정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13M15.5 5.5v13"/></svg></button>
+  </div>
 </header>
 <main>
   <div class="field" id="field">
@@ -53,8 +56,10 @@
 </section>
 <script src="../../shared/base.js"></script>
 <script src="../../shared/sheet.js"></script>
+<script src="../../shared/audio.js"></script>
 <script src="logic.js"></script>
 <script src="control.js"></script>
+<script src="audio.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

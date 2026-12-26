@@ -16,8 +16,13 @@ button:focus-visible { outline: 3px solid var(--stone); outline-offset: 2px; }
 svg { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 #stage { justify-self: start; display: flex; align-items: center; gap: 8px; padding: 0 14px; font-variant-numeric: tabular-nums; }
 #stage svg { width: 12px; height: 8px; stroke-width: 2; }
-#pause { justify-self: end; width: 48px; padding: 0; display: grid; place-items: center; }
-#pause svg { width: 24px; height: 24px; }
+/* 두 단추가 붙어 있어 멈추려다 소리를 끄지 않게 사이를 띄운다. */
+.tools { justify-self: end; display: flex; gap: 10px; }
+.tools button { width: 46px; padding: 0; display: grid; place-items: center; }
+.tools svg { width: 24px; height: 24px; }
+#sound svg { stroke-width: 2; }
+#sound[aria-pressed=true] .off, #sound[aria-pressed=false] .on { display: none; }
+#sound[aria-pressed=false] { color: #c9a184; }
 
 main { position: relative; flex: 1; min-height: 0; }
 /* 판과 그 아래 빈자리가 모두 손가락을 받는다. 그래서 이 안에는 단추를 두지 않는다. */

@@ -3,6 +3,7 @@
 (function () {
 
 const L = window.LandLogic;
+const Sound = window.LandSound;
 const $ = (id) => document.getElementById(id);
 const KEY = 'web-games.landgrab.trial';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -46,6 +47,7 @@ let reveal = 0;
 let shake = 0;
 let time = 0;
 let after = 0; // 판이 끝나고 흐른 시간
+const heard = { trail: 0, edge: -1, danger: 0 }; // 같은 소리를 거듭 내지 않게 기억해 둔 것
 // ready는 첫 밀기를, pause는 멈춤 창이 닫히기를 기다린다. over는 판이 끝난 뒤다.
 let mode = 'ready';
 let clock = 0;
@@ -352,6 +354,8 @@ let before = 0;
 // 얼마나 얻었는지 자른 자리에서 바로 보여 준다. 위쪽 막대는 판을 보는 눈에 잘 안 들어온다.
 function cheer({ gained, caught }) {
   const share = Math.round(gained / state.total * 100);
+  Sound.play('claim', { share, done: L.ratio(state) });
+  if (caught.length) Sound.play('caught');
   if (share < 1 && !caught.length) return;
   const x = Math.max(7, Math.min(L.W - 7, state.player.x));
   const y = Math.max(7, Math.min(L.H - 4, state.player.y));
@@ -372,6 +376,25 @@ function shout({ x, y, text, big, t }) {
   g.strokeText(text, mid(x), at);
   g.fillText(text, mid(x), at);
   g.globalAlpha = 1;
+}
+
+// 움직임이 이어지는 동안 나는 소리. 한 칸마다 내면 1초에 스무 번이라 두 칸에 한 번만 낸다.
+function listen(dt) {
+  const { length } = state.trail;
+  if (Math.abs(length - heard.trail) >= 2 || (length === 1 && !heard.trail)) {
+    if (length) Sound.play(length > heard.trail ? 'draw' : 'rewind', length);
+    heard.trail = length;
+  }
+  if (!length) heard.trail = 0;
+  if (state.edge >= 0 && state.edge !== heard.edge) Sound.play('edge');
+  heard.edge = state.edge;
+
+  heard.danger -= dt;
+  if (heard.danger > 0 || state.rest > 0 || state.safe > 0) return;
+  const { x, y } = state.player;
+  const near = length ? threat() < 5
+    : state.foes.some((foe) => foe.kind === 'crawler' && Math.hypot(foe.x - x, foe.y - y) < 8);
+  if (near) { Sound.play('danger'); heard.danger = 0.55; }
 }
 
 // 떠도는 적이 긋는 선에 얼마나 가까운지(칸).
@@ -419,9 +442,13 @@ function frame(now) {
         cheer(event);
         for (const foe of event.caught) pops.push({ x: foe.x, y: foe.y, skin: LOOKS[foe.kind].skin, t: 0 });
       }
+      if (event.type === 'hit') Sound.play('hit');
+      if (event.type === 'won') Sound.play('win');
+      if (event.type === 'lost') Sound.play('lose');
       if (event.type === 'hit') { flash = shake = 1; reader.cancel(); finger = null; thumb.hidden = true; hud(); }
       if (event.type === 'won' || event.type === 'lost') finish();
     }
+    if (mode === 'play') listen(dt);
   }
   draw();
 }
@@ -433,6 +460,8 @@ function nub() {
 
 field.addEventListener('pointerdown', (event) => {
   if (finger !== null || mode === 'over' || mode === 'pause' || event.button > 0) return;
+  // 다른 앱에 다녀오면 아이폰이 소리를 닫아 두어, 손을 댈 때마다 다시 연다.
+  Sound.unlock();
   finger = event.pointerId;
   field.setPointerCapture(finger);
   reader.start(event.clientX, event.clientY);
@@ -509,6 +538,11 @@ function album() {
     return `<button type="button" data-n="${i}"${now} class="won" style="background-image:url(${PHOTOS}hidden${photo}.jpg)" aria-label="${i + 1}판, 찾음, 남긴 목숨 ${best}"><span>${i + 1}</span><b class="stones">${stones(best)}</b></button>`;
   }).join('');
 }
+
+const mute = () => $('sound').setAttribute('aria-pressed', Sound.prefs.sfx);
+$('sound').addEventListener('click', () => { Sound.setSfx(!Sound.prefs.sfx); mute(); });
+mute();
+document.addEventListener('click', (event) => { if (event.target.closest('button')) Sound.play('click'); });
 
 const go = (n) => { begin(n); menu.close(); };
 $('stage').addEventListener('click', menu.open);
