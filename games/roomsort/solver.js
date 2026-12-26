@@ -3,39 +3,56 @@
 // 지금 판에서 끝까지 가는 길을 찾는다. 힌트와 테스트가 쓴다.
 //
 // **상자에 들어갈 물건은 보이는 대로 넣어도 손해가 없다.** 자리를 쓰지 않고, 밑의 것이 드러나고,
-// 다음 상자가 빨리 열릴 뿐이다. 그래서 갈래는 넣을 것이 없을 때만 생긴다. 그때 할 수 있는 일은
-// 결국 "묻힌 물건 하나를 정해 그 위를 다 치우는 것"이라, 물건 하나하나가 아니라 어느 묻힌
-// 물건을 노릴지만 고르면 된다.
+// 다음 상자가 빨리 열릴 뿐이다. 그래서 갈래는 둘뿐이다. 넣을 것이 없을 때 어느 묻힌 물건을
+// 노릴지(그 위를 다 치운다), 그리고 상자의 남은 자리보다 같은 물건이 더 많이 보일 때 어느 것을
+// 넣을지. 뒤의 것을 아무거나로 두었더니 힌트를 그대로 따라가다 막히는 판이 나왔다 — 무엇을
+// 넣느냐에 따라 드러나는 것이 다르다.
 (function (root) {
   const node = typeof require === 'function';
   const Rules = node ? require('./rules.js') : root.RoomRules;
   const { above } = node ? require('./generator.js') : root.RoomGenerator;
 
-  // 넣을 수 있는 것을 다 넣는다.
+  // 넣을 수 있는 것을 다 넣는다. 같은 물건 중에 골라야 하는 자리에서는 멈추고 그 후보를
+  // 돌려준다. 많이 드러내는 것부터.
   function settle(state, path) {
     const { items } = state.puzzle;
-    for (let again = true; again && state.status === 'play';) {
-      again = false;
+    while (state.status === 'play') {
+      const fits = new Map();
       for (let i = 0; i < items.length; i++) {
         if (!Rules.free(state, i) || !Rules.wanted(state, items[i].kind)) continue;
-        Rules.take(state, i);
-        if (path) path.push(i);
-        again = true;
+        if (!fits.has(items[i].kind)) fits.set(items[i].kind, []);
+        fits.get(items[i].kind).push(i);
       }
+      if (!fits.size) return null;
+      // 거의 찬 상자부터 넣는다. 힌트가 이 순서대로 나가고, 상자 하나가 바뀌는 것이 눈에 보인다.
+      let sure = null;
+      let pick = null;
+      for (const [kind, list] of fits) {
+        let rest = 0;
+        for (const box of state.open) if (box && box.kind === kind) rest += box.need - box.have;
+        const entry = { rest, list };
+        if (list.length <= rest) { if (!sure || rest < sure.rest) sure = entry; } else if (!pick || rest < pick.rest) pick = entry;
+      }
+      if (!sure) {
+        const opens = (i) => items[i].on.filter((j) => !state.gone[j] && state.cover[j] === 1).length;
+        return pick.list.sort((a, b) => opens(b) - opens(a));
+      }
+      Rules.take(state, sure.list[0]);
+      if (path) path.push(sure.list[0]);
     }
+    return null;
   }
 
-  // 노릴 만한 묻힌 물건. 보관대에 다 들어가지 않는 것은 뺀다. 싼 것부터.
+  // 노릴 만한 묻힌 물건. 싼 것부터. 보관대에 다 들어가지 않는 것도 넣는다 — 치우는 도중에
+  // 상자가 바뀌면서 보관대가 비기도 해서, 정말 안 되는지는 치워 봐야 안다(clear).
   function targets(state) {
     const { items } = state.puzzle;
-    const room = state.puzzle.rack - state.rack.length;
     const list = [];
     const seen = new Set();
     for (let i = 0; i < items.length; i++) {
       if (state.gone[i] || !state.cover[i] || !Rules.wanted(state, items[i].kind)) continue;
       const over = [...above(items, state.gone, i)];
       const store = over.filter((j) => !Rules.wanted(state, items[j].kind)).length;
-      if (store > room) continue;
       const id = over.sort((a, b) => a - b).join();
       if (seen.has(id)) continue;
       seen.add(id);
@@ -63,6 +80,8 @@
     return true;
   }
 
+  const key = (state) => `${state.gone.join('')}/${state.rack.join()}`;
+
   // { solved, path, target } 또는 { solved: false, sure }.
   // sure는 갈래를 다 보고도 길이 없다는 뜻이다. 상한에 걸려 멈춘 것이면 false.
   function solve(from, budget) {
@@ -71,13 +90,20 @@
     const dead = new Set();
 
     function walk(state, path) {
-      settle(state, path);
+      const choice = settle(state, path);
       if (state.status === 'win') return path;
       if (state.status === 'lose') return null;
-      const id = state.gone.join('');
+      const id = key(state);
       if (dead.has(id)) return null;
       if (left-- <= 0) { cut = true; return null; }
-      for (const target of targets(state)) {
+      for (const i of choice || []) {
+        const next = Rules.clone(state);
+        Rules.take(next, i);
+        const done = walk(next, [...path, i]);
+        if (done) return done;
+        if (cut) return null;
+      }
+      for (const target of choice ? [] : targets(state)) {
         const next = Rules.clone(state);
         const steps = path.slice();
         if (!clear(next, target.over, steps)) continue;
@@ -93,6 +119,23 @@
     return path ? { solved: true, path } : { solved: false, sure: !cut };
   }
 
+  // 앞서 찾은 길. 힌트를 따라온 사람에게는 같은 길의 다음 걸음을 준다. 걸음마다 새로 찾으면
+  // 길이 바뀔 수 있고, 남은 갈래가 많으면 이번에는 못 찾을 수도 있다.
+  let plan = { puzzle: null, steps: new Map() };
+
+  function follow(state) {
+    if (plan.puzzle === state.puzzle && plan.steps.has(key(state))) return { solved: true, first: plan.steps.get(key(state)) };
+    const answer = solve(state);
+    if (!answer.solved) return answer;
+    plan = { puzzle: state.puzzle, steps: new Map() };
+    const walker = Rules.clone(state);
+    for (const i of answer.path) {
+      plan.steps.set(key(walker), i);
+      Rules.take(walker, i);
+    }
+    return { solved: true, first: answer.path[0] };
+  }
+
   // 힌트 한 걸음. { code, item, target }
   //   fit   지금 상자에 들어가는 물건
   //   dig   target을 덮고 있어 먼저 치울 물건
@@ -100,30 +143,22 @@
   function hint(state) {
     const { items } = state.puzzle;
     if (state.status !== 'play') return null;
-    // 많이 드러난 것보다 거의 찬 상자의 것을 먼저 짚는다. 상자 하나가 바뀌는 것이 눈에 보인다.
-    let fit = null;
-    for (let i = 0; i < items.length; i++) {
-      if (!Rules.free(state, i)) continue;
-      const box = state.open.find((b) => b && b.kind === items[i].kind);
-      if (!box) continue;
-      const rest = box.need - box.have;
-      if (!fit || rest < fit.rest) fit = { rest, item: i };
-    }
-    if (fit) return { code: 'fit', item: fit.item };
-
-    const list = targets(state);
-    const answer = solve(state);
+    const fits = (i) => Rules.wanted(state, items[i].kind);
+    const answer = follow(state);
     if (!answer.solved && answer.sure) return { code: 'dead' };
+    if (answer.solved && fits(answer.first)) return { code: 'fit', item: answer.first };
+    if (!answer.solved) {
+      const item = items.findIndex((it, i) => Rules.free(state, i) && fits(i));
+      if (item >= 0) return { code: 'fit', item };
+    }
+    // 무엇을 드러내려고 치우는 것인지 까닭을 붙인다. 가장 적게 치우면 되는 것을 든다.
+    const list = targets(state);
     if (answer.solved) {
-      // 첫 걸음이 무엇을 드러내려는 것인지 까닭을 붙인다.
-      const first = answer.path[0];
-      const target = list.find((entry) => entry.over.includes(first)
-        && entry.over.every((j) => answer.path.includes(j)));
-      return { code: 'dig', item: first, target: target ? target.item : null };
+      const target = list.find((entry) => entry.over.includes(answer.first));
+      return { code: 'dig', item: answer.first, target: target ? target.item : null };
     }
     if (!list.length) return { code: 'dead' };
-    const item = list[0].over.find((i) => Rules.free(state, i));
-    return { code: 'dig', item, target: list[0].item };
+    return { code: 'dig', item: list[0].over.find((i) => Rules.free(state, i)), target: list[0].item };
   }
 
   const api = { solve, hint, targets };

@@ -75,7 +75,7 @@ test('윤곽은 그림 칸 안에 있고 비어 있지 않다', () => {
 test('힌트만 따라가도 끝까지 가고, 한 번에 0.2초를 넘지 않는다', () => {
   let worst = 0;
   for (const level of G.LEVEL_NAMES) {
-    for (const p of boards[level].slice(0, 12)) {
+    for (const p of boards[level].slice(0, 40)) {
       const s = R.create(p);
       while (s.status === 'play') {
         const at = Date.now();
