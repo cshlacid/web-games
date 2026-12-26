@@ -1241,3 +1241,205 @@ h2 { margin: 0; font-size: 16px; font-weight: 700; }
 .achievements li { display: flex; gap: 10px; align-items: flex-start; opacity: 0.55; }
 .achievements li.done { opacity: 1; }
 .achievements li.done .ico-box { color: var(--kind-mend); }
+
+/* --- 다시 설계한 화면 ---------------------------------------------------- */
+
+.road { display: flex; flex-direction: column; gap: clamp(8px, 2vmin, 14px); }
+.next-stage .btn { width: 100%; margin-top: 10px; }
+.star-total { display: inline-flex; align-items: center; gap: 4px; }
+.star-row { display: inline-flex; gap: 1px; }
+.star-row svg, .star-total svg { width: 13px; height: 13px; }
+.star-row .ico-box, .stars .ico-box { color: color-mix(in srgb, var(--muted) 45%, transparent); }
+.star-row .on, .star-total .on, .stars .on { color: var(--tier-legend); }
+
+.stage-scene { position: relative; height: 118px; border-radius: 11px; overflow: hidden; background: #1d1a24; }
+.stage-scene .scene { position: absolute; left: 0; top: 0; width: 100%; height: auto; }
+.stage-scene .stage-foe { position: absolute; right: 18px; bottom: 4px; height: 92px; transform: scaleX(-1); }
+.stage-over {
+  position: absolute; inset: auto 0 0 0; padding: 26px 12px 9px; color: #fff;
+  display: flex; flex-direction: column; gap: 1px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.72));
+}
+.stage-over b { font-size: 19px; font-weight: 800; }
+.stage-over span { font-size: 12px; opacity: 0.85; }
+.stage-scene .stage-foe { z-index: 0; }
+.stage-over { z-index: 1; }
+
+.omen-tags { display: inline-flex; flex-wrap: wrap; gap: 5px; }
+.next-stage .omen-tags, .quest .omen-tags { margin-top: 8px; }
+.omen-tag { display: inline-flex; align-items: center; gap: 4px; }
+.omen-tag svg { width: 13px; height: 13px; }
+/* 수마다 색 하나. 띠와 카드 테두리, 편성의 목록이 같은 색을 쓴다. */
+.smash { --omen: #cf4a3c; }
+.shock { --omen: #c98a1b; }
+.bane { --omen: #8a4fd0; }
+.hunt { --omen: #c2487f; }
+.omen-tag { color: var(--omen); border-color: color-mix(in srgb, var(--omen) 50%, var(--line)); }
+
+.trail { display: flex; flex-direction: column; gap: clamp(8px, 2vmin, 14px); }
+.nodes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+.node {
+  min-width: 0; min-height: 72px; padding: 7px 2px; border-radius: 11px;
+  border: 1px solid var(--line); background: var(--card-bg); color: inherit; font-family: inherit;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 3px; cursor: pointer;
+}
+.node b { font-size: 18px; font-weight: 800; }
+.node small { font-size: 10px; color: var(--muted); }
+.node .avatar { height: 24px; }
+.node > .ico-box svg { width: 17px; height: 17px; }
+.node:disabled { opacity: 0.42; cursor: default; }
+.node.now { border-color: var(--btn-bg); box-shadow: 0 0 0 2px color-mix(in srgb, var(--btn-bg) 35%, transparent); }
+.node.boss { border-color: color-mix(in srgb, var(--enemy) 55%, var(--line)); }
+
+/* 접는 패널. 접혀 있어도 지금 값이 제목 옆에 보인다. */
+.fold > summary {
+  display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; min-height: 26px;
+}
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after {
+  content: ''; width: 8px; height: 8px; margin: 0 3px 4px 4px; flex: none;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg);
+}
+.fold[open] > summary::after { transform: rotate(225deg); margin: 4px 3px 0 4px; }
+.fold > summary h2 { flex: 1; }
+.fold[open] > summary { margin-bottom: 10px; }
+.skill-line { display: inline-flex; gap: 5px; color: var(--muted); }
+.skill-line svg { width: 17px; height: 17px; }
+.more { border-top: 1px solid var(--line); padding-top: 10px; }
+.more-body { display: flex; flex-direction: column; gap: 10px; }
+
+.omen-plan { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.omen-plan li { display: flex; align-items: center; gap: 9px; padding-top: 8px; border-top: 1px solid var(--line); }
+.omen-plan li > .ico-box { color: var(--omen); }
+.omen-plan li > .ico-box svg { width: 22px; height: 22px; }
+.omen-plan .mini { flex: none; }
+.answer-chip {
+  flex: none; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--kind-boon);
+}
+.answer-chip svg { width: 16px; height: 16px; }
+.answer-none { flex: none; max-width: 34%; text-align: right; }
+
+.party-line { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.party-slot {
+  width: 100%; min-width: 0; min-height: 84px; border: 1px solid var(--line); border-radius: 11px; padding: 6px 3px;
+  background: var(--card-bg); color: inherit; font-family: inherit; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px;
+}
+.party-slot .avatar { height: 42px; }
+.party-slot b { font-size: 10px; font-weight: 700; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.party-slot small { font-size: 10px; color: var(--muted); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.party-slot.is-hero { cursor: default; background: transparent; }
+.party-empty { color: var(--muted); margin: auto; }
+.party-empty svg { width: 20px; height: 20px; }
+
+.start-bar {
+  position: sticky; bottom: 0; z-index: 4; padding: 8px 0 calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--bg) 26%);
+}
+.start-bar .btn { width: 100%; }
+
+/* --- 전투 --- */
+#screen-battle { gap: 8px; }
+.battle-top { align-items: center; }
+.battle-top .log { flex: 1; min-width: 0; }
+.field-wrap { position: relative; }
+
+.omen {
+  position: absolute; left: 8px; right: 8px; top: 8px; z-index: 95; pointer-events: none;
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 8px;
+  padding: 6px 10px 8px; border-radius: 10px; color: #fff;
+  background: color-mix(in srgb, var(--omen) 34%, rgba(14, 12, 18, 0.88));
+  border: 1px solid var(--omen);
+}
+.omen-icon svg { width: 22px; height: 22px; display: block; }
+.omen b { font-size: 15px; font-weight: 800; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.omen-answer { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; }
+.omen-answer svg { width: 17px; height: 17px; }
+.omen-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; border-radius: 0 0 9px 9px; overflow: hidden; background: rgba(255, 255, 255, 0.18); }
+.omen-bar i { display: block; height: 100%; background: #fff; }
+
+.field.shake { animation: shake 0.28s linear; }
+.field.rage { box-shadow: 0 0 0 2px var(--enemy); }
+@keyframes shake { 25% { transform: translate(-4px, 2px); } 50% { transform: translate(4px, -2px); } 75% { transform: translate(-2px, 1px); } }
+@media (prefers-reduced-motion: reduce) { .field.shake { animation: none; } }
+.unit.warded .sprite { filter: drop-shadow(0 0 4px #7fd0ff) drop-shadow(0 0 2px #7fd0ff); }
+
+.paused {
+  position: absolute; inset: 0; z-index: 97; border-radius: 14px; color: #fff; background: rgba(12, 10, 16, 0.82);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+}
+.paused b { font-size: 20px; }
+.paused small { font-size: 12px; opacity: 0.8; }
+.paused-actions { display: flex; gap: 8px; }
+
+.coach {
+  position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 96;
+  background: #fffbe9; color: #2b2614; border-color: #e0b93a; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+.coach-spot { position: relative; z-index: 3; animation: spot 0.7s ease-in-out infinite alternate; }
+@keyframes spot { from { box-shadow: 0 0 0 2px #e0b93a; } to { box-shadow: 0 0 0 6px color-mix(in srgb, #e0b93a 45%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .coach-spot { animation: none; box-shadow: 0 0 0 4px #e0b93a; } }
+
+/* 적은 얇은 한 줄. */
+.portrait.enemy { flex-direction: row; gap: 5px; padding: 3px 5px; min-height: 34px; }
+.portrait.enemy .avatar { width: auto; height: 25px; flex: none; }
+.portrait.enemy .bar { flex: 1; height: 7px; }
+.portrait.enemy .status { top: 0; max-height: 11px; }
+
+/* 아군은 크게. 가장 자주 누르는 자리다. */
+.portraits.allies .portrait { min-height: 122px; padding: 7px 5px 6px; justify-content: flex-end; border-width: 2px; gap: 4px; }
+.portraits.allies .avatar { width: auto; height: 50px; }
+.portraits.allies .pname { font-size: 10px; letter-spacing: -0.03em; }
+.portraits.allies .bar:not(.mp) { height: 18px; border-radius: 6px; }
+.portraits.allies .bar b {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+.portraits.allies .bar i { position: absolute; top: 0; bottom: 0; width: 0; }
+.bar .mending { background: color-mix(in srgb, var(--hp) 45%, transparent); }
+/* 곧 깎일 몫. 색만으로 가르지 않으려고 빗금을 친다. */
+.bar .coming { background: repeating-linear-gradient(135deg, #b3261e 0 3px, #f0a9a1 3px 6px); }
+.bar .guard { left: 0; top: auto !important; height: 5px; background: #7fd0ff; }
+
+.portrait.threat { outline-color: var(--enemy); }
+.portrait.fatal { border-color: var(--enemy); background: color-mix(in srgb, var(--enemy) 18%, var(--card-bg)); outline-width: 4px; }
+.portrait.cursed { border-color: #8a4fd0; background: color-mix(in srgb, #8a4fd0 20%, var(--card-bg)); }
+.portrait.hunted { border-color: #c2487f; background: color-mix(in srgb, #c2487f 18%, var(--card-bg)); }
+.portrait.mended { border-color: var(--hp); }
+.portrait.queued { border-style: dashed; border-color: var(--btn-bg); }
+
+.pop.answer, .float.answer { color: #1f8f8f; font-weight: 800; }
+.float.answer { color: #9ff0e6; }
+.pop.soak { color: #2f8fc4; }
+.bars { position: relative; }
+.pop.mana-pop { left: 75%; top: -8px; color: var(--mp); font-size: 14px; }
+
+.slot { min-height: 72px; }
+.slot.wanted { border-color: #1f8f8f; box-shadow: 0 0 0 3px color-mix(in srgb, #1f8f8f 45%, transparent); }
+.slot.queued { border-style: dashed; border-color: var(--btn-bg); }
+.aim-hint { min-height: 18px; color: var(--muted); }
+.aiming-mode .aim-hint { color: var(--btn-bg); }
+
+/* --- 결과 --- */
+.stars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.stars svg { width: 40px; height: 40px; }
+.stars small { display: block; font-size: 12px; color: var(--muted); }
+.stars .got small { color: var(--fg); font-weight: 700; }
+.facts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.facts li { border: 1px solid var(--line); border-radius: 11px; background: var(--card-bg); padding: 10px 6px; text-align: center; }
+.facts b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; }
+.facts small { font-size: 12px; color: var(--muted); }
+.result-actions { position: sticky; bottom: 0; z-index: 4; padding: 14px 0 calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 16%); flex-wrap: wrap; }
+/* 넷을 한 줄에 두면 글자가 세 줄로 꺾인다. 다음에 할 것 하나를 위에 크게 둔다. */
+.result-actions .btn { white-space: nowrap; padding-inline: 8px; }
+.result-actions #next-go { order: -1; flex: 1 0 100%; }
+/* details는 접힌 몸통이 자리를 차지해 flex의 간격이 빈 줄로 남는다. */
+.panel.fold { display: block; }
+.panel.fold > *:not(summary) + * { margin-top: 8px; }
+.omen-tag { font-size: 12px; }
+/* 스킬이 일곱까지 놓이면 한 줄로는 「치유의…」에서 잘려 무엇인지 알 수 없다. 두 줄까지 보인다. */
+.slot .sname { white-space: normal; word-break: keep-all; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; min-height: 2.3em; align-content: center; }
+@media (max-width: 375px) {
+  .slot .sname, .portraits.allies .pname { font-size: 9px; letter-spacing: -0.07em; }
+  .slot { padding-inline: 1px; }
+}

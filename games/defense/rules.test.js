@@ -414,7 +414,7 @@ for (let y = 0; y < field.h; y++) {
 }
 check('같은 종류는 여섯까지', put, D.MOST_OF_KIND);
 check('한도에 닿으면 이유를 말한다',
-  R.canPlace(crowd, 'archer', 4, 4).includes(String(D.MOST_OF_KIND)), true);
+  R.canPlace(crowd, 'archer', 4, 4), 'kindFull');
 check('다른 종류는 그대로 세울 수 있다', R.canPlace(crowd, 'shield', 4, 4), null);
 
 // 겹쳐 세울수록 비싸진다. 섞는 쪽이 싸지는 자리다.
@@ -531,12 +531,12 @@ check('부를 수 있는 웨이브는 하나씩 미뤄진다',
   [D.HERO_CALL.from, D.HERO_CALL.from + D.HERO_CALL.gap, D.HERO_CALL.from + D.HERO_CALL.gap * 2]);
 
 const early = R.createRun(1, { map: field, waves: quiet, roster: D.HERO_KEYS, mods: {} });
-check('첫 웨이브 전에는 못 부른다', R.canPlace(early, 'blade', 1, 1), `웨이브 ${R.heroWave(0)}부터 부른다`);
+check('첫 웨이브 전에는 못 부른다', R.canPlace(early, 'blade', 1, 1), 'heroEarly');
 early.wave = R.heroWave(0);
 check('때가 되면 부른다', R.canPlace(early, 'blade', 1, 1), null);
 R.place(early, 'blade', 1, 1);
 check('골드는 그대로다', early.gold, D.RUN.gold);
-check('둘째는 더 기다린다', R.canPlace(early, 'arch', 2, 1), `웨이브 ${R.heroWave(1)}부터 부른다`);
+check('둘째는 더 기다린다', R.canPlace(early, 'arch', 2, 1), 'heroEarly');
 early.wave = R.heroWave(1);
 check('그때가 되면 둘째도 부른다', R.canPlace(early, 'arch', 2, 1), null);
 

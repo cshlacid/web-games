@@ -33,9 +33,9 @@ const gear = (defId, tier) => Items.make(defId, tier || 0, 3);
   check('빈손으로 시작', [progress.inventory.length, progress.gold], [0, 0]);
   check('명부를 들고 시작', progress.roster.length, Roster.START_SIZE);
   check('물약을 조금 들고 시작', progress.potions.mana > 0, true);
-  check('처음 배울 수 있는 것은 둘', P.unlockedSkills(progress).map((def) => def.id), ['touch', 'quick']);
+  check('처음 배울 수 있는 것은 셋', P.unlockedSkills(progress).map((def) => def.id), ['touch', 'ward', 'quick']);
   // 아무것도 안 배운 채로 편성 화면에 서면 "전투 시작"이 왜 꺼져 있는지 알 수 없다.
-  check('첫 스킬 하나는 배운 채로 시작', P.learnedSkills(progress).map((def) => def.id), ['touch']);
+  check('첫 셋은 배운 채로 시작', P.learnedSkills(progress).map((def) => def.id), ['touch', 'ward', 'quick']);
 
   const stats = P.stats(progress);
   check('기본 체력은 체력 능력치에서 나온다', stats.hp, D.HERO.attrs.vit * D.ATTR.hpPerVit);
@@ -87,20 +87,19 @@ const gear = (defId, tier) => Items.make(defId, tier || 0, 3);
   const before = P.unlockedSkills(progress).length;
   const gained = P.addExp(progress, 0, D.LEVEL.jobExpTo(1));
   check('배울 수 있는 스킬이 늘었다', P.unlockedSkills(progress).length > before, true);
-  check('무엇이 열렸는지 알려 준다', gained.unlocked.map((def) => def.id), ['regen']);
+  check('무엇이 열렸는지 알려 준다', gained.unlocked.map((def) => def.id), ['ripple']);
 
   // **열린 것과 배운 것은 다르다.** 저절로 열리던 때에는 이 둘이 같았다.
-  check('열렸다고 배운 것은 아니다', P.learnedSkills(progress).map((def) => def.id), ['touch']);
+  check('열렸다고 배운 것은 아니다', P.learnedSkills(progress).map((def) => def.id), ['touch', 'ward', 'quick']);
   check('안 배운 것은 등록할 수 없다',
-    P.validSkills(progress, ['touch', 'pyre', 'quick']), ['touch']);
+    P.validSkills(progress, ['touch', 'pyre', 'ripple']), ['touch']);
 
-  P.learnSkill(progress, 'quick');
-  P.learnSkill(progress, 'regen');
+  P.learnSkill(progress, 'ripple');
   check('배우면 등록할 수 있다',
-    P.validSkills(progress, ['touch', 'pyre', 'quick', 'regen']), ['touch', 'quick', 'regen']);
+    P.validSkills(progress, ['touch', 'pyre', 'quick', 'ripple']), ['touch', 'quick', 'ripple']);
   check('다섯을 넘겨도 다섯까지',
-    P.validSkills(progress, ['touch', 'quick', 'regen', 'touch', 'quick', 'regen', 'touch',
-      'quick', 'regen']).length, D.SKILL_MAX);
+    P.validSkills(progress, ['touch', 'quick', 'ward', 'touch', 'quick', 'ward', 'touch',
+      'quick', 'ward']).length, D.SKILL_MAX);
 }
 
 // --- 계열을 바꾼다 --------------------------------------------------------
@@ -113,7 +112,7 @@ const gear = (defId, tier) => Items.make(defId, tier || 0, 3);
 
   // 사제로 조금 키워 둔다. 되돌아왔을 때 그대로 있어야 한다.
   P.addExp(progress, 0, D.LEVEL.jobExpTo(1) + D.LEVEL.jobExpTo(2));
-  P.learnSkill(progress, 'quick');
+  P.learnSkill(progress, 'ripple');
   P.learnSkill(progress, 'regen');
   const priestLevel = P.jobLevel(progress);
   const priestSkills = P.learnedSkills(progress).map((def) => def.id);
@@ -362,16 +361,16 @@ const gear = (defId, tier) => Items.make(defId, tier || 0, 3);
   // **배우는 데 1, 한 칸 올리는 데 1.** 예전에는 직업 레벨만 되면 저절로 열리고
   // 점수는 올리는 데만 썼다. 지금은 무엇을 배울지가 곧 점수를 어디에 쓸지다.
   const progress = P.create();
-  check('처음 점수는 시작 점수에서 배운 하나를 뺀 만큼',
-    P.freeSkillPoints(progress), D.SKILL.start - 1);
+  check('처음 점수는 첫 셋을 배우는 데 다 썼다', P.freeSkillPoints(progress), D.SKILL.start - 3);
+  progress.jobs.priest.level = 2;
 
-  check('배운다', P.learnSkill(progress, 'quick').level, 1);
-  check('배우면 점수가 준다', P.freeSkillPoints(progress), D.SKILL.start - 2);
+  check('배운다', P.learnSkill(progress, 'ripple').level, 1);
+  check('배우면 점수가 준다', P.freeSkillPoints(progress), 0);
   check('점수가 없으면 못 배운다', P.learnSkill(progress, 'regen').ok, false);
 
   progress.jobs.priest.level = D.jobMaxLevel('priest');
   const cap = D.SKILL.start + (D.jobMaxLevel('priest') - 1) * D.SKILL.pointsPerLevel;
-  check('레벨마다 하나씩 받는다', P.freeSkillPoints(progress), cap - 2);
+  check('레벨마다 하나씩 받는다', P.freeSkillPoints(progress), cap - 4);
   // **배우는 것까지는 되지만 전부를 상한까지 올릴 수는 없다.** 상한이 6이던
   // 때에는 배우는 것만으로 점수가 끝나 스킬 레벨을 올릴 자리가 없었고, 지금은
   // 무엇을 올릴지가 고르는 자리다.
@@ -380,10 +379,10 @@ const gear = (defId, tier) => Items.make(defId, tier || 0, 3);
   check('전부를 상한까지 올릴 수는 없다', cap < all * D.SKILL.max, true);
 
   check('올린다', P.raiseSkill(progress, 'touch').level, 2);
-  check('쓴 만큼 준다', P.freeSkillPoints(progress), cap - 3);
+  check('쓴 만큼 준다', P.freeSkillPoints(progress), cap - 5);
   check('없는 스킬은 못 배운다', P.learnSkill(progress, '없는스킬').ok, false);
   check('이미 배운 것은 다시 못 배운다', P.learnSkill(progress, 'touch').ok, false);
-  check('안 배운 것은 못 올린다', P.raiseSkill(progress, 'ripple').ok, false);
+  check('안 배운 것은 못 올린다', P.raiseSkill(progress, 'regen').ok, false);
   // 다른 계열의 스킬은 점수가 남아 있어도 손댈 수 없다.
   check('다른 계열 스킬은 못 배운다', P.learnSkill(progress, 'chord').ok, false);
 

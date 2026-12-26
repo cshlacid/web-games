@@ -175,6 +175,16 @@
         tone({ freq: 200, at: now, dur: 0.5, type: 'sawtooth', gain: 0.16, attack: 0.01, glide: 90 });
         noise({ at: now, dur: 0.4, type: 'lowpass', freq: 900, q: 1, gain: 0.11, attack: 0.004, glide: 160 });
       },
+      // 적의 수가 떨어졌다. 낮게 한 번 울려 평타와 갈라 들리게 한다.
+      omen: (now, tone, arg, noise) => {
+        tone({ freq: 110, at: now, dur: 0.4, type: 'sine', gain: 0.24, attack: 0.004, glide: 48 });
+        noise({ at: now, dur: 0.25, type: 'lowpass', freq: 700, q: 1, gain: 0.14, attack: 0.003, glide: 120 });
+      },
+      // 맞는 답을 냈다. 위로 두 음.
+      answer: (now, tone) => {
+        tone({ freq: 783.99, at: now, dur: 0.16, type: 'sine', gain: 0.18, attack: 0.005 });
+        tone({ freq: 1174.66, at: now + 0.08, dur: 0.3, type: 'sine', gain: 0.18, attack: 0.005 });
+      },
       // 다음 무리 등장. 잡음을 위로 훑어 올려 몰려오는 쪽으로 들리게 한다.
       wave: (now, tone, arg, noise) => {
         tone({ freq: 160, at: now, dur: 0.35, type: 'square', gain: 0.1, attack: 0.02, glide: 220 });

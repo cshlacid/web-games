@@ -171,24 +171,11 @@ function questValue(waves, level) {
   return exp;
 }
 
-function makeQuest(rng, level, index) {
-  const region = pick(rng, regionsFor(level));
-  const waves = buildWaves(region, level, rng);
-  const value = questValue(waves, level);
-
-  return {
-    id: `q${index}-${region.id}-${level}`,
-    region: region.id,
-    scene: region.scene,
-    level,
-    // 이름은 문장이 아니라 조각의 번호로 담는다 — 붙이는 순서와 빈칸이 언어마다 다르다.
-    name: { code: 'hl.questName', vars: {
-      prefix: `hl.prefix.${region.id}.${Math.floor(rng() * region.prefix.length)}`,
-      region: `healer.region.${region.id}.name`,
-      task: `hl.task.${region.id}.${Math.floor(rng() * region.task.length)}`,
-    } },
-    desc: { code: 'hl.quest.note', vars: { level, waves: waves.length } },
-    waves,
+// 무리에서 값을 매긴다. 원정의 단계(`expedition.js`)도 같은 값을 쓴다 — 따로 적으면 같은
+// 적을 잡고 다른 보수를 받는다.
+function price(quest) {
+  const value = questValue(quest.waves, quest.level);
+  return Object.assign(quest, {
     guildReward: {
       // **게시판에 적힌 골드는 파티 전체 몫이다.** 나눠 갖게 되면서 한 사람 몫이
       // 아니라 판 전체의 값이 되었으므로, 예전 금액에 `PARTY_MAX`를 곱해 둔다 —
@@ -200,9 +187,30 @@ function makeQuest(rng, level, index) {
     },
     // 전리품 목록은 여기서 만들지 않는다. 쓰러뜨린 적에게서 굴려지므로
     // (`logic.dropsOf`) 미리 적어 두면 게시판에서 결과를 읽을 수 있게 된다.
-    rank: rankOf(waves),
+    rank: rankOf(quest.waves),
     exp: value,
-  };
+  });
+}
+
+function makeQuest(rng, level, index) {
+  const region = pick(rng, regionsFor(level));
+  const waves = buildWaves(region, level, rng);
+
+  return price({
+    id: `q${index}-${region.id}-${level}`,
+    region: region.id,
+    scene: region.scene,
+    omens: region.omens,
+    level,
+    // 이름은 문장이 아니라 조각의 번호로 담는다 — 붙이는 순서와 빈칸이 언어마다 다르다.
+    name: { code: 'hl.questName', vars: {
+      prefix: `hl.prefix.${region.id}.${Math.floor(rng() * region.prefix.length)}`,
+      region: `healer.region.${region.id}.name`,
+      task: `hl.task.${region.id}.${Math.floor(rng() * region.task.length)}`,
+    } },
+    desc: { code: 'hl.quest.note', vars: { level, waves: waves.length } },
+    waves,
+  });
 }
 
 // `gap`은 평판이 허락하는 적정 레벨의 상한(주인공 레벨 대비)이다. 안 넘기면
@@ -295,7 +303,7 @@ function companionsFor(quest, roster, seed, always) {
     order[D.COMPANIONS[a.defId].job] - order[D.COMPANIONS[b.defId].job]);
 }
 
-const api = { generate, companionsFor, makeQuest, createRng, spreadFor,
+const api = { generate, companionsFor, makeQuest, price, createRng, spreadFor,
   QUEST_COUNT, COMPANION_COUNT, LEVEL_SPREAD };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = api;

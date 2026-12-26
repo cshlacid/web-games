@@ -27,11 +27,11 @@
 
   // 분류 상자. 열린 상자 셋에 맞는 물건이 이름 상자보다 훨씬 많아, 보관대를 줄이고 상자를 키워야
   // 자리를 아껴 쓸 일이 생긴다. tags는 한 판에 나오는 분류 수, need는 상자 하나에 모을 수의
-  // 범위, extra는 상자에 다 들어가고도 남는 물건 수다.
+  // 범위, extra는 상자에 다 들어가고도 남는 물건 수다. each는 분류마다 이 판에 내는 물건 종류 수다.
   const TAG_LEVELS = {
-    easy: { items: 45, tags: 5, rack: 5, slack: 3, size: 58, bury: 0.3, need: [3, 5], extra: 8 },
-    normal: { items: 80, tags: 7, rack: 4, slack: 3, size: 50, bury: 0.7, need: [3, 6], extra: 14 },
-    hard: { items: 105, tags: 7, rack: 4, slack: 3, size: 45, bury: 1, need: [5, 8], extra: 18 },
+    easy: { items: 45, tags: 5, each: 3, rack: 5, slack: 3, size: 58, bury: 0.3, need: [3, 5], extra: 8 },
+    normal: { items: 80, tags: 7, each: 3, rack: 4, slack: 3, size: 50, bury: 0.7, need: [3, 6], extra: 14 },
+    hard: { items: 105, tags: 7, each: 4, rack: 4, slack: 3, size: 45, bury: 1, need: [5, 8], extra: 15 },
   };
 
   // 판을 만들 때 걷는 길은 보관대를 이만큼까지만 쓴다. 실제 칸 수보다 적어, 만든 길과 조금
@@ -334,12 +334,26 @@
 
   function fillTags(spec, { names, boxes }, rng) {
     const items = [];
+    // 이 판에 나올 종류를 먼저 추린다. 다 섞어 내면 판마다 비슷해 보인다. 분류마다 두 분류짜리를 하나는
+    // 넣는다 — 상자를 고르는 일이 이 방식의 재미인데, 그냥 뽑으면 한 번도 안 나오는 판이 생긴다.
+    const cast = new Set();
+    const wide = (kind) => Tags.KINDS[kind].filter((tag) => names.includes(tag)).length;
+    for (const tag of names) {
+      const list = shuffle(Tags.kindsOf(tag), rng);
+      const double = list.find((kind) => wide(kind) > 1);
+      if (double) cast.add(double);
+      for (const kind of list) {
+        if (list.filter((k) => cast.has(k)).length >= spec.each) break;
+        cast.add(kind);
+      }
+    }
+    const kindsFor = (tag) => Tags.kindsOf(tag).filter((kind) => cast.has(kind));
     const add = (list) => {
       const kind = list[Math.floor(rng() * list.length)];
       // 이 판에 상자가 없는 분류는 떼어 둔다. 남겨 두면 이름표에 나와 올 리 없는 상자를 기다리게 한다.
       items.push({ kind, tags: Tags.KINDS[kind].filter((tag) => names.includes(tag)), variant: Math.floor(rng() * Art.VARIANTS), by: [], on: [] });
     };
-    for (const box of boxes) for (let n = 0; n < box.need; n++) add(Tags.kindsOf(box.kind));
+    for (const box of boxes) for (let n = 0; n < box.need; n++) add(kindsFor(box.kind));
     // 남는 물건은 가장 빠듯한 분류부터 채운다. 아무거나 더하면 어떤 분류는 딱 맞아떨어져, 두 분류짜리를
     // 한쪽에 못 넣게 막는 일이 잦아진다(rules.js의 spare).
     const due = (tag) => boxes.reduce((n, box) => n + (box.kind === tag ? box.need : 0), 0);
@@ -348,7 +362,7 @@
     while (items.length < spec.items) {
       const least = Math.min(...names.map((tag) => lent[tag]));
       const tight = names.filter((tag) => lent[tag] === least);
-      add(Tags.kindsOf(tight[Math.floor(rng() * tight.length)]));
+      add(kindsFor(tight[Math.floor(rng() * tight.length)]));
       for (const tag of items[items.length - 1].tags) lent[tag]++;
     }
     return items;

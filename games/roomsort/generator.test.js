@@ -124,6 +124,8 @@ test('분류 판: 물건은 이 판에 나오는 분류만 들고, 만든 길로
     assert.ok(item.tags.length >= 1);
     for (const tag of item.tags) assert.ok(names.has(tag) && Tags.KINDS[item.kind].includes(tag));
   }
+  // 종류를 추려 내므로 어려움에서도 분류표의 절반을 넘지 않는다.
+  assert.ok(new Set(p.items.map((item) => item.kind)).size <= Object.keys(Tags.KINDS).length / 2);
   assert.strictEqual(p.boxes.reduce((n, box) => n + box.need, 0), spec.items - spec.extra);
   const s = R.create(p);
   for (const [i, slot] of p.path) assert.ok(R.take(s, i, slot).ok);
