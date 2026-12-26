@@ -31,7 +31,9 @@ SharedIcons.paint(document);
 
 // ---- 판 ----
 
-const opened = (i) => OPEN_ALL || i === 0 || save[Stages[i - 1].id] > 0 || save[Stages[i].id] > 0;
+// 못 푼 미션 셋까지는 앞으로 나갈 수 있다. 하나에 막히면 나머지를 못 보는 것보다 낫다.
+const AHEAD = 3;
+const opened = (i) => OPEN_ALL || save[Stages[i].id] > 0 || Stages.slice(0, i).filter((s) => !save[s.id]).length < AHEAD;
 const left = () => Mission.budgetOf(stage, mission.step) - net.cost;
 
 function traffic() {
@@ -54,8 +56,9 @@ function open(i) {
   el.stageName.textContent = t('road.s.' + stage.id);
   goals(); bake(); buttons();
   // 지도 아래쪽 건물을 덮는 자리라 읽을 만큼만 띄운다. 도움말을 열면 다시 볼 수 있다.
-  tip(t('road.t.' + stage.id), 9000);
-  $('help-now').textContent = t('road.t.' + stage.id);
+  const hint = t(stage.kind ? 'road.k.' + stage.kind : 'road.t.' + stage.id);
+  tip(hint, 9000);
+  $('help-now').textContent = hint;
 }
 
 function relay(strokes, lights) {
@@ -282,12 +285,12 @@ el.sound.addEventListener('click', () => { RoadSound.setSfx(!RoadSound.prefs.sfx
 speaker();
 
 function cards() {
-  let sum = 0;
-  el.cards.replaceChildren(...Stages.map((s, i) => {
+  let sum = 0, now = null;
+  const boxes = Stages.map((s, i) => {
     const b = document.createElement('button'), got = save[s.id] || 0, ok = opened(i);
     sum += got;
     b.type = 'button'; b.disabled = !ok;
-    if (i === index) b.setAttribute('aria-current', 'true');
+    if (i === index) { b.setAttribute('aria-current', 'true'); now = b; }
     const paths = s.roads.map((r) => `<path d="M${r.map((p) => p.join(' ')).join('L')}"/>`).join('');
     const water = (s.water || []).map((w) => `<path stroke="#74c3e8" stroke-width="${w.w}" d="M${w.pts.map((p) => `${p.x.toFixed(0)} ${p.y.toFixed(0)}`).join('L')}"/>`).join('');
     const dots = s.places.map((p) => `<circle cx="${p.x}" cy="${p.y}" r="24" fill="${Art.COLS[p.col]}" stroke="none"/>`).join('');
@@ -298,7 +301,19 @@ function cards() {
     st.setAttribute('aria-label', ok ? t('road.stars', { n: got, all: 3 }) : t('road.locked'));
     b.addEventListener('click', () => { list.close(); open(i); });
     return b;
+  });
+  el.cards.replaceChildren(...Stages.chapters.map((c, k) => {
+    const part = document.createElement('section'), head = document.createElement('h3'), name = document.createElement('span'), got = document.createElement('small'), grid = document.createElement('div');
+    const mine = Stages.map((s, i) => i).filter((i) => Stages[i].chapter === k);
+    name.textContent = t('road.c.' + c);
+    got.textContent = t('road.stars', { n: mine.reduce((n, i) => n + (save[Stages[i].id] || 0), 0), all: mine.length * 3 });
+    head.append(name, got);
+    grid.className = 'cards'; grid.append(...mine.map((i) => boxes[i]));
+    part.append(head, grid);
+    return part;
   }));
+  // 쉰 장을 처음부터 넘기지 않게 지금 미션이 보이는 데서 연다.
+  if (now) requestAnimationFrame(() => now.scrollIntoView && now.scrollIntoView({ block: 'center' }));
   el.total.textContent = t('road.stars', { n: sum, all: Stages.length * 3 });
 }
 const hush = (fn) => ({ onOpen: () => { sheets++; if (fn) fn(); }, onClose: () => { sheets--; } });

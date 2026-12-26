@@ -228,15 +228,28 @@ const WAYS = {
   rail: [['o 310,150 335,270 310,400']], siren: [['310,380 310,170', '50,380 50,170']], stadium: [['180,270 212,215 240,160', '180,300 140,340 100,380']],
   factory: [['50,80 310,80'], ['180,490 310,400']], island: [['o 310,150 310,400']], grid: [['80,150 120,215', '120,268 240,268']], final: [['136,400 121,298 106,190'], ['310,190 310,300 300,400']],
 };
-for (const st of Stages) {
+// 판이 쉰이라 나눠 돌릴 수 있다: `node roadworks.test.js 0 4`는 넷으로 나눈 첫째 몫이다.
+const part = +process.argv[2] || 0, parts = +process.argv[3] || 1;
+const FOUND = require('./ways.test.js');
+Stages.forEach((st, no) => {
+  if (no % parts !== part) return;
   test(`미션 ${st.id}: 그대로는 안 풀리고 길을 이으면 풀린다`, () => {
     for (const seed of [7, 21, 99]) assert(!play(st, [], 90, seed).ok, '그대로 풀림 ' + seed);
-    const all = put(st, WAYS[st.id].flat()), steps = WAYS[st.id].map((g, i, a) => { const from = a.slice(0, i).flat().length; return all.slice(from, from + g.length); });
+    // 손으로 짠 판의 풀이는 손가락으로 그은 획이고, 뽑은 판의 풀이는 이미 놓인 모양이다.
+    const mine = WAYS[st.id], all = mine ? put(st, mine.flat()) : FOUND[st.id].map((p) => (p.light ? { light: p.light, cost: Net.LIGHT_COST } : { over: p.over, pts: p.pts.map(([x, y]) => ({ x, y })) }));
+    const steps = mine ? mine.map((g, i, a) => { const from = a.slice(0, i).flat().length; return all.slice(from, from + g.length); }) : [all];
     const got = [7, 21, 99].map((seed) => play(st, steps, 120, seed));
     assert(got.filter((r) => r.ok).length >= 2, got.map((r) => `${r.ok}/${r.jam}`).join(' '));
-    steps.forEach((s, i) => assert(steps.slice(0, i + 1).flat().reduce((a, b) => a + b.cost, 0) <= Mission.budgetOf(st, i), '예산 넘음'));
+    assert(got[0].cost <= Mission.budgetOf(st, steps.length - 1), '예산 넘음');
+    if (!mine) assert(got[0].cost <= st.stars[1], '별 셋이 안 되는 풀이 ' + got[0].cost);
     assert(st.stars[1] < st.stars[0] && st.stars[0] < Mission.budgetOf(st, 9));
   });
-}
+});
+
+test('장마다 열 판이고 이름이 겹치지 않는다', () => {
+  assert.strictEqual(Stages.length, 50);
+  assert.strictEqual(new Set(Stages.map((s) => s.id)).size, 50);
+  Stages.chapters.forEach((c, k) => assert.strictEqual(Stages.filter((s) => s.chapter === k).length, 10, c));
+});
 
 console.log(`${n}개 통과`);

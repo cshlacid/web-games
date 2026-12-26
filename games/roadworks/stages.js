@@ -12,7 +12,7 @@ const work = (id, x, y, col, kind) => ({ id, x, y, kind: kind || 'work', col });
 const f = (from, to, rate, more) => Object.assign({ from, to, rate }, more);
 const box = (x, y, w, h) => ({ x, y, w, h });
 
-const STAGES = [
+const BASE = [
   { id: 'first', stars: [210, 180],
     guide: [[250, 420], [250, 250]],
     places: [home('a', 60, 400), home('n', 250, 420), work('w', 180, 110, 'red')],
@@ -95,6 +95,20 @@ const STAGES = [
 ];
 
 const G = typeof module !== 'undefined' && module.exports ? require('./geom.js') : root.Geom;
+// 장마다 열 판. 앞의 열둘은 손으로 짰고 나머지는 `make.js`로 뽑아 고른 것이다(`more.js`).
+// 새 규칙은 장의 첫머리에 손으로 짠 판이 가르치고, 그 뒤는 풀이의 값과 찾기 어려운 순으로 놓았다.
+const CHAPTERS = {
+  town: 'first corner light merge zig4 twin3 comb5 hall1 bend2 spur5',
+  river: 'river bend1 hall2 ring4 gate10 cross2 spine3 wye5 hall4 cross3',
+  rail: 'rail hook1 beam1 siren beam2 stadium ladder3 zig3 hook5 fork3',
+  busy: 'factory spur2 fork5 stair4 zig1 spine2 town4 twin1 spine4 bend5',
+  city: 'island town3 grid ring1 stair2 town5 stair1 twin4 town1 final',
+};
+const ALL = BASE.concat(typeof module !== 'undefined' && module.exports ? require('./more.js') : root.MoreStages);
+const STAGES = [];
+STAGES.chapters = Object.keys(CHAPTERS);
+STAGES.chapters.forEach((c, k) => CHAPTERS[c].split(' ').forEach((id) => { const s = ALL.find((x) => x.id === id); s.chapter = k; STAGES.push(s); }));
+
 for (const s of STAGES) {
   s.w = 360; s.h = 540;
   for (const w of [...(s.water || []), ...(s.rails || [])]) w.pts = G.fillet(w.pts, 70, 8);
