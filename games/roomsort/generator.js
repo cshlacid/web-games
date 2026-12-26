@@ -20,7 +20,7 @@
   const LEVELS = {
     easy: { items: 45, kinds: 9, rack: 7, size: 58, bury: 0.2 },
     normal: { items: 80, kinds: 14, rack: 7, size: 50, bury: 0.5 },
-    hard: { items: 120, kinds: 20, rack: 6, size: 43, bury: 0.8 },
+    hard: { items: 105, kinds: 18, rack: 7, size: 45, bury: 0.65 },
   };
   const LEVEL_NAMES = Object.keys(LEVELS);
 
