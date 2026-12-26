@@ -23,6 +23,7 @@ const ui = { picked: -1, clock: 0, pops: [], guide: null, draft: null };
 const sheetsOfCity = [document.createElement('canvas'), document.createElement('canvas')];
 let index = 0, stage, net, sim, mission, base, view;
 let paused = false, fast = false, over = false, sheets = 0, acc = 0, last = 0;
+let turn = 0;   // 잇고 켠 차례. 되돌리기가 마지막 것을 찾는다
 let raw = null, pointer = null, finger = null, fresh = false, tipTimer = 0;
 
 RoadIcons.paint(document);
@@ -57,8 +58,8 @@ function open(i) {
   $('help-now').textContent = t('road.t.' + stage.id);
 }
 
-function relay(strokes) {
-  const next = Net.build(stage, strokes);
+function relay(strokes, lights) {
+  const next = Net.build(stage, strokes, lights || net.lights);
   net = next;
   Traffic.swap(sim, net);
   ui.picked = -1;
@@ -119,7 +120,7 @@ function buttons() {
   const n = left();
   el.money.textContent = String(n);
   el.money.parentNode.classList.toggle('low', n < 60);
-  el.undo.disabled = !net.strokes.length;
+  el.undo.disabled = !net.strokes.length && !net.lights.length;
   el.over.setAttribute('aria-pressed', String(over));
   el.fast.setAttribute('aria-pressed', String(fast));
   el.pause.setAttribute('aria-pressed', String(paused));
@@ -193,13 +194,25 @@ el.board.addEventListener('pointercancel', (e) => lift(e, true));
 function finish() {
   const d = ui.draft;
   if (!d.ok) { tip(why(d), 2200); RoadSound.play('bad'); return; }
-  relay(net.strokes.concat({ pts: d.pts, over: d.over }));
+  relay(net.strokes.concat({ pts: d.pts, over: d.over, n: ++turn }));
   RoadSound.play('place');
   if (over) { over = false; buttons(); }
   for (const v of d.vias) pop(v, Art.DAY.own);
 }
 
+// 켜고 끄기가 한 번 누르기다. 고르고 다시 단추를 누르게 하면 견주어 보기가 번거롭다.
+function toggle(c) {
+  const on = c.light;
+  if (!on && left() < Net.LIGHT_COST) { tip(t('road.why.money', { n: Net.LIGHT_COST - left() }), 2200); RoadSound.play('bad'); return; }
+  relay(net.strokes, on ? net.lights.filter((l) => Math.hypot(l.x - c.x, l.y - c.y) > 1) : net.lights.concat({ x: c.x, y: c.y, n: ++turn }));
+  RoadSound.play(on ? 'remove' : 'light');
+  tip(t(on ? 'road.lightOff' : 'road.lightOn', { n: Net.LIGHT_COST }), 2000);
+  pop(c, Art.DAY.own);
+}
+
 function pick(p) {
+  const c = Net.crossingAt(net, p, 19);
+  if (c) { toggle(c); return; }
   let best = null;
   for (const e of net.edges) {
     if (e.dead || e.own < 0) continue;
@@ -249,7 +262,10 @@ el.resultStay.addEventListener('click', () => { if (mission.state === 'won') { e
 
 // ---- 단추 ----
 
-el.undo.addEventListener('click', () => erase(net.strokes.length - 1));
+el.undo.addEventListener('click', () => {
+  const s = net.strokes[net.strokes.length - 1], l = net.lights[net.lights.length - 1];
+  if (l && (!s || l.n > s.n)) toggle(Net.crossingAt(net, l, 5)); else erase(net.strokes.length - 1);
+});
 el.remove.addEventListener('click', () => erase(ui.picked));
 el.over.addEventListener('click', () => { over = !over; buttons(); });
 el.pause.addEventListener('click', () => { paused = !paused; buttons(); });

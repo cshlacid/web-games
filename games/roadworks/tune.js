@@ -7,7 +7,8 @@
 const Net = require('./network.js'), Traffic = require('./traffic.js'), Mission = require('./mission.js'), G = require('./geom.js');
 const Stages = require('./stages.js');
 
-// 획(strokes)을 놓고 끝까지 돌린다. 획은 단계별로 나눠 줄 수도 있다.
+// 획(strokes)을 놓고 끝까지 돌린다. 획은 단계별로 나눠 줄 수도 있다. { light: 자리 }는 신호등이다.
+const lay = (stage, put) => Net.build(stage, put.filter((p) => !p.light), put.filter((p) => p.light).map((p) => p.light));
 function play(stage, strokes, limit, seed) {
   const m = Mission.create(stage);
   let net = Net.build(stage, []);
@@ -16,7 +17,7 @@ function play(stage, strokes, limit, seed) {
   const jam0 = sim.stuck;
   const strips = Array.isArray(strokes[0]) ? strokes : [strokes];
   let put = strips[0] || [];
-  net = Net.build(stage, put);
+  net = lay(stage, put);
   if (net.lost.length) return { ok: false, lost: true };
   Traffic.swap(sim, net);
   m.waiting = false;
@@ -28,7 +29,7 @@ function play(stage, strokes, limit, seed) {
     if (r === 'step') {
       Traffic.setFlows(sim, net, Mission.flowsOf(stage, m.step));
       sim.replan = 0;
-      if (strips[m.step]) { put = put.concat(strips[m.step]); net = Net.build(stage, put); Traffic.swap(sim, net); }
+      if (strips[m.step]) { put = put.concat(strips[m.step]); net = lay(stage, put); Traffic.swap(sim, net); }
     }
   }
   return { ok: m.state === 'won', t, jam0, jam: sim.stuck, mean: sum / n, cost: net.cost, step: m.step, got: sim.arrived, towed: sim.towed || 0, over: net.cost > Mission.budgetOf(stage, m.step),
@@ -66,7 +67,9 @@ function search(stage, tries) {
     const base = i > tries * 0.3 && pool.length ? pool[Math.floor(rnd() * Math.min(12, pool.length))].put : [];
     const put = base.slice();
     let left = budget - put.reduce((a, b) => a + b.cost, 0);
-    const st = randomStroke(stage, Net.build(stage, put), rnd, left);
+    const now = lay(stage, put), spots = now.nodes.filter((n) => !n.place && n.edges.length > 2 && !n.light);
+    const spot = rnd() < 0.25 && left >= Net.LIGHT_COST && spots[Math.floor(rnd() * spots.length)];
+    const st = spot ? { light: { x: spot.x, y: spot.y }, cost: Net.LIGHT_COST } : randomStroke(stage, now, rnd, left);
     if (!st) continue;
     put.push(st);
     const r = play(stage, put, 100);
@@ -84,6 +87,6 @@ if (require.main === module) {
     if (id && id !== 'all' && st.id !== id) continue;
     const r = search(st, +n || 200), w = r.wins, q = (k) => (w.length ? w[Math.floor((w.length - 1) * k)].cost : '-');
     console.log(`${st.id.padEnd(8)} 그대로: ${r.none.ok ? '풀림!' : '안 풀림'} (처음 ${r.none.jam0}, 평균 ${r.none.mean.toFixed(0)}, 도착 ${r.none.got}, ${r.none.trip.map((v) => v.toFixed(0))}) | 한 획 ${r.solo}/${r.soloTries} | 풀이 ${w.length} 값 ${q(0)} / ${q(0.25)} / ${q(0.5)} / ${q(1)}`);
-    for (const x of w.slice(0, 2)) console.log('   ', x.cost, x.t.toFixed(0) + '초', x.put.map((p) => (p.over ? '고가 ' : '') + [p.pts[0], p.pts[p.pts.length >> 1], p.pts[p.pts.length - 1]].map((v) => `${v.x.toFixed(0)},${v.y.toFixed(0)}`).join('→')).join(' | '));
+    for (const x of w.slice(0, 2)) console.log('   ', x.cost, x.t.toFixed(0) + '초', x.put.map((p) => p.light ? `신호등 ${p.light.x.toFixed(0)},${p.light.y.toFixed(0)}` : (p.over ? '고가 ' : '') + [p.pts[0], p.pts[p.pts.length >> 1], p.pts[p.pts.length - 1]].map((v) => `${v.x.toFixed(0)},${v.y.toFixed(0)}`).join('→')).join(' | '));
   }
 }

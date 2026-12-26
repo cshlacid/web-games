@@ -20,6 +20,7 @@
         noise({ at: now, dur: 0.12, gain: 0.3, type: 'lowpass', freq: 500, glide: 160, q: 0.8 });
         mallet(tone, now + 0.04, 62, 0.17); mallet(tone, now + 0.13, 69, 0.17);
       },
+      light(now, tone) { mallet(tone, now, 74, 0.15); mallet(tone, now + 0.09, 81, 0.15); },
       remove(now, tone, arg, noise) {
         noise({ at: now, dur: 0.16, gain: 0.18, type: 'bandpass', freq: 1400, glide: 400, q: 0.9 });
         mallet(tone, now + 0.02, 64, 0.13); mallet(tone, now + 0.11, 57, 0.13);

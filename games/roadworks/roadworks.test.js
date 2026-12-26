@@ -19,7 +19,8 @@ function stroke(text) {
 function put(stage, texts) {
   const done = [];
   for (const text of texts) {
-    const s = stroke(text), pl = Net.plan(Net.build(stage, done), s.raw, { over: s.over });
+    if (text[0] === 'L') { const [x, y] = text.slice(1).split(',').map(Number); done.push({ light: { x, y }, cost: Net.LIGHT_COST }); continue; }
+    const s = stroke(text), pl = Net.plan(Net.build(stage, done.filter((d) => !d.light)), s.raw, { over: s.over });
     assert(pl.ok, `${stage.id} ${text}: ${pl.why}`);
     done.push({ pts: pl.pts, over: s.over, cost: pl.cost });
   }
@@ -177,9 +178,41 @@ test('막혔다고 같은 네거리로 되돌아오는 먼 길로 돌지 않는�
   assert(seen.size > 60 && far.size <= seen.size * 0.02, `${far.size}/${seen.size}`);
 });
 
+test('신호등은 교차로에만 서고, 길을 지워 교차로가 사라지면 함께 거둔다', () => {
+  const st = by('corner'), road = put(st, ['92,280 104,266 180,190']), net = Net.build(st, road, [{ x: 180, y: 280 }, { x: 180, y: 190 }, { x: 180, y: 400 }]);
+  assert.strictEqual(net.lights.length, 2);
+  assert.strictEqual(net.cost, net.strokes[0].cost + 2 * Net.LIGHT_COST);
+  const back = Net.build(st, [], net.lights);
+  assert.strictEqual(back.lights.length, 1);
+  assert.strictEqual(back.cost, Net.LIGHT_COST);
+});
+
+test('신호등이 켜진 교차로에서는 한 무리만 들어서고, 어느 갈래도 굶지 않는다', () => {
+  const st = by('light'), net = Net.build(st, [], [{ x: 186, y: 288 }]), sim = Traffic.create(net, Mission.flowsOf(st, 0), 7), id = net.nodes.findIndex((n) => n.light);
+  Traffic.run(sim, 30);
+  for (let i = 0; i < 3600; i++) {
+    const was = new Set(sim.busy[id]);
+    Traffic.step(sim);
+    const g = sim.light[id];
+    for (const c of sim.busy[id]) if (!was.has(c)) assert(g.groups[g.at].includes(c.held.in), '빨간불에 든 차');
+    for (const c of sim.cars) assert(c.stop < 40, '굶은 차');
+  }
+});
+
+test('아무 데나 이었다 지우는 것만으로는 체증이 풀리지 않는다', () => {
+  const st = by('light'), net = Net.build(st, []);
+  for (const seed of [7, 20, 33]) {
+    const sim = Traffic.create(net, Mission.flowsOf(st, 0), seed);
+    Traffic.run(sim, 90);
+    const jam = sim.stuck;
+    Traffic.swap(sim, Net.build(st, [])); Traffic.run(sim, 40);
+    assert(sim.stuck > jam * 0.7, `${jam} → ${sim.stuck}`);
+  }
+});
+
 // 판마다 사람이 떠올릴 만한 풀이. 예산 안이고, 차가 달리 나와도(씨앗 셋) 셋 중 둘 넘게 풀려야 한다.
 const WAYS = {
-  first: [['250,420 250,250']], corner: [['92,280 104,266 180,190']], merge: [['70,200 125,245 180,286']], river: [['300,180 300,370']],
+  first: [['250,420 250,250']], corner: [['92,280 104,266 180,190']], light: [['L186,288']], merge: [['70,200 125,245 180,286']], river: [['300,180 300,370']],
   rail: [['o 310,150 335,270 310,400']], siren: [['310,380 310,170', '50,380 50,170']], stadium: [['180,270 212,215 240,160', '180,300 140,340 100,380']],
   factory: [['50,80 310,80'], ['180,490 310,400']], island: [['o 310,150 310,400']], grid: [['80,150 120,215', '120,268 240,268']], final: [['136,400 121,298 106,190']],
 };

@@ -241,6 +241,7 @@ function draw(x, base, net, sim, ui) {
     for (const e of net.edges) if (!e.dead && e.own === ui.picked) { trace(x, e.line.pts); x.stroke(); }
     x.setLineDash([]);
   }
+  lights(x, c, net, sim);
   for (const p of net.stage.places) place(x, c, p);
   if (ui.guide) guide(x, c, ui.guide, ui.clock);
   if (ui.draft) draft(x, c, ui.draft, ui);
@@ -254,6 +255,21 @@ function draw(x, base, net, sim, ui) {
   for (const b of ui.pops) {
     const k = b.t / 0.7;
     x.globalAlpha = 1 - k; x.strokeStyle = b.col; x.lineWidth = 2.5; x.beginPath(); x.arc(b.x, b.y, 17 + k * 13, 0, 7); x.stroke(); x.globalAlpha = 1;
+  }
+}
+
+// 멈춤선 옆에 하나씩. 어느 갈래가 녹색인지 차보다 먼저 보여야 켠 보람이 읽힌다.
+function lights(x, c, net, sim) {
+  for (const n of net.nodes) {
+    const g = sim.light[n.id];
+    if (!g) continue;
+    g.groups.forEach((group, i) => group.forEach((id) => {
+      const l = net.lanes[id].line, p = G.at(l, l.len - 1), X = p.x - p.dy * 9.5, Y = p.y + p.dx * 9.5;
+      const on = i === g.at, late = on && g.t > g.green - 1;
+      x.fillStyle = '#1b2029'; x.beginPath(); x.arc(X, Y, 5.4, 0, 7); x.fill();
+      x.strokeStyle = '#ffffff'; x.lineWidth = 1.2; x.stroke();
+      x.fillStyle = late ? '#ffc53a' : on ? '#35d07f' : '#ff5247'; x.beginPath(); x.arc(X, Y, 3.4, 0, 7); x.fill();
+    }));
   }
 }
 

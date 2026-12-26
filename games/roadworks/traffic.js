@@ -2,8 +2,7 @@
 
 // 차. 한 대씩 앞차를 보고 달리고(IDM), 교차로에는 먼저 온 차가 먼저 든다.
 //
-// **신호도 차로도 없다.** 사람이 만지는 것은 "어디에 길을 이을까" 하나뿐이라, 교차로가 늦는
-// 까닭도 하나여야 한다 — 서로 가로지르는 차가 많으면 막힌다.
+// 신호등을 켠 교차로만 다르다. 마주 보는 두 갈래가 함께 녹색을 받아 줄지어 지난다.
 (function (root) {
 
 const node = typeof module !== 'undefined' && module.exports;
@@ -14,6 +13,9 @@ const LOOK = 30;        // 교차로 앞 이만큼에서 순서를 잡는다
 const STOP_V = 7;       // 이보다 느리면 서 있는 것으로 본다
 const STOP_T = 1.6;     // 교차로에서 한 번 양보하는 것까지 정체로 세지 않게 둔 여유(초)
 const QUEUE = 4;        // 건물 안에서 기다리는 차. 끝없이 쌓으면 길을 고쳐도 한참 안 풀린다
+const GREEN = 7;        // 녹색 한 번의 길이(초). 무리가 셋을 넘으면 한 바퀴가 길어지지 않게 줄인다
+const GREEN_MIN = 1.5;  // 기다리는 차가 없으면 여기서 넘긴다
+const LEFT_LAST = 1.2;  // 녹색 끝에 좌회전을 먼저 보내는 시간
 const KINDS = 3;        // 길 고르는 취향. 하나뿐이면 모두 한 길로 몰렸다가 함께 옮겨 다닌다
 const SLOWEST = 3.5;    // 길을 고를 때 막힌 길을 이보다 느리게 보지 않는다
 const DT = 1 / 30;
@@ -40,12 +42,22 @@ function setFlows(sim, net, flows) {
 }
 
 function mount(sim, net) {
-  sim.net = net;
   sim.L = net.lanes.map(() => []);
   sim.v = net.lanes.map(() => V0);
   sim.busy = net.nodes.map(() => []);
   sim.gate = net.lanes.map(() => 0);
+  // 다른 데를 고쳐도 켜 둔 신호는 하던 차례를 이어 간다.
+  const was = sim.net === net ? null : sim.lamps;
+  sim.lamps = [];
+  sim.light = net.nodes.map((n) => {
+    if (!n.light) return null;
+    const groups = pair(n), old = was && was.find((o) => Math.hypot(o.x - n.x, o.y - n.y) < 1 && o.g.groups.length === groups.length);
+    const g = { groups, green: Math.max(3.5, Math.min(GREEN, GREEN * 2 / groups.length)), at: old ? old.g.at : 0, t: old ? old.g.t : 0 };
+    sim.lamps.push({ x: n.x, y: n.y, g });
+    return g;
+  });
   sim.replan = 0; sim.sense = 0;
+  sim.net = net;
 }
 
 // 길이 바뀌면 달리던 차를 새 길의 같은 자리에 옮겨 태운다.
@@ -73,13 +85,20 @@ function swap(sim, net) {
       if (!best || score < best.score) best = { l, s: h.s, score };
     }
     if (!best) { lost++; requeue(sim, c); return; }
-    c.lane = best.l.id; c.s = Math.min(best.s, best.l.line.len - 0.5); c.arc = null; c.next = null; c.go = false; c.came = null;
+    c.lane = best.l.id; c.s = Math.min(best.s, best.l.line.len - 0.5); c.arc = null; c.next = null; c.go = false;
+    // 교차로에 닿은 시각(came)은 그대로 둔다. 함께 지우면 마주 보는 차끼리 박자가 맞아, 아무 데나 길을
+    // 이었다 지우기만 해도 네거리가 뚫렸다.
     // 교차로 번호는 길을 놓을 때마다 새로 매긴다. 옛 번호를 들고 있으면 길을 지워 번호가 줄었을 때
     // 없는 교차로를 놓아 주려다 터지고, 그 뒤로 모든 차가 그 자리에 선다.
     c.hold = -1; c.held = null; c.pass = null; c.jam = 0;
     sim.cars.push(c); sim.L[c.lane].push(c);
   });
-  for (const list of sim.L) list.sort((a, b) => b.s - a.s);
+  // 교차로 안에 있던 차와 줄 선 차가 같은 자리에 앉을 수 있다. 뒤로 물려 겹친 채 서 있지 않게 한다.
+  for (const list of sim.L) {
+    list.sort((a, b) => b.s - a.s);
+    for (let i = 1; i < list.length; i++) list[i].s = Math.min(list[i].s, list[i - 1].s - LEN - 1);
+    while (list.length && list[list.length - 1].s < 0) { const c = list.pop(); sim.cars.splice(sim.cars.indexOf(c), 1); lost++; requeue(sim, c); }
+  }
   // 막힌 길을 다시 재기 전까지 전부 뚫린 줄 알고 몰려가지 않게, 있던 속도를 자리로 이어받는다.
   net.lanes.forEach((l, i) => {
     const m = G.at(l.line, l.line.len / 2);
@@ -176,7 +195,57 @@ function passed(o, c) {
   return !!o.arc && o.held.out !== c.next.out && o.v > 14 && o.s > o.held.line.len * 0.62;
 }
 
+// 마주 보는 갈래끼리 묶는다. 짝이 없는 갈래(세 갈래 길의 줄기)는 혼자 녹색을 받는다.
+function pair(n) {
+  const way = n.inn.map((l) => { const q = G.at(l.line, l.line.len); return Math.atan2(q.dy, q.dx); });
+  const rest = n.inn.map((l, i) => i), groups = [];
+  while (rest.length) {
+    const a = rest.shift(), group = [n.inn[a].id];
+    let best = -1, off = 0.6;
+    for (const b of rest) {
+      const d = Math.abs(way[a] - way[b]), miss = Math.abs(Math.min(d, Math.PI * 2 - d) - Math.PI);
+      if (miss < off) { off = miss; best = b; }
+    }
+    if (best >= 0) { group.push(n.inn[best].id); rest.splice(rest.indexOf(best), 1); }
+    groups.push(group);
+  }
+  return groups;
+}
+
+function turnLight(sim, g) {
+  // 나갈 길이 꽉 찬 차에게는 녹색을 줘도 못 간다. 그 사이 옆 갈래가 헛되이 선다.
+  const wants = (group) => group.some((id) => {
+    const c = sim.L[id].find((o) => !o.go);
+    if (!c || sim.net.lanes[id].line.len - c.s > 45) return false;
+    const a = pickArc(sim, c);
+    return !a || c.jam > 9 || room(sim, a);
+  });
+  g.t += DT;
+  if (g.t < g.green && (g.t < GREEN_MIN || wants(g.groups[g.at]))) return;
+  // 기다리는 차가 없는 쪽은 건너뛴다. 아무도 없으면 지금 녹색을 그대로 둔다.
+  for (let k = 1; k <= g.groups.length; k++) {
+    const next = (g.at + k) % g.groups.length;
+    if (wants(g.groups[next])) { g.at = next; g.t = 0; return; }
+  }
+}
+
+// 함께 녹색인 맞은편과 부딪히면 좌회전이 틈을 기다린다. 줄이 하나라 끝내 못 나가면 뒤차까지 서므로
+// 녹색 끝에는 좌회전을 먼저 보낸다. 맨 앞 차만 본다 — 그 뒤는 앞차가 나가야 움직인다.
+function yields(sim, g, c) {
+  return g.groups[g.at].some((id) => {
+    if (id === c.lane) return false;
+    const o = sim.L[id].find((q) => !q.go);
+    if (!o || sim.net.lanes[id].line.len - o.s > 40) return false;
+    const a = pickArc(sim, o);
+    if (!a || !a.hit.has(c.next.id)) return false;
+    const mine = c.next.cos < 0.5, yours = a.cos < 0.5;
+    return mine === yours ? o.id < c.id : g.t > g.green - LEFT_LAST ? yours : mine;
+  });
+}
+
 function grant(sim, n) {
+  const g = sim.light[n.id];
+  if (g) turnLight(sim, g);
   const queue = [], busy = sim.busy[n.id];
   for (const l of n.inn) {
     const c = sim.L[l.id][0];
@@ -200,7 +269,9 @@ function grant(sim, n) {
       } else continue;
     }
     if (busy.some((o) => o.held.hit.has(c.next.id) && !passed(o, c))) { ahead.push(c); continue; }
-    if (ahead.some((o) => o.next.hit.has(c.next.id))) { ahead.push(c); continue; }
+    if (g) {
+      if (!g.groups[g.at].includes(c.lane) || yields(sim, g, c)) continue;
+    } else if (ahead.some((o) => o.next.hit.has(c.next.id))) { ahead.push(c); continue; }
     if (c.hold >= 0) release(sim, c, c.hold);
     c.go = true; c.jam = 0; c.pass = c.held = c.next; c.hold = n.id;
     busy.push(c);

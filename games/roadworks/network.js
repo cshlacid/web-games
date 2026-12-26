@@ -17,6 +17,7 @@ const MIN_PIECE = 36; // 이보다 짧은 토막은 양 끝 교차로에 먹혀 
 const MIN_TURN = 0.5; // 붙는 각. 이보다 비스듬하면 두 길이 한참 겹쳐 달린다
 const WATER_COST = 3;
 const OVER_COST = 1.5;
+const LIGHT_COST = 40;  // 신호등 하나. 끄면 돌려받는다
 
 function create(stage) {
   const net = { stage, nodes: [], edges: [], lanes: [], cost: 0 };
@@ -236,7 +237,8 @@ function commit(net, pl, own) {
 }
 
 // 처음 길과 획을 차례로 놓는다. 붙어 있던 길이 사라져 놓을 수 없게 된 획은 `lost`로 알린다.
-function build(stage, strokes) {
+// 신호등은 자리로 적어 둔다. 교차로 번호는 길을 놓을 때마다 바뀐다.
+function build(stage, strokes, lights) {
   const net = create(stage), kept = [], lost = [];
   for (const r of stage.roads) {
     const pl = plan(net, G.fillet(r.map((p) => ({ x: p[0], y: p[1] })), 30, 6), { exact: true, base: true });
@@ -247,11 +249,29 @@ function build(stage, strokes) {
     const pl = plan(net, st.pts, { exact: true, over: st.over });
     if (!pl.ok) { lost.push(st); return; }
     commit(net, pl, kept.length);
-    kept.push({ pts: pl.pts, over: st.over, cost: pl.cost });
+    kept.push({ pts: pl.pts, over: st.over, cost: pl.cost, n: st.n });
   });
   finish(net);
+  net.lights = [];
+  for (const p of lights || []) {
+    const n = crossingAt(net, p, 14);
+    if (!n || n.light) continue;
+    n.light = true; net.lights.push({ x: n.x, y: n.y, n: p.n });
+    net.cost += LIGHT_COST;
+  }
   net.strokes = kept; net.lost = lost;
   return net;
+}
+
+// 신호등을 세울 수 있는 자리: 길이 셋 이상 만나는 곳
+function crossingAt(net, p, reach) {
+  let best = null;
+  for (const n of net.nodes) {
+    if (n.place || n.edges.length < 3) continue;
+    const d = hyp(n.x - p.x, n.y - p.y);
+    if (d < reach && (!best || d < best.d)) best = { d, n };
+  }
+  return best && best.n;
 }
 
 // 처음 길은 아무 데도 붙지 않은 끝을 가질 수 있다(맨 첫 길이 그렇다).
@@ -343,7 +363,7 @@ function finish(net) {
   }
 }
 
-const Net = { build, plan, commit, snap, finish, inWater, HALF, OFF, SNAP, WATER_COST, OVER_COST };
+const Net = { build, plan, commit, snap, finish, inWater, crossingAt, HALF, OFF, SNAP, WATER_COST, OVER_COST, LIGHT_COST };
 if (typeof module !== 'undefined' && module.exports) module.exports = Net;
 else root.Net = Net;
 })(typeof window !== 'undefined' ? window : globalThis);
