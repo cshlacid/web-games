@@ -69,6 +69,11 @@
 
   <p class="toast" id="toast" role="status" aria-live="polite"></p>
 
+  <div class="coach" id="coach" hidden>
+    <p class="coach-text" id="coach-text" role="status" aria-live="polite"></p>
+    <button class="btn small ghost" id="coach-skip" type="button" data-i18n="def.guide.skip">안내 건너뛰기</button>
+  </div>
+
   <div class="pad">
     <div class="palette" id="palette" role="group" aria-label="세울 사람" data-i18n-attr="aria-label=def.palette"></div>
 
@@ -84,6 +89,10 @@
     </div>
 
     <div class="tools">
+      <!-- 두 그림을 다 넣어 두고 감춘다. 손가락 밑에서 갈아 끼우면 두드림이 끊긴다. -->
+      <button class="tool" id="pause" type="button" aria-pressed="false">
+        <span class="tool-icon when-on" data-icon="pause"></span><span class="tool-icon when-off" data-icon="play"></span><span class="tool-label" data-i18n="def.pause">멈춤</span>
+      </button>
       <button class="tool" id="rush" type="button">
         <span class="tool-icon" data-icon="next"></span><span class="tool-label" data-i18n="def.rush">바로 보내기</span>
       </button>
@@ -262,6 +271,7 @@
 <script src="waves.js"></script>
 <script src="sprites.js"></script>
 <script src="rules.js"></script>
+<script src="guide.js"></script>
 <script src="goals.js"></script>
 <script src="meta.js"></script>
 <script src="../../shared/audio.js"></script>
