@@ -194,7 +194,6 @@ function build() {
 // 칸마다 지금 보여 줄 단서의 색과 표시를 입힌다.
 function dressClues() {
   const { kinds } = game.state.board;
-  el.board.classList.toggle('mixed', cluesNow().length > 1);
   cells.forEach(({ node, kind }, i) => {
     if (R.solid(kinds[i]) || node.dataset.kind === kinds[i]) return;
     node.classList.remove(`k-${node.dataset.kind}`);
