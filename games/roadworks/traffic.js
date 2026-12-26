@@ -311,6 +311,9 @@ function step(sim) {
     } else {
       const l = lanes[c.lane];
       if (c.hold >= 0 && !c.go && c.s > LEN - 1) release(sim, c, c.hold);
+      // 순서를 받지 못한 차는 멈춤선을 넘지 못한다. 길을 막 이은 순간에는 받아 둔 순서가 사라져 달리던 차가
+      // 그대로 넘어갔고, 어느 길에도 없는 차가 되어 네거리에 영영 섰다.
+      if (c.s >= l.line.len && l.to !== c.to && !c.go) { c.s = l.line.len - 0.01; c.v = 0; }
       if (c.s >= l.line.len) {
         const list = sim.L[c.lane];
         list.splice(list.indexOf(c), 1);

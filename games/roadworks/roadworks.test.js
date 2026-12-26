@@ -148,6 +148,21 @@ test('잇고 지우기를 되풀이해도 차가 끝까지 달려 건물로 들�
   }
 });
 
+test('길을 이은 순간 달리던 차도 저마다 제 길 위에 있다', () => {
+  for (const [id, text] of [['corner', '92,280 104,266 180,190'], ['river', '300,180 300,370'], ['grid', '80,150 120,215']]) {
+    const st = by(id), before = Net.build(st, []), after = Net.build(st, put(st, [text]));
+    for (let k = 0; k < 40; k++) {
+      const sim = Traffic.create(before, Mission.flowsOf(st, 0), 7);
+      Traffic.run(sim, 60 + k * 0.37); Traffic.swap(sim, after);
+      for (let i = 0; i < 90; i++) {
+        Traffic.step(sim);
+        for (const c of sim.cars) assert(c.arc ? sim.busy[c.arc.node].includes(c) : sim.L[c.lane].includes(c), `${id} ${k}: 길에 없는 차`);
+        assert.strictEqual(sim.cars.filter((c) => !c.arc).length, sim.L.reduce((m, l) => m + l.length, 0));
+      }
+    }
+  }
+});
+
 test('막혔다고 같은 네거리로 되돌아오는 먼 길로 돌지 않는다', () => {
   // 왼쪽 집에서 오른쪽 파란 건물로 가는 차는 위쪽 빗길을 탈 까닭이 없다.
   const st = by('corner'), before = Net.build(st, []), after = Net.build(st, put(st, ['88,280 100,268 180,182'])), seen = new Set(), far = new Set();
@@ -164,7 +179,7 @@ test('막혔다고 같은 네거리로 되돌아오는 먼 길로 돌지 않는�
 
 // 판마다 사람이 떠올릴 만한 풀이. 예산 안이고, 차가 달리 나와도(씨앗 셋) 셋 중 둘 넘게 풀려야 한다.
 const WAYS = {
-  first: [['250,420 250,250']], corner: [['40,280 120,200 180,120']], merge: [['70,200 125,245 180,286']], river: [['300,180 300,370']],
+  first: [['250,420 250,250']], corner: [['92,280 104,266 180,190']], merge: [['70,200 125,245 180,286']], river: [['300,180 300,370']],
   rail: [['o 310,150 335,270 310,400']], siren: [['310,380 310,170', '50,380 50,170']], stadium: [['180,270 212,215 240,160', '180,300 140,340 100,380']],
   factory: [['50,80 310,80'], ['180,490 310,400']], island: [['o 310,150 310,400']], grid: [['80,150 120,215', '120,268 240,268']], final: [['136,400 121,298 106,190']],
 };
