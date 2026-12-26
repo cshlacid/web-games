@@ -53,9 +53,7 @@
       'roomsort.tag.wear': '몸에 걸치는 것',
       'roomsort.tag.electric': '전기로 켜는 것',
       'roomsort.tag.light': '빛나는 것',
-      'roomsort.tag.decor': '방 장식',
       'roomsort.tag.round': '동그란 것',
-      'roomsort.tag.handle': '손잡이 달린 것',
 
       'roomsort.mode': '분류',
       'roomsort.leftBoxes': '남은 상자 {count}개',

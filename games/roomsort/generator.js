@@ -29,9 +29,9 @@
   // 자리를 아껴 쓸 일이 생긴다. tags는 한 판에 나오는 분류 수, need는 상자 하나에 모을 수의
   // 범위, extra는 상자에 다 들어가고도 남는 물건 수다.
   const TAG_LEVELS = {
-    easy: { items: 45, tags: 6, rack: 5, slack: 3, size: 58, bury: 0.3, need: [3, 5], extra: 8 },
-    normal: { items: 80, tags: 8, rack: 4, slack: 3, size: 50, bury: 0.7, need: [3, 6], extra: 14 },
-    hard: { items: 105, tags: 9, rack: 4, slack: 3, size: 45, bury: 0.9, need: [4, 7], extra: 18 },
+    easy: { items: 45, tags: 5, rack: 5, slack: 3, size: 58, bury: 0.3, need: [3, 5], extra: 8 },
+    normal: { items: 80, tags: 7, rack: 4, slack: 3, size: 50, bury: 0.7, need: [3, 6], extra: 14 },
+    hard: { items: 105, tags: 7, rack: 4, slack: 3, size: 45, bury: 1, need: [5, 8], extra: 18 },
   };
 
   // 판을 만들 때 걷는 길은 보관대를 이만큼까지만 쓴다. 실제 칸 수보다 적어, 만든 길과 조금
