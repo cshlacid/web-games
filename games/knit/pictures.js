@@ -25787,7 +25787,7 @@
     {
       id: 'hiddenofftree',
       photo: 'photos/hiddenofftree.jpg',
-      palette: { '.': '#222012', a: '#e2e4e7', b: '#7e0c11', c: '#3c4824', d: '#d6af97', e: '#9a999a', f: '#6f7c64', g: '#b9434a', h: '#805a4d', i: '#967d55' },
+      palette: { '.': '#222012', a: '#e2e4e7', b: '#7e0c11', c: '#3c4824', d: '#d6af97', e: '#9a999a', f: '#6f7c62', g: '#b9434a', h: '#805a4d', i: '#967d55' },
       rows: [
         'bbbcccfccccccccccccccfffcccieeebbbaaaaaaaaaaaaaaaaaaaeeeaaaaaaaa',
         'bb.cccfccccccccccccccfffcccieeebbbggaaaaaaaaaaaaaaaaaeeeaaaaaaaa',
