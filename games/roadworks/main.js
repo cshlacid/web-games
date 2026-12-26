@@ -109,7 +109,9 @@ function hud(now) {
     li.className = ok ? 'ok' : '';
   });
   let share, words;
-  if (mission.rush) {
+  if (mission.state === 'won') {
+    share = 1; words = t('road.won');
+  } else if (mission.rush) {
     share = 1 - mission.time / mission.rush.time;
     words = mission.waiting ? t('road.ready') : t('road.left', { n: Math.max(0, Math.ceil(mission.rush.time - mission.time)) });
   } else if (mission.proof) {

@@ -215,6 +215,13 @@ test('길만 길어져 잠깐 빈 것은 풀린 것이 아니다', () => {
   for (const way of ['70,200 180,300', '144,200 160,208 180,220']) for (const seed of [7, 21, 99]) assert(!play(st, put(st, [way]), 90, seed).ok, way);
 });
 
+test('풀고 나면 빨리 감기가 끝난다', () => {
+  const st = by('first'), net = Net.build(st, put(st, ['250,420 250,250'])), sim = Traffic.create(net, Mission.flowsOf(st, 0), 7), m = Mission.create(st);
+  let fast = false;
+  for (let i = 0; i < 9000 && m.state === 'play'; i++) { Traffic.step(sim); Mission.tick(m, sim, Traffic.DT); fast = fast || !!m.proof; }
+  assert(fast && m.state === 'won' && !m.proof);
+});
+
 test('확인하는 동안 길을 고치면 처음부터 다시 버틴다', () => {
   const m = Mission.create(by('first'));
   m.hold = 6; m.proof = { t: 5 };

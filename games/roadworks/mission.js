@@ -89,6 +89,7 @@ function prove(m, sim, dt) {
 function touch(m) { m.proof = null; if (!m.rush) m.hold = 0; }
 
 function pass(m) {
+  m.proof = null;   // 남겨 두면 푼 뒤에 도시를 볼 때도 계속 빨리 감긴다
   if (m.step + 1 < m.stage.steps.length) { m.step++; begin(m); return 'step'; }
   m.state = 'won';
   return 'won';
