@@ -383,12 +383,12 @@ const FILES = {
   "games/zip/solver.js": 'c09390b84613',
   "games/zip/strings.js": '14f2d5774e8b',
   "games/zip/style.css": '93cb55c4e21f',
-  "hub.css": 'fb911a0c27a5',
+  "hub.css": '32cd114f8f18',
   "hub.js": '6a4f0c8c427a',
   "icons/icon-180.png": 'ce2fa86771c1',
   "icons/icon-192.png": 'a039c60184af',
   "icons/icon-512.png": 'ae1f8f0c2214',
-  "index.html": '96bd59ccfc23',
+  "index.html": '1ea33e027673',
   "manifest.json": '44ddd1ef817a',
   "shared/analytics.js": '2a72c96709d8',
   "shared/audio.js": 'd7a4a52b6f41',
@@ -405,7 +405,7 @@ const FILES = {
   "shared/sheet.js": '5da86869bb2c',
   "shared/snap.js": 'ee7ca5dc616c',
   "shared/strings.js": 'dd49e934383d',
-  "strings.js": 'd91dccc5e52d',
+  "strings.js": '7a321698d2f8',
 };
 const LATER = {
   "games/knit/photos/hiddenagent.jpg": '4a68b082e5b2',
