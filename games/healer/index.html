@@ -47,6 +47,16 @@
   <!-- 메인. 아래쪽 탭으로 퀘스트와 캐릭터를 오간다 -->
   <section class="screen" id="screen-home">
     <div class="tab-page" id="tab-quest">
+      <!-- 큰길(원정)과 샛길(의뢰). 한 화면에 이어 두면 어느 쪽이 가야 할 길인지 안 보인다. -->
+      <nav class="subtabs" id="road-tabs">
+        <button class="subtab" type="button" data-road="trail" aria-pressed="true" data-i18n="hl.x.title">원정</button>
+        <button class="subtab" type="button" data-road="board" aria-pressed="false" data-i18n="hl.board">의뢰 게시판</button>
+      </nav>
+      <div class="road" id="road-trail">
+        <div class="panel next-stage" id="next-stage"></div>
+        <div class="trail" id="trail"></div>
+      </div>
+      <div class="road" id="road-board" hidden>
       <div class="panel">
         <div class="panel-head">
           <h2 data-i18n="hl.board">의뢰 게시판</h2>
@@ -58,6 +68,7 @@
         <div class="rep" id="rep"></div>
       </div>
       <ul class="quests" id="quests"></ul>
+      </div>
     </div>
 
     <div class="tab-page" id="tab-character" hidden>
@@ -197,10 +208,20 @@
   <section class="screen" id="screen-party" hidden>
     <div class="panel" id="quest-brief"></div>
 
+    <!-- 데려갈 다섯. 지난번 파티나 추천 파티가 미리 앉아 있어, 그대로 시작해도 된다. 예전에는
+         빈 자리 넷을 매번 채우고 화면 세 장을 내려가야 시작 단추가 나왔다. -->
     <div class="panel">
       <div class="panel-head">
-        <h2 data-i18n="hl.roster">동료</h2>
+        <h2 data-i18n="hl.party">파티</h2>
         <span class="count" id="party-count">1 / 5</span>
+        <button class="mini" id="party-auto" type="button" data-i18n="hl.partyAuto">추천 파티</button>
+      </div>
+      <ul class="party-line" id="party-line"></ul>
+    </div>
+
+    <details class="panel fold" id="fold-roster">
+      <summary><h2 data-i18n="hl.rosterChange">동료 바꾸기</h2><span class="count" id="fold-roster-note"></span></summary>
+      <div class="panel-head">
         <button class="mini" id="roster-refresh" type="button" data-i18n="hl.rosterRefresh">동료 새로 고침</button>
       </div>
       <p class="panel-note" data-i18n="hl.rosterNote">이번 의뢰에 붙일 수 있는 동료다. 이름을 누르면 무엇을
@@ -210,35 +231,30 @@
            여기서 보이지 않는다. -->
       <p class="panel-note said" id="roster-note" role="status" aria-live="polite" hidden></p>
       <ul class="roster" id="roster"></ul>
-    </div>
+    </details>
 
     <!-- 보수는 동료가 먼저 부른다. 남는 것이 주인공 몫이라 음수가 될 수도 있어,
          계약을 확정하기 전에 합계를 한 자리에서 보여 준다. -->
-    <div class="panel" id="deal-panel">
-      <div class="panel-head">
-        <h2 data-i18n="hl.pay">보수</h2>
-        <span class="count" id="deal-hero"></span>
-      </div>
+    <details class="panel fold" id="deal-panel">
+      <summary><h2 data-i18n="hl.pay">보수</h2><span class="count" id="deal-hero"></span></summary>
       <p class="panel-note" data-i18n="hl.payNote">동료가 부르는 값이다. 신뢰도·평판·난이도·분배 방식이 값을 흔든다.</p>
       <ul class="stats" id="deal"></ul>
-    </div>
+    </details>
 
-    <div class="panel">
-      <div class="panel-head">
-        <h2 data-i18n="hl.skillSlots">스킬 등록</h2>
-        <span class="count" id="skill-count">0 / 5</span>
-      </div>
+    <details class="panel fold" id="fold-skills">
+      <summary><h2 data-i18n="hl.skillSlots">스킬 등록</h2><span class="skill-line" id="skill-line"></span><span class="count" id="skill-count">0 / 5</span></summary>
       <p class="panel-note" data-i18n="hl.skillSlotsNote">전투 중에는 바꿀 수 없다.</p>
       <ul class="skill-picks" id="skill-picks"></ul>
-    </div>
+    </details>
 
-    <div class="panel">
-      <div class="panel-head"><h2 data-i18n="hl.split">보상 분배</h2></div>
+    <details class="panel fold">
+      <summary><h2 data-i18n="hl.split">보상 분배</h2><span class="count" id="split-now"></span></summary>
       <p class="panel-note" data-i18n="hl.splitNote">진행 중 얻은 것을 나누는 방식. 전투 전에 정해 둔다.</p>
       <div class="methods" id="methods"></div>
-    </div>
+    </details>
 
-    <button class="btn primary" id="start" type="button" disabled data-i18n="hl.start">전투 시작</button>
+    <!-- 화면 아래에 붙여 둔다. 고칠 것이 없으면 내려갈 일도 없다. -->
+    <div class="start-bar"><button class="btn primary" id="start" type="button" disabled data-i18n="hl.start">전투 시작</button></div>
   </section>
 
   <!-- 전투 -->
@@ -246,6 +262,7 @@
     <div class="battle-top">
       <span class="wave" id="wave">1 / 2</span>
       <p class="log" id="log" role="status" aria-live="polite"></p>
+      <button class="mini" id="pause" type="button" data-i18n="hl.pause">멈춤</button>
     </div>
 
     <div class="field-wrap">
@@ -254,13 +271,29 @@
         <!-- 조준 중 주인공의 사거리. 스킬마다 다르므로 조준할 때만 뜬다. -->
         <div class="reach" id="reach" hidden></div>
         <div class="aim" id="aim" hidden></div>
+        <!-- 지금 모으고 있는 적의 수. 배경의 벽 자리에 겹쳐 두어 떴다 사라져도 아래가 밀리지 않는다. -->
+        <div class="omen" id="omen" hidden>
+          <span class="omen-icon" id="omen-icon"></span>
+          <b id="omen-text"></b>
+          <span class="omen-answer" id="omen-answer"></span>
+          <span class="omen-bar"><i id="omen-fill"></i></span>
+        </div>
+      </div>
+      <!-- 첫 판의 안내. 멈춘 채로 누를 것 하나만 짚는다. -->
+      <p class="coach" id="coach" role="status" aria-live="polite" hidden></p>
+      <div class="paused" id="paused" hidden>
+        <b data-i18n="hl.paused">멈춤</b>
+        <div class="paused-actions">
+          <button class="btn primary" id="resume" type="button" data-i18n="hl.resume">계속</button>
+          <button class="btn" id="give-up" type="button" data-i18n="hl.giveUp">그만두기</button>
+        </div>
+        <small data-i18n="hl.giveUpNote">그만두면 진 판으로 친다</small>
       </div>
     </div>
 
-    <!-- 적 초상화가 위, 아군이 아래. 전장의 왼쪽/오른쪽과 같은 순서로 두면
-         화면이 뒤집혀 보인다 — 위아래는 "상대와 우리"로 읽힌다. -->
+    <!-- 적은 얇게, 아군은 크게. 힐러가 보고 누르는 것은 아군이라 자리도 그쪽이 가져간다. -->
     <ul class="portraits enemies" id="enemy-portraits"></ul>
-    <ul class="portraits" id="portraits"></ul>
+    <ul class="portraits allies" id="portraits"></ul>
 
     <!-- 주인공의 체력이 여기 없던 동안에는 자기 체력을 초상화 줄의 작은 막대로만
          볼 수 있었고, 눈이 전장과 스킬바에 있는 사이에 죽었다. -->
@@ -272,10 +305,7 @@
     <div class="skillbar" id="skillbar"></div>
     <!-- 조준 안내는 스킬 아래에 둔다. 전장과 초상화 사이에 두었더니 스킬을
          고를 때마다 안내가 나타나 스킬 버튼이 손가락 아래에서 밀렸다. -->
-    <p class="aim-hint" id="aim-hint" hidden></p>
-    <!-- 첫 전투에서만 뜨는 안내. 도움말을 열지 않고 들어온 사람이 스킬 → 대상의 조작과
-         "적이 힐러를 노린다"를 모른 채 첫 판을 지는 일이 있었다. -->
-    <p class="coach" id="coach" role="status" aria-live="polite" hidden></p>
+    <p class="aim-hint" id="aim-hint"></p>
     <!-- 주인공이 쓰러진 뒤에는 조작할 것이 없어 1분 넘게 지켜보기만 했다. -->
     <button class="btn" id="skip" type="button" hidden data-i18n="hl.skip">결과 보기</button>
   </section>
@@ -283,7 +313,10 @@
   <!-- 결과: 경험치·보상 분배·장착 -->
   <section class="screen" id="screen-result" hidden>
     <p class="verdict" id="verdict"></p>
-    <p class="verdict-note" id="verdict-note"></p>
+    <div class="stars" id="stars" hidden></div>
+    <!-- 이 판에서 볼 것 셋. 나머지는 아래에 접어 둔다 — 아홉 패널을 다 펼쳐 두었을 때에는
+         다음 판으로 가는 단추까지 화면 두 장 반을 내려가야 했다. -->
+    <ul class="facts" id="facts"></ul>
     <!-- 레벨이 오른 것과 새로 열린 것. 경험치 패널 아래 작은 글씨로만 두었더니 지나쳤다. -->
     <p class="levelup" id="levelup" hidden></p>
 
@@ -293,12 +326,6 @@
       <ul class="causes" id="causes"></ul>
     </div>
 
-    <!-- 전투 리포트. 전투 중에는 체력 막대로만 보이고 끝나면 그것도 사라져,
-         누구를 다음에 데려갈지 판단할 근거가 남지 않는다. -->
-    <div class="panel">
-      <div class="panel-head"><h2 data-i18n="hl.report">전투 리포트</h2></div>
-      <ul class="report" id="battle-report"></ul>
-    </div>
 
     <div class="panel" id="exp-panel">
       <div class="panel-head"><h2 data-i18n="hl.exp">경험치</h2></div>
@@ -306,12 +333,37 @@
       <p class="panel-note" id="exp-note"></p>
     </div>
 
+
+
+
+
+    <div class="panel" id="gain-panel">
+      <div class="panel-head"><h2 data-i18n="hl.myShare">내 몫</h2><span class="count" id="gain-gold"></span></div>
+      <ul class="inventory" id="gained"></ul>
+    </div>
+
+    <details class="fold more" id="result-more">
+      <summary><h2 data-i18n="hl.resultMore">자세히</h2></summary>
+      <div class="more-body">
+    <p class="panel-note" id="verdict-note"></p>
+    <!-- 전투 리포트. 전투 중에는 체력 막대로만 보이고 끝나면 그것도 사라져,
+         누구를 다음에 데려갈지 판단할 근거가 남지 않는다. -->
+    <div class="panel">
+      <div class="panel-head"><h2 data-i18n="hl.report">전투 리포트</h2></div>
+      <ul class="report" id="battle-report"></ul>
+    </div>
     <div class="panel" id="guild-panel">
       <div class="panel-head"><h2 data-i18n="hl.guildReward">모험가 길드 확정 보상</h2></div>
       <p class="panel-note" data-i18n="hl.guildRewardNote">동료에게 약속한 보수를 내고 남는 것이 주인공 몫이다.</p>
       <ul class="loot" id="guild-loot"></ul>
     </div>
-
+    <div class="panel" id="drop-panel">
+      <div class="panel-head">
+        <h2 data-i18n="hl.gotDuring">진행 중 획득</h2>
+        <span class="count" id="method-name"></span>
+      </div>
+      <ul class="awards" id="awards"></ul>
+    </div>
     <!-- 평판은 세상이 주인공을 보는 눈이라 하나뿐이고, 신뢰도는 동료마다 따로다.
          둘을 한 패널에 담으면 어느 쪽이 움직였는지 읽히지 않는다. -->
     <div class="panel" id="rep-panel">
@@ -322,30 +374,18 @@
       <div class="rep" id="rep-after"></div>
       <p class="panel-note" id="rep-note"></p>
     </div>
-
-    <div class="panel" id="drop-panel">
-      <div class="panel-head">
-        <h2 data-i18n="hl.gotDuring">진행 중 획득</h2>
-        <span class="count" id="method-name"></span>
-      </div>
-      <ul class="awards" id="awards"></ul>
-    </div>
-
     <div class="panel" id="roster-panel">
       <div class="panel-head"><h2 data-i18n="hl.roster">동료</h2></div>
       <p class="panel-note" data-i18n="hl.companionsNote">데려간 동료가 받은 보수와 이번 판으로 움직인 신뢰도, 마을을 떠난 동료다.</p>
       <ul class="stats" id="roster-report"></ul>
     </div>
-
-    <div class="panel" id="gain-panel">
-      <div class="panel-head"><h2 data-i18n="hl.myShare">내 몫</h2></div>
-      <p class="panel-note" data-i18n="hl.myShareNote">장비는 바로 장착할 수 있다. 재료는 모험가 길드에 팔아 골드가 된다.</p>
-      <ul class="inventory" id="gained"></ul>
-    </div>
+      </div>
+    </details>
 
     <div class="result-actions">
       <button class="btn" id="retry" type="button" data-i18n="hl.retry">다시 도전</button>
       <button class="btn" id="to-char" type="button" hidden data-i18n="hl.toChar">점수 쓰러 가기</button>
+      <button class="btn primary" id="next-go" type="button" hidden data-i18n="hl.nextStage">다음 단계</button>
       <button class="btn primary" id="to-quests" type="button" data-i18n="hl.toQuests">게시판으로</button>
     </div>
   </section>
@@ -392,7 +432,10 @@
       <li data-i18n-html="hl.help.r1"><b>직접 조작하는 것은 주인공 힐러의 스킬뿐이다.</b> 동료는 직업에 따라
         알아서 싸운다 — 탱커는 앞에서 어그로를 잡고(레벨이 높으면 광역 도발도
         쓴다), 딜러는 탱커가 잡은 적을 먼저 치며, 동료 힐러는 탱커의 체력을 본다.</li>
-      <li data-i18n-html="hl.help.r15"><b>스킬을 누른 뒤 대상을 누른다.</b></li>
+      <li data-i18n-html="hl.help.r15"><b>동료 카드를 누르면 기본 치유가 바로 나간다.</b></li>
+      <li data-i18n-html="hl.help.o1"></li>
+      <li data-i18n-html="hl.help.o2"></li>
+      <li data-i18n-html="hl.help.x1"></li>
       <li data-i18n-html="hl.help.r14"><b>주인공이 쓰러져도 동료가 남아 있으면 전투는 이어진다.</b> 파티가 모두 쓰러지면 실패하고, 실패하면 보수도 골드도 없이 길드 경험치만 절반 받는다.</li>
       <li data-i18n-html="hl.help.r10"><b>범위·장판 스킬은 기준점을 고른다.</b> 아래쪽 <b>동료 초상화</b>를
         누르면 그 동료를 기준으로, <b>전투 화면</b>을 누르면 그 위치를 기준으로
@@ -469,9 +512,11 @@
 <script src="reputation.js"></script>
 <script src="hire.js"></script>
 <script src="achievements.js"></script>
-<script src="progress.js"></script>
 <script src="quests.js"></script>
+<script src="expedition.js"></script>
+<script src="progress.js"></script>
 <script src="ai.js"></script>
+<script src="omens.js"></script>
 <script src="logic.js"></script>
 <script src="audio.js"></script>
 <script src="../../shared/sheet.js"></script>

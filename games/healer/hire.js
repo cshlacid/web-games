@@ -128,7 +128,38 @@ function canAfford(gold, quest, contracts, tips) {
   return short > 0 ? { ok: false, short, deal } : { ok: true, short: 0, deal };
 }
 
-const api = { baseWage, trustScale, wageOf, willJoin, contractsFor, settle, canAfford };
+// 편성 화면에 미리 앉힐 넷. **지난번에 데려간 사람이 먼저고**, 남는 자리를 앞에 설 사람
+// 하나, 힐러 하나, 나머지 딜러로 채운다. 같은 역할이면 전투력이 높은 쪽이다. 빈 자리 넷을
+// 판마다 손으로 채우는 일이 첫 전투까지의 여섯 번 누름 가운데 넷이었다.
+//
+// 보수를 감당하지 못하면 값이 큰 사람부터 뺀다. 빈손으로 시작한 사람에게도 바로 시작할 수
+// 있는 파티가 나와야 한다.
+function suggest(candidates, contracts, opts) {
+  const { last = [], quest, gold = 0, size = D.PARTY_MAX - 1, jobOf, powerOf } = opts;
+  const deal = new Map(contracts.map((contract) => [contract.name, contract]));
+  const free = candidates.filter((member) => (deal.get(member.name) || {}).ok);
+  const party = [];
+  const take = (member) => { if (member && party.length < size && !party.includes(member)) party.push(member); };
+  for (const name of last) take(free.find((member) => member.name === name));
+
+  const best = (job) => free.filter((m) => !party.includes(m) && (!job || jobOf(m) === job))
+    .sort((a, b) => powerOf(b) - powerOf(a))[0];
+  if (!party.some((m) => jobOf(m) === 'tank')) take(best('tank'));
+  if (!party.some((m) => jobOf(m) === 'healer')) take(best('healer'));
+  while (party.length < size) {
+    const next = best('dealer') || best();
+    if (!next) break;
+    take(next);
+  }
+  while (party.length && quest
+    && !canAfford(gold, quest, party.map((m) => deal.get(m.name)), {}).ok) {
+    party.sort((a, b) => deal.get(b.name).gold - deal.get(a.name).gold).shift();
+  }
+  return party;
+}
+
+const api = {
+  suggest, baseWage, trustScale, wageOf, willJoin, contractsFor, settle, canAfford };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 root.HealerHire = api;

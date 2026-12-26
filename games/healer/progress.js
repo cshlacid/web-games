@@ -17,6 +17,7 @@ const Roster = node ? require('./roster.js') : root.HealerRoster;
 // 분배 방식이 여기 저장되므로, 아는 방식인지도 여기서 본다 — 화면이 걸러 주기를
 // 기다리면 저장본을 손댄 값이 그대로 전투로 넘어간다.
 const Loot = node ? require('./loot.js') : root.HealerLoot;
+const Expedition = node ? require('./expedition.js') : root.HealerExpedition;
 
 const STORAGE_KEY = 'web-games.healer.progress';
 // 판이 바뀌면 저장본을 통째로 버린다. 어중간하게 읽으면 더 이상한 상태가 된다.
@@ -54,9 +55,9 @@ function create() {
     // 레벨이 되면 저절로 열리던 것을 점수로 배우는 것으로 바꿨다. 계열을 가리지
     // 않고 한 표에 담는 것은 **배운 것이 계열이 달라도 남아야** 하기 때문이다.
     //
-    // 첫 스킬 하나는 배운 채로 시작한다. 아무것도 없는 채로 편성 화면에 서면
+    // 첫 셋은 배운 채로 시작한다 — 첫 판의 일격에 보호막이 없으면 답이 없는 예고가 된다. 아무것도 없는 채로 편성 화면에 서면
     // "전투 시작"이 꺼져 있는 이유가 화면에 없다.
-    learned: { touch: 1 },
+    learned: { touch: 1, ward: 1, quick: 1 },
     // 전투에 등록해 둔 스킬. **새로고침해도 남아야 한다** — 매번 다시 고르게 하면
     // 게시판에서 의뢰 하나 고르는 데 스킬 다섯을 다시 누르는 일이 된다.
     skills: [],
@@ -67,6 +68,10 @@ function create() {
     questSeed: (Math.random() * 1e9) | 0,
     shopSeed: (Math.random() * 1e9) | 0,
     cleared: 0,
+    // 원정에서 어디까지 열었고 별을 몇 개 받았는지(`expedition.js`).
+    expedition: Expedition.create(),
+    // 지난번에 데려간 동료의 이름. 편성 화면이 같은 파티를 먼저 앉힌다.
+    lastParty: [],
   };
 }
 
@@ -475,6 +480,11 @@ function spendSkill(progress, id, learning) {
   if (level >= D.SKILL.max) return { ok: false, reason: 'hl.why.maxed' };
   if (freeSkillPoints(progress) <= 0) return { ok: false, reason: 'hl.why.noPoints' };
   if (!progress.learned) progress.learned = {};
+  // 아직 한 번도 등록하지 않았으면 배운 것이 모두 등록된 셈이다. 새것만 넣으면 그 뒤로는
+  // 빈 칸이 아니라서 기본 치유가 빠진 채 전투에 들어간다.
+  if (learning && Array.isArray(progress.skills) && !progress.skills.length) {
+    progress.skills = learnedSkills(progress).map((def) => def.id).slice(0, D.SKILL_MAX);
+  }
   progress.learned[id] = level + 1;
   // 새로 배운 것은 등록 칸이 비어 있으면 곧바로 넣는다. 등록은 편성 화면 아래쪽에 있어,
   // 배우고도 등록하지 않은 채 전투에 들어가 "배운 스킬이 없다"고 여기는 일이 있었다.
@@ -591,6 +601,17 @@ function load() {
     }
   }
 
+  // **보호막이 생기기 전의 저장본에는 하나를 쥐여 준다.** 처음 받는 점수가 하나 늘어 늘 그
+  // 몫이 남는다. 안 쥐여 주면 이어서 하는 사람만 일격에 답이 없다.
+  // 예전 판은 첫 편성 전에 배운 스킬만 등록하고 손길을 빠뜨리는 일이 있었다. 이제는 카드를 누르면
+  // 나가는 것이 이것이라, 이어받을 때 한 번 앞에 넣어 준다.
+  if (!saved.expedition && progress.learned.touch && Array.isArray(saved.skills) && saved.skills.length
+    && saved.skills.length < D.SKILL_MAX && !saved.skills.includes('touch')) saved.skills = ['touch'].concat(saved.skills);
+  if (!saved.expedition && !progress.learned.ward) {
+    progress.learned.ward = 1;
+    if (Array.isArray(saved.skills) && saved.skills.length && saved.skills.length < D.SKILL_MAX) saved.skills = saved.skills.concat('ward');
+  }
+
   // 등록해 둔 스킬은 저장본에서 그대로 믿지 않는다. 자료가 바뀌어 없어진 스킬이나
   // 아직 안 열린 스킬이 섞여 있을 수 있다.
   progress.skills = validSkills(progress, Array.isArray(saved.skills) ? saved.skills : []);
@@ -601,6 +622,9 @@ function load() {
   progress.achieved = Ach.adopt(saved.achieved);
   progress.modsCleared = (Array.isArray(saved.modsCleared) ? saved.modsCleared : [])
     .filter((id) => D.QUEST_MODS[id]);
+  progress.expedition = Expedition.adopt(saved.expedition, progress.charLevel);
+  progress.lastParty = (Array.isArray(saved.lastParty) ? saved.lastParty : [])
+    .filter((name) => typeof name === 'string').slice(0, D.PARTY_MAX - 1);
   progress.rep = Math.max(0, Math.min(D.REPUTATION.max, saved.rep | 0));
   progress.charLevel = Math.max(1, Math.min(D.LEVEL.maxLevel, progress.charLevel | 0));
   progress.gold = Math.max(0, progress.gold | 0);
