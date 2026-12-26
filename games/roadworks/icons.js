@@ -12,6 +12,7 @@ const ICONS = {
   list: '<path d="M4 5 H10 V11 H4 Z M14 5 H20 V11 H14 Z M4 14 H10 V20 H4 Z M14 14 H20 V20 H14 Z"/>',
   lock: '<path d="M6 11 H18 V20 H6 Z M8.500 11 V8 A3.500 3.500 0 0 1 15.500 8 V11"/>',
   go: '<path d="M3 15 V11.500 L5.500 7 H15 L18.500 11 L21 12 V15 Z"/><path d="M7.500 17.500 h.01 M16.500 17.500 h.01" stroke-width="4"/>',
+  music: '<path class="on" d="M9 17.500 V5.500 L19 3.500 V15.500"/><path class="off" d="M9 17.500 V5.500 L12 4.900 M16 9.500 L21 14.500 M21 9.500 L16 14.500"/><path d="M9 17.500 a2.700 2.700 0 1 1 -5.400 0 a2.700 2.700 0 1 1 5.400 0 Z"/><path class="on" d="M19 15.500 a2.700 2.700 0 1 1 -5.400 0 a2.700 2.700 0 1 1 5.400 0 Z"/>',
   sound: '<path d="M4 9.500 H7.500 L12 5.500 V18.500 L7.500 14.500 H4 Z"/><path class="on" d="M15.500 9.500 A4 4 0 0 1 15.500 14.500 M18 6.500 A8 8 0 0 1 18 17.500"/><path class="off" d="M16 9.500 L21 14.500 M21 9.500 L16 14.500"/>',
 };
 const svg = (name) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;

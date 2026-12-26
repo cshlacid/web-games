@@ -32,9 +32,10 @@ header nav { display: flex; align-items: center; gap: 4px; }
 .back { display: flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; font-weight: 700; white-space: nowrap; }
 h1 { font-size: 18px; font-weight: 800; white-space: nowrap; }
 .plain { background: none; font-weight: 400; color: var(--muted); }
-.plain.icon { justify-self: end; width: 46px; padding: 0; display: grid; place-items: center; color: var(--ink); }
-#sound[aria-pressed=true] .off, #sound[aria-pressed=false] .on { display: none; }
-#sound[aria-pressed=false] { color: var(--muted); }
+.audio { justify-self: end; display: flex; }
+.plain.icon { width: 42px; padding: 0; display: grid; place-items: center; color: var(--ink); }
+.audio [aria-pressed=true] .off, .audio [aria-pressed=false] .on { display: none; }
+.audio [aria-pressed=false] { color: var(--muted); }
 
 .hud { flex: none; width: 100%; max-width: 640px; margin: 0 auto; padding: 0 12px 8px; display: grid; gap: 4px; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

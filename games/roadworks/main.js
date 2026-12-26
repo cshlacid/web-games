@@ -6,7 +6,7 @@ const t = SharedI18n.t;
 const $ = (id) => document.getElementById(id);
 const el = {};
 for (const id of ['field', 'board', 'label', 'tip', 'goals', 'fill', 'hold', 'money', 'stage-no', 'stage-name', 'undo', 'over', 'pause', 'pause-text', 'fast',
-  'go', 'remove', 'result', 'result-stars', 'result-title', 'result-note', 'result-stay', 'result-next', 'cards', 'total', 'sound']) el[id.replace(/-(\w)/g, (m, c) => c.toUpperCase())] = $(id);
+  'go', 'remove', 'result', 'result-stars', 'result-title', 'result-note', 'result-stay', 'result-next', 'cards', 'total', 'sound', 'music']) el[id.replace(/-(\w)/g, (m, c) => c.toUpperCase())] = $(id);
 
 const STORE = 'web-games.roadworks.missions';
 // 비공개 시험판만 처음부터 다 연다.
@@ -281,8 +281,9 @@ el.go.addEventListener('click', () => {
   if (mission.state === 'won') { onward(); return; }
   mission.waiting = false; paused = false; el.tip.classList.add('off'); RoadSound.play('go'); buttons();
 });
-const speaker = () => el.sound.setAttribute('aria-pressed', String(RoadSound.prefs.sfx));
+const speaker = () => { el.sound.setAttribute('aria-pressed', String(RoadSound.prefs.sfx)); el.music.setAttribute('aria-pressed', String(RoadSound.prefs.bgm)); };
 el.sound.addEventListener('click', () => { RoadSound.setSfx(!RoadSound.prefs.sfx); speaker(); });
+el.music.addEventListener('click', () => { RoadSound.setBgm(!RoadSound.prefs.bgm); speaker(); });
 speaker();
 
 function cards() {
