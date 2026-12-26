@@ -244,7 +244,7 @@ function runQuest(progress, seed, autoHeal, questOver) {
   // 보면 점수를 넣은 것이 화면의 글자로만 남는다.
   {
     const raised = seededProgress(99);
-    raised.jobLevel = 6;
+    raised.jobs.priest.level = 6;
     check('스킬을 올린다', P.raiseSkill(raised, 'touch').ok, true);
     const battle = L.createBattle({
       quest, party: [], skills: ['touch'],

@@ -11,6 +11,7 @@
 const node = typeof module !== 'undefined' && module.exports;
 const D = node ? require('./data.js') : root.HealerData;
 const AI = node ? require('./ai.js') : root.HealerAI;
+const Omens = node ? require('./omens.js') : root.HealerOmens;
 // 전리품을 쓰러뜨린 적에게서 굴리므로 여기서도 아이템을 만든다.
 const Items = node ? require('./items.js') : root.HealerItems;
 
@@ -122,6 +123,9 @@ function makeUnit(def, side, uid, x, y, level, override, bonus, potions, name, h
     potions: Object.assign({}, potions),
     potionReadyAt: 0,
     range: def.range, speed: def.speed,
+    scale: def.scale || 1,
+    // 보호막. 체력보다 먼저 깎이고 시간이 지나면 사라진다.
+    ward: null,
     attackCd: def.attackCd, nextAttackAt: 0,
     // 시전 중인 스킬. 서서 외우는 동안 여기 들어 있고, 움직이면 지워진다.
     cast: null,
@@ -215,6 +219,13 @@ function spawnWave(state, index) {
     const up = D.gapMul(def, state.quest.level || 1, state.heroLevel);
     const mod = D.QUEST_MODS[state.quest.mod];
     if (mod && mod.atk) up.atk *= mod.atk;
+    if (state.omens) {
+      const tune = D.foeTune(state.quest.level || 1);
+      up.hp *= tune.hp;
+      up.atk *= tune.atk;
+      // 예고는 판의 시계가 낸다(`omens.js`). 제 쿨타임으로도 쓰면 둘이 겹쳐 떨어진다.
+      unit.skills = unit.skills.filter((slot) => !D.UNIT_SKILLS[slot.id].telegraph);
+    }
     unit.maxHp = Math.round(unit.maxHp * up.hp);
     unit.hp = unit.maxHp;
     unit.atk *= up.atk;
@@ -227,6 +238,7 @@ function spawnWave(state, index) {
     unit.lineX = unit.x - AI.LINE_PUSH;
     state.units.push(unit);
   });
+  Omens.wave(state);
   emit(state, { type: 'wave', index, total: state.quest.waves.length,
     code: 'hl.log.wave', vars: { index: index + 1, total: state.quest.waves.length } });
 }
@@ -262,6 +274,9 @@ function createBattle(config) {
     // 결과 화면이 패배의 까닭을 적는 데 쓰는 순간들(`lossCauses`).
     story: { manaOut: null, heroDown: null, firstDown: null },
     units: [], zones: [], dots: [],
+    omens: Omens.create(quest),
+    // 미리 눌러 둔 스킬 하나(`order`).
+    queued: null,
     // 배경이 지금까지 흘러간 거리. 무리 사이에만 늘고, 화면이 이 값으로 배경을 민다.
     scroll: 0, marching: false,
     skills: skills.map((id) => ({ id, level: D.skillLevelOf(levels[id] || 1), readyAt: 0 })),
@@ -269,7 +284,7 @@ function createBattle(config) {
     potions: Object.assign({ mana: 0, health: 0 }, config.potions),
     potionReadyAt: 0,
     status: 'fighting', events: [], nextZoneId: 1,
-    stats: { healed: 0, overheal: 0, damage: 0, casts: 0, deaths: 0 },
+    stats: { healed: 0, overheal: 0, damage: 0, casts: 0, deaths: 0, soaked: 0 },
   };
 
   placeAllies(state, [
@@ -356,6 +371,7 @@ function addAura(state, source, target, def) {
 // 초상화에 붙어 있는다.
 function updateAuras(state) {
   for (const unit of state.units) {
+    if (unit.ward && unit.ward.endsAt <= state.t) unit.ward = null;
     if (!unit.auras.length) continue;
     unit.auras = unit.auras.filter((aura) => aura.endsAt > state.t);
   }
@@ -374,6 +390,7 @@ const STATUS_KINDS = {
   taunt:      { icon: 'taunted',  css: 'pull', name: 'hl.st.taunt' },
   dot:        { icon: 'dotHarm',  css: 'bane', name: 'hl.st.dot' },
   'heal-dot': { icon: 'dotMend',  css: 'mend', name: 'hl.st.hot' },
+  ward:       { icon: 'ward', css: 'boon', name: 'hl.st.ward' },
   buff:       { icon: 'boonUp',   css: 'boon', name: 'hl.st.buff' },
   debuff:     { icon: 'wiltDown', css: 'wilt', name: 'hl.st.debuff' },
 };
@@ -396,6 +413,7 @@ function statusesOf(state, unit) {
   if (stunned(state, unit)) add('stun', unit.stunUntil);
   if (confused(state, unit)) add('confuse', unit.confusedUntil);
   if (unit.tauntUid && state.t < (unit.tauntUntil || 0)) add('taunt', unit.tauntUntil);
+  if (unit.ward) add('ward', unit.ward.endsAt);
   for (const dot of state.dots) {
     if (dot.targetUid !== unit.uid || dot.endsAt <= state.t) continue;
     add(dot.kind === 'heal' ? 'heal-dot' : 'dot', dot.endsAt);
@@ -413,7 +431,9 @@ function statusesOf(state, unit) {
 // `school`은 피해의 갈래다(지금은 신성 하나). 적지 않으면 아무 배수도 타지
 // 않으므로 대부분의 호출은 그대로다 — **곱하는 자리를 여기 하나로 둔 것**은
 // 강화·약화와 같은 이유다: 기본 공격·스킬·도트·장판이 같은 규칙을 타야 한다.
-function applyDamage(state, source, target, raw, dodgeable, school) {
+// `sure`는 예고된 수다. 치명타를 굴리지 않는다 — 막을 만큼을 재고 대비하는 자리인데 크기가
+// 흔들리면 맞게 대응하고도 쓰러진다.
+function applyDamage(state, source, target, raw, dodgeable, school, sure) {
   if (target.dead) return 0;
 
   if (dodgeable && target.dodge > 0 && state.rng() < target.dodge) {
@@ -421,20 +441,35 @@ function applyDamage(state, source, target, raw, dodgeable, school) {
     return 0;
   }
 
-  const crit = rollCrit(state, source, target);
+  const crit = sure ? 1 : rollCrit(state, source, target);
   // 때리는 쪽의 공격력 강화·약화와 맞는 쪽의 피해 강화·약화가 여기서 함께 걸린다.
   // 스킬마다 곱하지 않고 이 한 곳에 둔 것은, 기본 공격과 도트와 장판까지 같은
   // 규칙을 타야 하기 때문이다.
   const boost = auraMul(state, source, 'atk') * auraMul(state, target, 'armor');
   const weak = D.schoolMul(target.weak, school);
   const amount = Math.max(1, Math.round(raw * boost * crit * target.armor * weak));
-  target.hp = Math.max(0, target.hp - amount);
+  const soak = soakWard(state, target, amount);
+  target.hp = Math.max(0, target.hp - (amount - soak));
   state.stats.damage += source && source.side === 'ally' ? amount : 0;
   if (source) source.tally.dealt += amount;
   target.tally.taken += amount;
-  emit(state, { type: 'damage', uid: target.uid, amount, crit: crit > 1 });
+  emit(state, { type: 'damage', uid: target.uid, amount: amount - soak, soak, crit: crit > 1 });
   if (target.hp === 0) kill(state, target);
   return amount;
+}
+
+// 보호막이 대신 맞은 몫. 건 사람의 회복으로 센다 — 깎이기 전에 채운 것이라, 안 세면
+// 보호막을 잘 쓴 판이 결과 화면과 경험치에서 손해로 보인다.
+function soakWard(state, target, amount) {
+  const ward = target.ward;
+  if (!ward || ward.endsAt <= state.t) return 0;
+  const soak = Math.round(Math.min(ward.left, amount));
+  ward.left -= soak;
+  if (ward.left <= 0) target.ward = null;
+  const source = byUid(state, ward.sourceUid);
+  if (source) source.tally.healed += soak;
+  if (ward.sourceUid === HERO_UID) { state.stats.healed += soak; state.stats.soaked += soak; }
+  return soak;
 }
 
 function applyHeal(state, source, target, raw) {
@@ -467,6 +502,8 @@ function applyHeal(state, source, target, raw) {
 
 function kill(state, unit) {
   unit.dead = true;
+  unit.ward = null;
+  if (unit.side === 'ally') Omens.fell(state, unit.uid);
   state.stats.deaths += unit.side === 'ally' ? 1 : 0;
   // 진 판의 결과 화면이 "왜 졌는가"를 적는 재료. 누가 언제 쓰러졌는지는 이벤트로만
   // 흘러가 끝난 뒤에는 남지 않는다.
@@ -510,6 +547,8 @@ function addDot(state, source, target, def, kind, amount) {
   dot.amount = amount == null ? def.tick : amount;
   dot.interval = def.interval;
   dot.school = def.school;
+  dot.sure = Boolean(def.omen);
+  dot.omen = def.omen || null;
   dot.endsAt = state.t + def.duration;
   dot.nextAt = state.t + def.interval;
   if (!existing) state.dots.push(dot);
@@ -537,7 +576,7 @@ function updateDots(state) {
     while (dot.nextAt <= state.t && dot.nextAt <= dot.endsAt + 1e-6) {
       const source = dot.sourceUid ? byUid(state, dot.sourceUid) : null;
       if (dot.kind === 'heal') applyHeal(state, source, target, dot.amount);
-      else applyDamage(state, source, target, dot.amount, false, dot.school);
+      else applyDamage(state, source, target, dot.amount, false, dot.school, dot.sure);
       dot.nextAt += dot.interval;
     }
   }
@@ -763,6 +802,58 @@ function startCast(state, unit, choice) {
   }
 }
 
+// 예고된 수를 모으기 시작한다. 마나도 쿨타임도 없다 — 박자는 판의 시계가 쥐고 있다.
+function startOmen(state, plan) {
+  const { unit, def, targetUid } = plan;
+  const target = targetUid ? byUid(state, targetUid) : null;
+  unit.cast = { skillId: def.id, name: def.name, targetUid, startedAt: state.t,
+    endsAt: state.t + def.cast, player: false, telegraph: true, omen: def.omen };
+  emit(state, { type: 'telegraph', uid: unit.uid, targetUid, omen: def.omen,
+    code: target ? 'hl.log.telegraph' : 'hl.log.omenAll',
+    vars: { from: unit.name, skill: def.name, to: target ? target.name : '' } });
+}
+
+function landOmen(state, unit, cast) {
+  const def = D.UNIT_SKILLS[cast.skillId];
+  const target = cast.targetUid ? byUid(state, cast.targetUid) : null;
+  const share = (mate) => (mate.maxHp * def.pct) / mate.armor;
+  const on = target ? [target] : alive(state, 'ally');
+  const guarded = target && (target.ward || heroAura(state, target, 'armor'));
+  emit(state, { type: 'omen', omen: def.omen, uid: unit.uid, uids: on.map((u) => u.uid) });
+  Omens.landed(state, def.omen, on.map((u) => u.uid));
+  if (def.omen === 'smash' && guarded) answered(state, 'smash', target.uid);
+  if (def.omen === 'bane') { addDot(state, unit, target, def, 'damage', share(target)); return; }
+  if (def.omen === 'hunt') {
+    for (const foe of alive(state, 'enemy')) {
+      foe.tauntUid = target.uid;
+      foe.tauntUntil = state.t + def.duration;
+      foe.targetUid = target.uid;
+    }
+    addAura(state, unit, target, def);
+    if (guarded || mending(state, target)) answered(state, 'hunt', target.uid);
+    return;
+  }
+  for (const mate of on) applyDamage(state, unit, mate, share(mate), false, null, true);
+}
+
+// 주인공이 걸어 둔 방어 강화와 지속 회복. 보호막이 없는 계열은 이것이 답이다.
+const heroAura = (state, unit, stat) =>
+  unit.auras.some((a) => a.buff && a.stat === stat && a.sourceUid === HERO_UID && a.endsAt > state.t);
+const mending = (state, unit) =>
+  state.dots.some((dot) => dot.targetUid === unit.uid && dot.kind === 'heal' && dot.sourceUid === HERO_UID);
+
+// 수에 맞는 답을 냈다. **마나를 돌려받는 것이 답의 값이다** — 답을 내는 것이 손해만
+// 아니라면 아껴 두는 쪽이 늘 낫고, 그러면 다시 손길 하나로 돌아간다.
+const ANSWER_MANA = 0.08;
+function answered(state, id, uid) {
+  if (!Omens.answer(state, id, uid)) return;
+  const caster = hero(state);
+  if (!caster || caster.dead) return;
+  const gain = Math.round(caster.maxMp * ANSWER_MANA);
+  caster.mp = Math.min(caster.maxMp, caster.mp + gain);
+  emit(state, { type: 'answer', omen: id, uid: uid || caster.uid, mana: gain });
+}
+
 function cancelCast(state, unit) {
   if (!unit.cast) return;
   emit(state, { type: 'castCancel', uid: unit.uid, name: unit.cast.name });
@@ -778,6 +869,7 @@ function tickCast(state, unit) {
   if (state.t < cast.endsAt) return;
 
   unit.cast = null;
+  if (cast.omen) { landOmen(state, unit, cast); return; }
   if (cast.player) resolvePlayerSkill(state, playerSkill(state, cast.skillId), cast);
   else runUnitSkill(state, unit, { id: cast.skillId, targetUid: cast.targetUid });
 }
@@ -927,6 +1019,13 @@ function resolvePlayerSkill(state, def, spot) {
     return;
   }
 
+  if (def.absorb) {
+    // 다시 걸면 새로 고친다. 쌓이게 두면 싸우기 전에 겹겹이 두르는 것이 최선이 된다.
+    unit.ward = { left: heal(def.absorb), endsAt: state.t + def.duration, sourceUid: caster.uid };
+    emit(state, { type: 'aura', uid: unit.uid, skillId: def.id, icon: def.icon, buff: true, endsAt: unit.ward.endsAt });
+    answered(state, 'hunt', unit.uid);
+    return;
+  }
   if (def.mana) caster.mp = Math.min(caster.maxMp, caster.mp + def.mana);
   else if (def.damage && def.targeting === 'area-enemy') {
     for (const foe of alive(state, 'enemy')) {
@@ -941,14 +1040,20 @@ function resolvePlayerSkill(state, def, spot) {
     // 피 흘리기·저주 같은 지속 피해도 걷어낸다. 약화만 걷던 때는 적이 거는 것 대부분이
     // 도트라(베기·주술·찢기·짓이기기) 정화를 들고 갈 까닭이 없었다. 지속 회복은 남긴다.
     if (def.cleanse && unit) {
+      if (state.dots.some((dot) => dot.targetUid === unit.uid && dot.omen === 'bane')) answered(state, 'bane', unit.uid);
       state.dots = state.dots.filter((dot) => dot.targetUid !== unit.uid || dot.kind !== 'damage');
     }
     applyHeal(state, caster, unit, heal(def.heal));
   }
-  else if (def.targeting === 'ally') addDot(state, caster, unit, def, 'heal', heal(def.tick));
+  else if (def.targeting === 'ally') {
+    addDot(state, caster, unit, def, 'heal', heal(def.tick));
+    answered(state, 'hunt', unit.uid);
+  }
   else if (def.targeting === 'enemy') addDot(state, caster, unit, def, 'damage', harm(def.tick));
   else if (def.targeting === 'area-ally' && def.heal) {
+    const reached = alive(state, 'ally').filter((u) => dist(u, point) <= def.radius && u.hp < u.maxHp).length;
     healSpread(state, caster, 'ally', point, def.radius, heal(def.heal));
+    if (reached >= 3) answered(state, 'shock');
   } else if (def.targeting === 'area-ally') {
     addZone(state, caster, def, point.x, point.y, 'heal', heal(def.tick));
   } else if (def.targeting === 'area-enemy') {
@@ -993,6 +1098,33 @@ function castSkill(state, skillId, target) {
   if (!def.cast) { resolvePlayerSkill(state, def, cast); return { ok: true }; }
   caster.cast = cast;
   return { ok: true, casting: def.cast };
+}
+
+// 화면이 부르는 자리. **지금 못 쓰면 한 번은 맡아 둔다** — 외우는 1초와 짧은 쿨타임마다
+// 누른 것이 버려져, 바쁠수록 손가락이 두 번 세 번 다시 눌러야 했다. 새로 누르면 앞의 것을
+// 갈아 끼운다. 오래 기다려야 하는 것은 맡지 않고 까닭을 돌려준다.
+const HOLD = { cooldown: 1.6, keep: 3 };
+function order(state, skillId, target) {
+  const res = castSkill(state, skillId, target);
+  if (res.ok) { state.queued = null; return res; }
+  const slot = skillSlot(state, skillId);
+  const soon = res.reason === 'hl.why.casting' || res.reason === 'hl.why.outOfRange' || res.reason === 'hl.st.stun'
+    || (res.reason === 'hl.why.cooldown' && slot.readyAt - state.t <= HOLD.cooldown);
+  if (!soon) return res;
+  if (slot.readyAt - state.t > HOLD.keep) return { ok: false, reason: 'hl.why.cooldown' };
+  if (hero(state).mp < playerSkill(state, skillId).mp) return { ok: false, reason: 'hl.why.noMana' };
+  state.queued = { skillId, target, until: state.t + HOLD.keep, far: false };
+  return { ok: true, queued: true };
+}
+
+function flushQueue(state) {
+  const q = state.queued;
+  if (!q) return;
+  if (state.t > q.until || hero(state).dead) { state.queued = null; return; }
+  const res = castSkill(state, q.skillId, q.target);
+  if (res.ok) { state.queued = null; emit(state, { type: 'queued', skillId: q.skillId }); return; }
+  q.far = res.reason === 'hl.why.outOfRange';
+  if (['hl.why.badTarget', 'hl.why.noMana', 'hl.why.down'].includes(res.reason)) state.queued = null;
 }
 
 // 물약은 마시는 순간 회복된다. 마나 물약과 체력 물약이 쿨타임을 함께 쓰는 것은,
@@ -1045,6 +1177,7 @@ function checkEnd(state) {
     return;
   }
   if (alive(state, 'enemy').length) return;
+  Omens.settle(state, true);
 
   if (state.waveIndex + 1 < state.quest.waves.length) {
     if (!state.nextWaveAt) {
@@ -1108,12 +1241,20 @@ function step(state, dt) {
   updateAuras(state);
   regenMana(state, dt);
   noteManaOut(state);
+  flushQueue(state);
 
   if (state.marching) {
     march(state, dt);
     holdInField(state);
     checkEnd(state);
     return;
+  }
+
+  if (state.omens) {
+    Omens.settle(state);
+    if (Omens.rage(state)) emit(state, { type: 'rage', code: 'hl.log.rage', vars: {} });
+    const plan = Omens.next(state);
+    if (plan) startOmen(state, plan);
   }
 
   for (const unit of state.units) {
@@ -1133,7 +1274,11 @@ function step(state, dt) {
     // 힐러와 같은 규칙에 맡긴다 — 스킬에 사거리가 생긴 이상 제자리에 서 있으면
     // 힐이 앞줄에 닿지 않고, 마나가 바닥나면 아무것도 안 하는 캐릭터가 된다.
     if (unit.uid === HERO_UID) {
-      if (decision.move) moveToward(state, unit, decision.move, dt);
+      // 닿지 않는 동료를 눌러 두었으면 그쪽으로 걸어간다.
+      const far = state.queued && state.queued.far && state.queued.target;
+      const goal = far && (far.uid ? byUid(state, far.uid) : far);
+      if (goal) moveToward(state, unit, goal, dt);
+      else if (decision.move) moveToward(state, unit, decision.move, dt);
     } else if (decision.potion) drink(state, unit, decision.potion);
     else if (decision.skill) startCast(state, unit, decision.skill);
     else if (decision.move) moveToward(state, unit, decision.move, dt);
@@ -1194,6 +1339,15 @@ function dropsOf(state) {
   return drops;
 }
 
+// 그만둔다. 진 판과 같게 친다 — 불리해지면 물러나 아무것도 안 잃는 길이 있으면 지는 판이
+// 사라진다.
+function giveUp(state) {
+  if (state.status !== 'fighting') return;
+  state.status = 'lost';
+  state.gaveUp = true;
+  emit(state, { type: 'end', result: 'lost', text: 'hl.log.gaveUp' });
+}
+
 // 남은 전투를 한 번에 돌린다. 주인공이 쓰러진 뒤에는 조작할 것이 없는데 1분 넘게 지켜봐야
 // 했다. 결과는 끝까지 지켜본 것과 같다 — 같은 걸음으로 돌리고 화면만 건너뛴다.
 // 끝나지 않는 판을 막으려 몇 분에서 끊는다.
@@ -1224,7 +1378,7 @@ function noteManaOut(state) {
 // 진 판의 까닭과 다음에 해 볼 것. 결과 화면이 숫자 표만 보여 주면 무엇을 바꿔야 하는지
 // 알 수 없다. 문장은 화면이 엮는다(`{ code, vars }`).
 function lossCauses(state) {
-  if (state.status !== 'lost') return [];
+  if (state.status !== 'lost' || state.gaveUp) return [];
   const { manaOut, heroDown, firstDown } = state.story;
   const waves = state.quest.waves.length;
   const at = (mark) => ({ t: Math.round(mark.t), wave: mark.wave + 1, waves });
@@ -1234,8 +1388,18 @@ function lossCauses(state) {
   if (firstDown && (!heroDown || firstDown.t < heroDown.t)) {
     out.push({ code: 'hl.cause.firstDown', vars: Object.assign({ name: firstDown.name }, at(firstDown)) });
   }
+  // 답을 못 낸 수가 많으면 그것이 가장 큰 까닭이다.
+  const om = state.omens;
+  if (om && om.stats.landed) {
+    out.unshift({ code: 'hl.cause.omens', vars: { n: om.stats.answered, total: om.stats.landed } });
+  }
   // 다음에 해 볼 것. 먼저 무너진 쪽을 본다.
   const tips = [];
+  if (om) {
+    const defs = state.skills.map((slot) => D.PLAYER_SKILLS[slot.id]);
+    const miss = om.list.find((id) => !defs.some((def) => Omens.answers(id, def)));
+    if (miss) tips.push(`hl.tip.omen.${miss}`);
+  }
   if (manaOut && (!heroDown || manaOut.t < heroDown.t)) {
     tips.push(manaOut.potions > 0 ? 'hl.tip.drinkMana' : 'hl.tip.buyMana');
   }
@@ -1282,10 +1446,10 @@ function battleReport(state) {
 }
 
 const api = {
-  HERO_UID, TICK, WAVE_GAP, lossCauses, finish, MARCH_SPEED, MARCH_RECOVER, MARCH_RECOVER_MP, MANA_REGEN_PER_INT,
+  HERO_UID, TICK, WAVE_GAP, lossCauses, finish, giveUp, MARCH_SPEED, MARCH_RECOVER, MARCH_RECOVER_MP, MANA_REGEN_PER_INT,
   rewardOf, dropsOf, battleReport,
   createRng, createBattle, advance, step, drainEvents,
-  castSkill, playerSkill, usePotion, drink, magicPowerOf, rollCrit, applyDamage, applyHeal, addDot, addZone, addAura,
+  castSkill, order, playerSkill, startOmen, ANSWER_MANA, usePotion, drink, magicPowerOf, rollCrit, applyDamage, applyHeal, addDot, addZone, addAura,
   hero, skillSlot, resolveTarget, moveToward, giveMana, zoneX, knockback,
   startCast, tickCast, cancelCast, runUnitSkill, resolvePlayerSkill, stun, stunned, confuse, confused,
   STATUS_KINDS, statusesOf,

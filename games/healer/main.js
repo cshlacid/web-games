@@ -13,6 +13,8 @@ const Ach = window.HealerAchievements;
 const P = window.HealerProgress;
 const Q = window.HealerQuests;
 const Items = window.HealerItems;
+const X = window.HealerExpedition;
+const O = window.HealerOmens;
 
 const t = SharedI18n.t;
 
@@ -21,6 +23,7 @@ const t = SharedI18n.t;
 function effectText(def) {
   const e = D.skillEffect(def);
   if (!e) return '';
+  if (e.code === 'hl.eff.ward') return t('hl.eff.ward', e);
   if (e.code === 'hl.eff.aura') {
     return t('hl.eff.aura', {
       where: e.radius ? t('hl.eff.where', { radius: e.radius }) : '',
@@ -106,6 +109,8 @@ const app = {
   // 캐릭터 화면 안의 갈래. 저장본에 남기지 않는다 — 어디를 보고 있었는지는
   // 다음에 켰을 때 이어 갈 것이 아니다.
   charPage: 'stats',
+  // 퀘스트 탭의 갈래. 원정이 큰길이라 먼저 선다.
+  road: 'trail',
   progress: P.load(),
   quests: [],
   quest: null,
@@ -124,6 +129,7 @@ const app = {
   reforged: '',
   contracts: [],
   battle: null,
+  halted: false,
   aiming: null,
   paused: false,
   // 주인공 위험 경고를 이미 울렸는지. 매 프레임 다시 울리지 않게 한다.
@@ -224,12 +230,12 @@ function openHome(tab) {
   }
   markPoints();
   $('tab-shop').hidden = app.tab !== 'shop';
-  if (app.tab === 'quest') renderQuests();
+  if (app.tab === 'quest') openRoad();
   else if (app.tab === 'shop') renderShop();
   else renderCharacter();
 
   const notes = {
-    quest: t('hl.board'),
+    quest: app.road === 'trail' ? t('hl.x.title') : t('hl.board'),
     character: t('hl.charLv', { n: app.progress.charLevel }),
     shop: t('hl.gold', { n: num(app.progress.gold) }),
   };
@@ -247,6 +253,116 @@ for (const button of $('tabbar').children) {
 // 같은 그림이 두 곳에 생겨 한쪽만 고치는 일이 난다.
 for (const slot of document.querySelectorAll('[data-icon]')) {
   slot.innerHTML = Icons.svg(slot.dataset.icon);
+}
+
+// --- 원정 ---------------------------------------------------------------
+
+function openRoad(road) {
+  if (road) app.road = road;
+  for (const button of $('road-tabs').children) {
+    button.setAttribute('aria-pressed', String(button.dataset.road === app.road));
+  }
+  $('road-trail').hidden = app.road !== 'trail';
+  $('road-board').hidden = app.road !== 'board';
+  if (app.road === 'trail') renderTrail();
+  else renderQuests();
+}
+
+for (const button of $('road-tabs').children) {
+  button.addEventListener('click', () => {
+    sound.play('click');
+    openHome('quest');
+    openRoad(button.dataset.road);
+  });
+}
+
+const starRow = (got) => {
+  const row = el('span', 'star-row');
+  for (let i = 0; i < X.STARS; i++) row.append(icon('star', i < got ? 'on' : ''));
+  return row;
+};
+
+// 이 판에 오는 수. 아이콘과 이름만 두고, 어떻게 받는지는 편성 화면이 적는다.
+function omenTags(ids) {
+  const row = el('span', 'omen-tags');
+  for (const id of ids) {
+    const def = O.BY_ID[id];
+    const tag = el('span', `tag omen-tag ${id}`);
+    tag.append(icon(def.icon));
+    tag.append(document.createTextNode(def.name));
+    row.append(tag);
+  }
+  return row;
+}
+
+function openStage(stage) {
+  sound.play('click');
+  openParty(X.questOf(stage, app.progress.expedition));
+}
+
+function renderTrail() {
+  const exp = app.progress.expedition;
+  const now = X.current(exp);
+  const box = $('next-stage');
+  box.textContent = '';
+
+  const head = el('div', 'panel-head');
+  head.append(text('h2', null, now ? t('hl.x.now') : t('hl.x.done')));
+  const stars = el('span', 'count star-total');
+  stars.append(icon('star', 'on'));
+  stars.append(document.createTextNode(`${X.total(exp)} / ${X.STAGES.length * X.STARS}`));
+  head.append(stars);
+  box.append(head);
+  if (now) {
+    const banner = el('div', 'stage-scene');
+    banner.innerHTML = Scenes.svg(D.REGIONS[now.region].scene, 977 + now.level);
+    const lead = now.waves[now.waves.length - 1][0];
+    const foe = avatar(D.ENEMIES[lead].sprite, 'list');
+    foe.classList.add('stage-foe');
+    banner.append(foe);
+    const over = el('div', 'stage-over');
+    over.append(text('b', null, `${now.id} ${t('hl.x.' + now.id)}`));
+    const gap = now.level - app.progress.charLevel;
+    over.append(text('span', null, t('hl.x.level', { n: now.level, mine: app.progress.charLevel })));
+    banner.append(over);
+    box.append(banner);
+    box.append(omenTags(now.omens));
+    // 두 레벨 넘게 모자라면 샛길을 알려 준다. 막지는 않는다.
+    if (gap >= 2) box.append(text('p', 'panel-note', t('hl.x.under')));
+    const go = text('button', 'btn primary', t('hl.x.go'));
+    go.type = 'button';
+    go.addEventListener('click', () => openStage(now));
+    box.append(go);
+  } else {
+    box.append(text('p', 'panel-note', t('hl.x.doneNote')));
+  }
+
+  const list = $('trail');
+  list.textContent = '';
+  for (const part of X.PLAN) {
+    const stages = X.STAGES.filter((stage) => stage.region === part.region);
+    const panel = el('div', 'panel trail-region');
+    const top = el('div', 'panel-head');
+    top.append(text('h2', null, D.REGIONS[part.region].name));
+    top.append(omenTags(D.REGIONS[part.region].omens.slice(0, 1)));
+    panel.append(top);
+    const row = el('div', 'nodes');
+    for (const stage of stages) {
+      const open = X.isOpen(exp, stage);
+      const button = el('button', `node${stage.boss ? ' boss' : ''}${stage === now ? ' now' : ''}`);
+      button.type = 'button';
+      button.disabled = !open;
+      button.setAttribute('aria-label', `${stage.id} ${t('hl.x.' + stage.id)}`);
+      if (stage.boss) button.append(avatar(D.ENEMIES[stage.waves[stage.waves.length - 1][0]].sprite, 'head'));
+      else button.append(open ? text('b', null, String(stages.indexOf(stage) + 1)) : icon('lock'));
+      button.append(starRow(X.starsOf(exp, stage)));
+      button.append(text('small', null, `Lv ${stage.level}`));
+      button.addEventListener('click', () => openStage(stage));
+      row.append(button);
+    }
+    panel.append(row);
+    list.append(panel);
+  }
 }
 
 // --- 퀘스트 게시판 -----------------------------------------------------
@@ -332,6 +448,7 @@ function renderQuests() {
     meta.append(text('span', `tag rank-${quest.rank}`, t('hl.rankAppears', { rank: D.RANKS[quest.rank].name })));
     if (quest.mod) meta.prepend(modTag(quest.mod));
     button.append(meta);
+    button.append(omenTags(quest.omens));
 
     button.addEventListener('click', () => {
       sound.play('click');
@@ -1015,7 +1132,120 @@ function renderBrief() {
   for (const label of enemyCounts(quest)) meta.append(text('span', 'tag', label));
   brief.append(meta);
   if (quest.mod) brief.append(text('p', 'panel-note', t(`hl.mod.${quest.mod}.desc`)));
+  renderOmenPlan(brief);
 }
+
+// 자리가 없으면 이 판의 수와 상관없는 것 하나를 뺀다. 기본 치유는 남긴다.
+function equipAnswer(id) {
+  if (app.skills.includes(id)) return;
+  if (app.skills.length >= D.SKILL_MAX) {
+    const spare = app.skills.slice().reverse().find((sid) => sid !== basicSkill()
+      && !(app.quest.omens || []).some((o) => O.answers(o, D.PLAYER_SKILLS[sid])));
+    app.skills = app.skills.filter((sid) => sid !== spare);
+  }
+  if (app.skills.length < D.SKILL_MAX) app.skills.push(id);
+}
+
+// 이 판에 오는 수와 내가 챙긴 답. **무엇이 오는지를 알고 스킬을 고르는 것이 편성의 판단이라**
+// 답이 없으면 그 자리에서 배우거나 등록하러 갈 수 있게 한다.
+function renderOmenPlan(brief) {
+  const list = el('ul', 'omen-plan');
+  for (const id of app.quest.omens || []) {
+    const def = O.BY_ID[id];
+    const row = el('li', id);
+    row.append(icon(def.icon));
+    const body = el('div', 'pick-body');
+    body.append(text('b', null, def.name));
+    body.append(text('div', 'pick-sub', t(`hl.omen.${id}`)));
+    row.append(body);
+    const mine = app.skills.map((sid) => heroSkill(sid)).filter((skill) => O.answers(id, skill));
+    const known = P.learnedSkills(app.progress).find((skill) => O.answers(id, skill));
+    const soon = Object.values(D.PLAYER_SKILLS).find((skill) => skill.job === app.progress.job
+      && O.answers(id, skill) && !P.skillLevel(app.progress, skill.id));
+    if (mine.length) {
+      const chip = el('span', 'answer-chip');
+      chip.append(icon(mine[0].icon));
+      chip.append(document.createTextNode(mine[0].name));
+      row.append(chip);
+    } else if (known) {
+      const add = text('button', 'mini', t('hl.omenEquip', { name: known.name }));
+      add.type = 'button';
+      add.addEventListener('click', () => {
+        sound.play('click');
+        equipAnswer(known.id);
+        rememberSkills();
+        renderSkillPicks();
+        renderBrief();
+      });
+      row.append(add);
+    } else if (soon && soon.unlock <= P.jobLevel(app.progress) && P.freeSkillPoints(app.progress) > 0) {
+      const learn = text('button', 'mini', t('hl.omenLearn', { name: soon.name }));
+      learn.type = 'button';
+      learn.addEventListener('click', () => {
+        sound.play('click');
+        P.learnSkill(app.progress, soon.id);
+        app.skills = P.validSkills(app.progress, app.progress.skills);
+        persist();
+        renderSkillPicks();
+        renderBrief();
+      });
+      row.append(learn);
+    } else {
+      row.append(text('span', 'pick-sub answer-none', soon
+        ? t('hl.omenLater', { name: soon.name, n: soon.unlock }) : t('hl.omenNone')));
+    }
+    list.append(row);
+  }
+  if (list.children.length) brief.append(list);
+}
+
+const specName = (member) => t(`healer.spec.${Roster.specOf(member)}`) || D.SPECS[Roster.specOf(member)] || '';
+
+// 데려갈 다섯. 눌러서 상세를 연다.
+function renderPartyLine() {
+  const list = $('party-line');
+  list.textContent = '';
+  const add = (sprite, name, sub, onTap) => {
+    const item = el('li');
+    const button = el('button', `party-slot${onTap ? '' : ' is-hero'}`);
+    button.type = 'button';
+    if (sprite) button.append(avatar(sprite, 'list'));
+    else button.append(icon('plus', 'party-empty'));
+    button.append(text('b', null, name));
+    button.append(text('small', null, sub));
+    if (onTap) button.addEventListener('click', onTap); else button.disabled = true;
+    item.append(button);
+    list.append(item);
+  };
+  add('hero', t('hl.hero'), `Lv ${app.progress.charLevel}`);
+  for (const member of app.party) {
+    add(Roster.spriteOf(member), member.name, `Lv ${member.level} ${specName(member)}`, () => {
+      sound.play('click');
+      openMember(member);
+    });
+  }
+  for (let i = app.party.length; i < D.PARTY_MAX - 1; i++) {
+    add(null, t('hl.partyEmpty'), t('hl.partyPick'), () => {
+      sound.play('click');
+      $('fold-roster').open = true;
+      $('fold-roster').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+  }
+  $('fold-roster-note').textContent = t('hl.rosterCount', { n: app.candidates.length });
+}
+
+function autoParty(last) {
+  app.party = Hire.suggest(app.candidates, [...app.wages.values()], {
+    last, quest: app.quest, gold: app.progress.gold, jobOf: Roster.jobOf, powerOf: Roster.powerOf,
+  });
+}
+
+$('party-auto').addEventListener('click', () => {
+  sound.play('click');
+  autoParty([]);
+  renderRoster();
+  updateStart();
+});
 
 // 변형 딱지. 이름만으로는 무엇이 달라지는지 모르므로 설명을 곁에 둔다(게시판은 title, 편성은 한 줄).
 function modTag(id) {
@@ -1638,6 +1868,7 @@ function renderSkillPicks() {
       else if (!full) app.skills.push(def.id);
       rememberSkills();
       renderSkillPicks();
+      renderBrief();
       updateStart();
     });
 
@@ -1654,6 +1885,9 @@ function renderSkillPicks() {
     list.append(empty);
   }
   $('skill-count').textContent = `${app.skills.length} / ${D.SKILL_MAX}`;
+  const line = $('skill-line');
+  line.textContent = '';
+  for (const id of app.skills) line.append(icon(heroSkill(id).icon));
 }
 
 // 분배 방식은 전투 전에 정한다. 결과를 보고 고르게 두면 유리한 쪽으로만 고르게 되고,
@@ -1661,6 +1895,7 @@ function renderSkillPicks() {
 function renderMethods() {
   const box = $('methods');
   box.textContent = '';
+  $('split-now').textContent = Loot.METHODS[app.lootMethod].name;
   for (const method of Object.values(Loot.METHODS)) {
     const button = el('button', 'method');
     button.type = 'button';
@@ -1696,6 +1931,7 @@ function updateStart() {
   // 보수를 감당할 수 있는지도 여기서 본다. 계약을 확정하는 단추가 이것 하나라,
   // 다른 곳에서 막으면 눌러 놓고 전투 화면에서 튕기는 일이 난다.
   const afford = renderDeal();
+  renderPartyLine();
   $('start').disabled = app.skills.length === 0 || !afford.ok;
 }
 
@@ -1705,6 +1941,11 @@ function updateStart() {
 function drawCandidates() {
   const keep = app.progress.roster.filter(Rep.isFriend);
   for (const member of app.party) if (!keep.includes(member)) keep.push(member);
+  // 지난번에 데려간 동료도 자리를 지킨다. 판마다 흩어지면 정든 파티로 이어서 갈 수 없다.
+  for (const name of app.progress.lastParty || []) {
+    const member = app.progress.roster.find((entry) => entry.name === name);
+    if (member && !keep.includes(member)) keep.push(member);
+  }
   app.candidates = Q.companionsFor(app.quest, app.progress.roster, app.rosterSeed, keep);
 }
 
@@ -1723,16 +1964,26 @@ function openParty(quest) {
   app.skills = P.validSkills(app.progress, remembered.length
     ? remembered
     : P.learnedSkills(app.progress).map((def) => def.id));
+  // **배워 둔 답은 알아서 챙긴다.** 두 번 누르면 시작되는 화면이라, 등록 칸이 꽉 찬 뒤에
+  // 배운 해독을 안 넣은 채 납골당에 들어가기 쉽다. 빼고 싶으면 접힌 칸에서 뺀다.
+  for (const omen of app.quest.omens || []) {
+    if (app.skills.some((id) => O.answers(omen, heroSkill(id)))) continue;
+    const answer = P.learnedSkills(app.progress).find((def) => O.answers(omen, def));
+    if (answer) equipAnswer(answer.id);
+  }
   rememberSkills();
 
   // 보수가 먼저다 — 목록도 요약도 계약을 보고 그린다.
   refreshWages();
+  autoParty(app.progress.lastParty || []);
+  for (const fold of document.querySelectorAll('#screen-party .fold')) fold.open = false;
   renderBrief();
   renderRoster();
   renderSkillPicks();
   renderMethods();
   updateStart();
   show('party', msg(quest.name));
+  window.scrollTo(0, 0);
 }
 
 $('start').addEventListener('click', () => {
@@ -1762,7 +2013,7 @@ function makeUnitNode(unit) {
   // 발밑에 색 있는 발판을 깔아 그 일을 대신한다 — 그림자 노릇도 같이 한다.
   node.append(el('div', 'mark'));
   node.append(sheetBody(unit.sprite, 'sprite'));
-  node.style.width = `${(UNIT_WIDTH * Sprites.size(unit.sprite).w) / 18}%`;
+  node.style.width = `${(UNIT_WIDTH * Sprites.size(unit.sprite).w * (unit.scale || 1)) / 18}%`;
 
   const bar = el('div', 'hpbar');
   bar.append(el('span'));
@@ -1850,6 +2101,7 @@ function syncUnits(state) {
     node.style.zIndex = String(Math.round(unit.y));
     node.classList.toggle('dead', unit.dead);
     node.classList.toggle('low', unit.hp / unit.maxHp <= 0.3);
+    node.classList.toggle('warded', Boolean(unit.ward));
     node.querySelector('.hpbar span').style.width = `${(unit.hp / unit.maxHp) * 100}%`;
     node.classList.toggle('valid', Boolean(app.aiming) && isValidUnitTarget(state, unit));
     // 굳은 동안에는 아무것도 하지 않는다. 화면이 그것을 보여 주지 않으면 그 몇
@@ -1933,19 +2185,30 @@ function makePortrait(unit) {
   if (unit.uid === L.HERO_UID) button.classList.add('is-hero');
   // 초상화는 머리만 보여 준다. 전신을 30px 안에 넣으면 얼굴이 몇 픽셀뿐이다.
   button.append(avatar(unit.sprite, 'head'));
-  button.append(text('span', 'pname', unit.name));
+  const enemy = unit.side === 'enemy';
+  if (!enemy) button.append(text('span', 'pname', unit.name));
 
+  // **아군의 막대는 세 겹이다**: 지금 체력, 모으고 있는 수가 깎을 몫, 보호막이 받을 몫. 숫자를
+  // 읽고 빼 보는 대신 "이대로 맞으면 어디까지 가는가"가 막대에서 보여야 답을 고를 수 있다.
   const hp = el('div', 'bar');
   hp.append(el('span'));
+  if (!enemy) {
+    hp.append(el('i', 'mending'));
+    hp.append(el('i', 'coming'));
+    hp.append(el('i', 'guard'));
+    hp.append(el('b'));
+  }
   button.append(hp);
 
   // 동료도 마나를 쓰므로 마나가 보여야 한다. 사제가 왜 가만히 있는지가
   // 화면에 없으면 고장 난 것처럼 보인다. 마나가 없는 유닛에게는 빈 자리를
   // 두지 않는다 — 지금은 없지만 앞으로 생길 수 있어서 클래스로 가른다.
-  const mp = el('div', 'bar mp thin');
-  mp.append(el('span'));
-  mp.hidden = unit.maxMp <= 0;
-  button.append(mp);
+  if (!enemy) {
+    const mp = el('div', 'bar mp thin');
+    mp.append(el('span'));
+    mp.hidden = unit.maxMp <= 0;
+    button.append(mp);
+  }
 
   // 걸려 있는 것 — 지속 피해·지속 회복·기절·도발·혼란·강화·약화. 적과 아군을
   // 가리지 않고 같은 자리에 붙는다.
@@ -1971,23 +2234,94 @@ function renderPortraits(state) {
   }
 }
 
+// 지금 모으고 있는 수. 한 번에 하나뿐이다(`omens.js`).
+const omenNow = (state) => state.units.find((u) => !u.dead && u.cast && u.cast.omen) || null;
+
 function syncPortraitList(state, id) {
+  const boss = omenNow(state);
+  const omen = boss && O.BY_ID[boss.cast.omen];
+  const casting = L.hero(state).cast;
+  const pending = casting && casting.player ? L.playerSkill(state, casting.skillId) : null;
+
   for (const item of $(id).children) {
     const button = item.firstElementChild;
     const unit = AI.byUid(state, button.dataset.uid);
     if (!unit) continue;
+    const share = unit.hp / unit.maxHp;
     const bar = button.querySelector('.bar');
-    bar.firstElementChild.style.width = `${(unit.hp / unit.maxHp) * 100}%`;
-    bar.classList.toggle('low', unit.hp / unit.maxHp <= 0.3);
-    const mana = button.querySelector('.bar.mp');
-    if (unit.maxMp > 0) mana.firstElementChild.style.width = `${(unit.mp / unit.maxMp) * 100}%`;
+    bar.firstElementChild.style.width = `${share * 100}%`;
+    bar.classList.toggle('low', share <= 0.3);
     button.classList.toggle('dead', unit.dead);
     button.classList.toggle('casting', Boolean(unit.cast));
-    button.classList.toggle('threat', !unit.dead && state.units.some((foe) => !foe.dead
-      && foe.cast && foe.cast.telegraph && foe.cast.targetUid === unit.uid));
+
+    if (unit.side === 'ally') {
+      const mana = button.querySelector('.bar.mp');
+      if (unit.maxMp > 0) mana.firstElementChild.style.width = `${(unit.mp / unit.maxMp) * 100}%`;
+      bar.querySelector('b').textContent = num(Math.max(0, Math.round(unit.hp)));
+
+      const hit = omen && !unit.dead && (!boss.cast.targetUid || boss.cast.targetUid === unit.uid);
+      const guard = unit.ward ? unit.ward.left / unit.maxHp : 0;
+      // 맹독과 표적은 떨어지는 순간이 아니라 그 뒤로 깎는다. 막대에는 한 번에 깎이는 둘만 그린다.
+      const loss = hit && omen.kind !== 'dot' && omen.pct ? Math.max(0, omen.pct - guard) : 0;
+      const coming = bar.querySelector('.coming');
+      coming.style.left = `${Math.max(0, share - loss) * 100}%`;
+      coming.style.width = `${Math.min(share, loss) * 100}%`;
+      const shield = bar.querySelector('.guard');
+      shield.style.width = `${Math.min(1, guard) * 100}%`;
+      // 외우고 있는 회복이 채울 몫.
+      const near = pending && pending.heal && (casting.targetUid === unit.uid
+        || (pending.radius && AI.dist(unit, casting.targetUid ? AI.byUid(state, casting.targetUid) || unit : casting) <= pending.radius));
+      const fill = near ? (pending.heal * L.hero(state).healPower) / unit.maxHp : 0;
+      const mending = bar.querySelector('.mending');
+      mending.style.left = `${share * 100}%`;
+      mending.style.width = `${Math.min(1 - share, fill) * 100}%`;
+
+      const cursed = state.dots.some((dot) => dot.targetUid === unit.uid && dot.omen);
+      const hunted = unit.auras.some((a) => a.skillId === 'omenHunt');
+      button.classList.toggle('threat', Boolean(hit));
+      button.classList.toggle('fatal', Boolean(hit && loss >= share));
+      button.classList.toggle('cursed', !unit.dead && cursed);
+      button.classList.toggle('hunted', !unit.dead && hunted);
+      const wait = state.queued;
+      button.classList.toggle('queued', Boolean(wait && wait.target && wait.target.uid === unit.uid));
+      button.classList.toggle('mended', Boolean(casting && casting.targetUid === unit.uid));
+    }
     button.classList.toggle('valid', Boolean(app.aiming) && isValidUnitTarget(state, unit));
     syncStatus(button, state, unit);
   }
+}
+
+// 전장 위의 띠. 무엇이 누구에게 몇 초 뒤에 떨어지는가, 그리고 무엇으로 받는가.
+function syncOmen(state) {
+  const boss = omenNow(state);
+  const box = $('omen');
+  box.hidden = !boss;
+  if (!boss) { box.dataset.at = ''; return; }
+  const cast = boss.cast;
+  const def = O.BY_ID[cast.omen];
+  const key = `${boss.uid}:${cast.startedAt}`;
+  if (box.dataset.at !== key) {
+    box.dataset.at = key;
+    box.className = `omen ${cast.omen}`;
+    $('omen-icon').innerHTML = Icons.svg(def.icon);
+    const target = cast.targetUid ? AI.byUid(state, cast.targetUid) : null;
+    $('omen-text').textContent = t(target ? 'hl.omenOn' : 'hl.omenAll', { name: def.name, to: target ? target.name : '' });
+    const answer = app.skills.map((id) => heroSkill(id)).find((skill) => O.answers(cast.omen, skill));
+    $('omen-answer').textContent = '';
+    if (answer) {
+      $('omen-answer').append(icon(answer.icon));
+      $('omen-answer').append(document.createTextNode(answer.name));
+    }
+  }
+  const left = (cast.endsAt - state.t) / Math.max(0.001, cast.endsAt - cast.startedAt);
+  $('omen-fill').style.width = `${Math.max(0, left) * 100}%`;
+}
+
+// 지금 답이 되는 스킬인가. 떨어지기 전의 수뿐 아니라 걸려 있는 맹독·표적과 막 지나간 파동도 본다.
+function wanted(state, def) {
+  const boss = omenNow(state);
+  if (boss && boss.cast.omen !== 'shock' && boss.cast.omen !== 'bane' && O.answers(boss.cast.omen, def)) return true;
+  return Boolean(state.omens) && state.omens.watch.some((w) => w.id !== 'smash' && !w.answered && O.answers(w.id, def));
 }
 
 // 걸린 것과 그려진 것이 다를 때만 다시 그린다. 매 틱 통째로 갈아 끼우면
@@ -2016,6 +2350,13 @@ function syncPortraits(state) {
 
 // 초상화 위에 뜨는 숫자. 전장의 숫자와 같은 값이고, 뭉쳐 싸울 때 그쪽이
 // 겹쳐 읽히지 않아 여기에도 띄운다.
+// 돌려받은 마나. 마나 막대 위에 띄워 무엇이 찼는지 눈이 찾아가게 한다.
+function popMana(n) {
+  const node = text('div', 'pop mana-pop', `+${num(n)}`);
+  $('hero-mp-fill').parentNode.parentNode.append(node);
+  node.addEventListener('animationend', () => node.remove());
+}
+
 function popPortrait(uid, label, cls) {
   const button = document.querySelector(`.portrait[data-uid="${uid}"]`);
   if (!button) return;
@@ -2088,7 +2429,9 @@ function syncSkillbar(state) {
     const left = Math.max(0, slot.readyAt - state.t);
     cool.style.transform = `scaleY(${left / def.cd})`;
     button.classList.toggle('short', hero.mp < def.mp);
-    button.setAttribute('aria-pressed', String(app.aiming === def.id));
+    button.classList.toggle('wanted', left <= 0 && hero.mp >= def.mp && !hero.dead && wanted(state, def));
+    button.classList.toggle('queued', Boolean(state.queued && state.queued.skillId === def.id));
+    button.setAttribute('aria-pressed', String((app.aiming || basicSkill()) === def.id));
   }
 
   // 주인공이 쓰러져도 전투는 이어진다. 스킬이 왜 안 나가는지가 화면에 없으면
@@ -2109,6 +2452,15 @@ function syncSkillbar(state) {
 // 걸쳐 죽는데, 눈은 전장과 스킬바에 있어서 그 몇 초가 통째로 보이지 않았다.
 // 켜는 선과 끄는 선을 다르게 둔 것은, 한 선만 쓰면 그 언저리에서 경고가
 // 깜빡이며 켜졌다 꺼졌다 하기 때문이다.
+// 카드를 누르면 바로 나가는 기본 치유. 등록한 것 가운데 동료 하나를 채우는 첫 스킬이다.
+function basicSkill() {
+  const heals = app.skills.filter((id) => {
+    const def = D.PLAYER_SKILLS[id];
+    return def && def.targeting === 'ally' && def.heal && !def.cleanse;
+  });
+  return heals[0] || null;
+}
+
 const DANGER = { on: 0.35, off: 0.5 };
 
 function syncDanger(hero, share) {
@@ -2146,46 +2498,129 @@ function isValidUnitTarget(state, unit) {
 // 한 번 끝까지 본 사람에게는 다시 띄우지 않는다. 진행이 아니라 이 기기에서 본 적이
 // 있는가라 저장본이 아니라 따로 둔다 — 저장본에 넣으면 판이 바뀌어 저장본을 버릴 때
 // 다시 뜬다.
-const COACH_KEY = 'web-games.healer.coached';
-let coachStep = null;
-let coachTimer = 0;
+//
+// **멈춘 채로 하나씩만 짚는다.** 예전에는 글 한 줄이 전투와 함께 흘러가, 읽는 동안 동료가
+// 쓰러졌다. 지금은 그 일이 처음 일어나는 순간에 멈추고, 누를 것을 누르면 이어진다.
+const COACH_KEY = 'web-games.healer.coached2';
+const coach = { on: false, step: null, done: {}, timer: 0 };
 
-function coach(step) {
-  clearTimeout(coachTimer);
-  coachStep = step;
-  const node = $('coach');
-  node.hidden = !step;
+function sayCoach(step, vars, spots) {
+  clearTimeout(coach.timer);
+  document.querySelectorAll('.coach-spot').forEach((node) => node.classList.remove('coach-spot'));
+  coach.step = step;
+  $('coach').hidden = !step;
   if (!step) return;
-  node.textContent = t(`hl.coach.${step}`);
-  if (step === 'watch') {
-    try { localStorage.setItem(COACH_KEY, '1'); } catch { /* 무시 */ }
-    coachTimer = setTimeout(() => coach(null), 9000);
-  }
+  $('coach').textContent = t(`hl.guide.${step}`, vars);
+  for (const node of spots || []) if (node) node.classList.add('coach-spot');
 }
 
 function startCoach() {
   let seen = false;
   try { seen = localStorage.getItem(COACH_KEY) === '1'; } catch { /* 무시 */ }
-  coach(seen ? null : 'skill');
+  coach.on = !seen;
+  coach.done = {};
+  coach.hold = false;
+  sayCoach(null);
+}
+
+const portraitOf = (uid) => document.querySelector(`.portrait[data-uid="${uid}"]`);
+const slotOf = (id) => document.querySelector(`.slot[data-skill="${id}"]`);
+
+// 매 프레임 본다. 멈출 일이 생기면 멈추고, 기다리던 일이 끝나면 푼다.
+function tickCoach(state) {
+  if (!coach.on || state.status !== 'fighting' || L.hero(state).dead) {
+    if (coach.hold) { coach.hold = false; sayCoach(null); }
+    return;
+  }
+  if (coach.hold) return;
+  const guard = app.skills.find((id) => O.answers('smash', D.PLAYER_SKILLS[id]));
+  if (!coach.done.heal && basicSkill()) {
+    const hurt = AI.alive(state, 'ally').filter((u) => u.hp / u.maxHp <= 0.85
+      && AI.dist(L.hero(state), u) <= heroSkill(basicSkill()).range)
+      .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+    if (hurt && !omenNow(state)) {
+      coach.hold = true;
+      coach.uid = hurt.uid;
+      sayCoach('heal', { name: hurt.name }, [portraitOf(hurt.uid)]);
+      return;
+    }
+  }
+  const boss = omenNow(state);
+  if (!coach.done.smash && guard && boss && boss.cast.omen === 'smash' && state.t - boss.cast.startedAt > 0.5) {
+    const slot = L.skillSlot(state, guard);
+    if (state.t < slot.readyAt || L.hero(state).cast) return;
+    const target = AI.byUid(state, boss.cast.targetUid);
+    coach.hold = true;
+    coach.uid = target.uid;
+    coach.skill = guard;
+    sayCoach('smash', { name: target.name, skill: heroSkill(guard).name }, [slotOf(guard)]);
+  }
+}
+
+// 안내 중에 누른 것. 짚은 것이 아니면 받지 않는다 — 멈춘 판에서 딴것이 나가면 안내가 말한
+// 것과 다른 일이 일어난다.
+function coachAllows(kind, id) {
+  if (!coach.hold) return true;
+  if (coach.step === 'heal') return kind === 'ally' && id === coach.uid;
+  if (coach.step === 'smash') return kind === 'skill' && id === coach.skill;
+  if (coach.step === 'smash2') return kind === 'ally' && id === coach.uid;
+  return true;
+}
+
+function coachDid(kind) {
+  if (!coach.hold) {
+    // 안내보다 먼저 스스로 해 봤으면 그 안내는 건너뛴다.
+    if (kind === 'heal') { coach.done.heal = true; endCoach(); }
+    return;
+  }
+  if (coach.step === 'smash' && kind === 'skill') {
+    const target = AI.byUid(app.battle, coach.uid);
+    sayCoach('smash2', { name: target.name }, [portraitOf(coach.uid)]);
+    return;
+  }
+  coach.done[coach.step === 'heal' ? 'heal' : 'smash'] = true;
+  coach.hold = false;
+  sayCoach(null);
+  endCoach();
+}
+
+function coachAnswered() {
+  if (!coach.on || !coach.done.smash || coach.done.last) return;
+  coach.done.last = true;
+  sayCoach('last');
+  coach.timer = setTimeout(() => sayCoach(null), 6000);
+  endCoach();
+}
+
+// 둘 다 겪었으면 다시 띄우지 않는다.
+function endCoach() {
+  if (!coach.done.last || !coach.done.heal) return;
+  coach.on = false;
+  try { localStorage.setItem(COACH_KEY, '1'); } catch { /* 무시 */ }
 }
 
 function setAiming(skillId) {
-  if (skillId && coachStep === 'skill') coach('target');
   app.aiming = skillId;
   const def = skillId ? heroSkill(skillId) : null;
   field.classList.toggle('aiming', Boolean(skillId));
   document.body.classList.toggle('aiming-mode', Boolean(skillId));
-  $('aim-hint').hidden = !def;
-  if (def) $('aim-hint').textContent = `${def.name} — ${AIM_HINT[def.targeting]}`;
+  $('aim-hint').textContent = def ? t('hl.aimLine', { name: def.name, how: AIM_HINT[def.targeting] }) : t('hl.aimIdle');
   if (!def) $('aim').hidden = true;
 }
 
 function onSkill(skillId) {
   const state = app.battle;
-  if (!state || state.status !== 'fighting') return;
+  if (!state || state.status !== 'fighting' || app.halted || !coachAllows('skill', skillId)) return;
   const def = heroSkill(skillId);
 
-  if (app.aiming === skillId) { sound.play('click'); setAiming(null); return; }
+  if (app.aiming === skillId) {
+    // 범위 스킬은 한 번 더 누르면 가장 많이 덮는 자리에 스스로 떨어진다. 바쁜 판에서 전장의
+    // 한 점을 고르는 것은 판단이 아니라 손재주다.
+    if (def.targeting === 'area-ally' || def.targeting === 'area-enemy') { cast(skillId, crowdOf(state, def)); return; }
+    sound.play('click');
+    setAiming(null);
+    return;
+  }
 
   // 대상이 필요 없는 스킬은 조준 단계 없이 바로 나간다. 한 번 더 누르게 하면
   // 마나가 급할 때 손이 늦는다.
@@ -2194,15 +2629,26 @@ function onSkill(skillId) {
   // 못 쓰는 이유를 적어 준다. 소리만 내고 말면 스킬을 눌러도 조준이 시작되지
   // 않는 것으로만 보이고, 이어서 초상화를 눌러도 아무 일이 없는 것이 된다.
   const slot = L.skillSlot(state, skillId);
-  if (state.t < slot.readyAt) { sound.play('deny'); note(t('hl.why.cooldown')); return; }
+  if (slot.readyAt - state.t > 1.6) { sound.play('deny'); note(t('hl.why.cooldown')); return; }
   if (L.hero(state).mp < def.mp) { sound.play('deny'); note(t('hl.why.noMana')); return; }
   sound.play('click');
-  setAiming(skillId);
+  setAiming(skillId === basicSkill() ? null : skillId);
+  coachDid('skill');
+}
+
+// 가장 많은 사람을 덮는 자리. 회복은 다친 사람만 센다.
+function crowdOf(state, def) {
+  const heal = def.targeting === 'area-ally';
+  const pool = AI.alive(state, heal ? 'ally' : 'enemy');
+  const count = (u) => pool.filter((v) => AI.dist(u, v) <= def.radius && (!heal || !def.heal || v.hp < v.maxHp)).length;
+  const reach = pool.filter((u) => AI.dist(L.hero(state), u) <= def.range);
+  const best = (reach.length ? reach : pool).sort((a, b) => count(b) - count(a))[0];
+  return best ? { uid: best.uid } : {};
 }
 
 function onPotion(potionId) {
   const state = app.battle;
-  if (!state) return;
+  if (!state || app.halted || coach.hold) return;
   const result = L.usePotion(state, potionId);
   sound.play(result.ok ? (potionId === 'health' ? 'heal' : 'mana') : 'deny');
   if (!result.ok) note(msg(result.reason));
@@ -2211,26 +2657,38 @@ function onPotion(potionId) {
 // 초상화는 아군을 살리는 자리이자 적을 치는 자리다. 스킬을 고르지 않은 채
 // 누르면 아무 일도 일어나지 않는데, 그것이 초상화를 누를 수 없는 것으로 읽힌다.
 function onPortrait(uid) {
-  if (!app.battle) return;
-  if (!app.aiming) { sound.play('click'); note(t('hl.pickSkillFirst')); return; }
-  cast(app.aiming, { uid });
+  const state = app.battle;
+  if (!state || app.halted) return;
+  const unit = AI.byUid(state, uid);
+  if (!unit || unit.dead) return;
+  if (!coachAllows(unit.side, uid)) return;
+  // 고른 것이 없으면 기본 치유가 나간다. 치유마다 스킬과 대상을 두 번 누르던 때에는 한 판에
+  // 백 번 가까이 눌렀다.
+  const skillId = app.aiming || (unit.side === 'ally' ? basicSkill() : null);
+  if (!skillId) { sound.play('click'); note(t('hl.pickSkillFirst')); return; }
+  cast(skillId, { uid });
+}
+
+function playCast(def) {
+  if (def.mana) sound.play('mana');
+  else if (def.targeting === 'enemy' || def.targeting === 'area-enemy') sound.play('strike');
+  else if (def.radius && def.tick) sound.play('zone');
+  else if (def.radius) sound.play('area');
+  else sound.play('heal');
 }
 
 function cast(skillId, target) {
   const def = heroSkill(skillId);
-  const result = L.castSkill(app.battle, skillId, target);
+  const result = L.order(app.battle, skillId, target);
   if (!result.ok) {
     sound.play('deny');
     note(msg(result.reason));
     return;
   }
   setAiming(null);
-  if (coachStep === 'target') coach('watch');
-  if (def.mana) sound.play('mana');
-  else if (def.targeting === 'enemy' || def.targeting === 'area-enemy') sound.play('strike');
-  else if (def.radius && def.tick) sound.play('zone');
-  else if (def.radius) sound.play('area');
-  else sound.play('heal');
+  coachDid(skillId === basicSkill() ? 'heal' : 'cast');
+  if (result.queued) { sound.play('click'); note(t('hl.queued', { name: def.name })); return; }
+  playCast(def);
 }
 
 // 화면을 누른 곳을 전투 좌표로. 아군을 겨냥하는 개별 대상 스킬은 정확히 그림
@@ -2239,26 +2697,29 @@ const SNAP = 12;
 
 field.addEventListener('pointerdown', (event) => {
   const state = app.battle;
-  if (!state || state.status !== 'fighting' || !app.aiming) return;
+  if (!state || state.status !== 'fighting' || app.halted || coach.hold) return;
+  const skillId = app.aiming || basicSkill();
+  if (!skillId) return;
 
   const rect = field.getBoundingClientRect();
   const x = ((event.clientX - rect.left) / rect.width) * D.FIELD.w;
   const y = ((event.clientY - rect.top) / rect.height) * D.FIELD.h;
-  const def = heroSkill(app.aiming);
+  const def = heroSkill(skillId);
 
   if (def.targeting === 'area-ally' || def.targeting === 'area-enemy') {
-    cast(app.aiming, { x, y });
+    cast(skillId, { x, y });
     return;
   }
 
   const side = def.targeting === 'ally' ? 'ally' : 'enemy';
   const pick = AI.nearest({ x, y }, AI.alive(state, side));
   if (!pick || AI.dist(pick, { x, y }) > SNAP) {
+    if (!app.aiming) return;
     sound.play('deny');
     note(t('hl.pickExactly'));
     return;
   }
-  cast(app.aiming, { uid: pick.uid });
+  cast(skillId, { uid: pick.uid });
 });
 
 // 범위·장판이 어디까지 닿는지 미리 보여 준다. 마우스에서만 의미가 있고,
@@ -2316,6 +2777,27 @@ function handleEvents(state, events) {
       if (unit) floatText(unit, t('hl.miss'), 'miss');
       continue;
     }
+    // 수가 떨어졌다. 화면이 한 번 흔들리는 것은 평타와 갈라 보이게 하려는 것이다.
+    if (event.type === 'omen') {
+      sound.play('omen');
+      field.classList.remove('shake');
+      void field.offsetWidth;
+      field.classList.add('shake');
+      continue;
+    }
+    if (event.type === 'answer') {
+      const unit = AI.byUid(state, event.uid);
+      const label = t(`hl.answer.${event.omen}`);
+      if (unit) { floatText(unit, label, 'answer'); popPortrait(unit.uid, label, 'answer'); }
+      popMana(event.mana);
+      sound.play('answer');
+      note(t('hl.answered', { n: event.mana }));
+      coachAnswered();
+      continue;
+    }
+    if (event.type === 'queued') { playCast(heroSkill(event.skillId)); continue; }
+    if (event.type === 'rage') { note(msg(event)); sound.play('danger'); field.classList.add('rage'); continue; }
+    if (event.type === 'damage' && event.soak > 0) popPortrait(event.uid, t('hl.soaked', { n: num(event.soak) }), 'soak');
     if (event.type === 'damage' || event.type === 'heal') {
       const unit = AI.byUid(state, event.uid);
       if (unit && event.amount > 0) {
@@ -2345,7 +2827,8 @@ function handleEvents(state, events) {
     // 예고된 큰 한 방을 모으기 시작했다. 소리와 글자로 알리고, 누구에게 떨어지는지는
     // 초상화가 끝날 때까지 짚는다(`syncPortraitList`).
     if (event.type === 'telegraph') {
-      note(msg(event));
+      // 판의 시계가 낸 수는 전장 위의 띠가 알린다.
+      if (!event.omen) note(msg(event));
       sound.play('danger');
       continue;
     }
@@ -2406,11 +2889,13 @@ function loop(now) {
   const dt = lastFrame ? (now - lastFrame) / 1000 : 0;
   lastFrame = now;
 
-  if (!app.paused) L.advance(state, dt);
+  tickCoach(state);
+  if (!app.paused && !app.halted && !coach.hold) L.advance(state, dt);
   handleEvents(state, L.drainEvents(state));
   syncUnits(state);
   syncZones(state);
   syncPortraits(state);
+  syncOmen(state);
   syncSkillbar(state);
   syncReach(state);
   syncScene(state);
@@ -2425,6 +2910,24 @@ $('skip').addEventListener('click', () => {
   sound.play('click');
   // 남은 판을 한 번에 돌린다. 끝을 알리는 이벤트는 남아 다음 프레임이 소리와 결과를 맡는다.
   L.finish(state);
+});
+
+// 멈춤. 도움말과 탭 숨김(`paused`)과 따로 센다 — 하나로 쓰면 도움말을 닫을 때 손으로 멈춘
+// 것까지 풀린다.
+function halt(on) {
+  app.halted = on;
+  $('paused').hidden = !on;
+  $('pause').setAttribute('aria-pressed', String(on));
+  lastFrame = 0;
+}
+
+$('pause').addEventListener('click', () => { sound.play('click'); if (app.battle) halt(!app.halted); });
+$('resume').addEventListener('click', () => { sound.play('click'); halt(false); });
+$('give-up').addEventListener('click', () => {
+  sound.play('click');
+  const state = app.battle;
+  halt(false);
+  if (state) L.giveUp(state);
 });
 
 function startBattle() {
@@ -2455,10 +2958,14 @@ function startBattle() {
   // **계약은 여기서 굳는다.** 결과 화면에서 다시 계산하면 그사이 신뢰도가
   // 움직여 부른 값과 준 값이 갈린다 — 그 차이가 곧 다음 신뢰도라 조용히 어긋난다.
   app.contracts = partyContracts();
+  app.progress.lastParty = app.party.map((member) => member.name);
+  persist();
 
   setAiming(null);
   startCoach();
   app.danger = false;
+  halt(false);
+  field.classList.remove('rage', 'shake');
   $('hero-bars').classList.remove('danger');
   $('field').classList.remove('danger');
   renderPortraits(app.battle);
@@ -2485,7 +2992,8 @@ function finishBattle(state) {
 // 탭이 뒤로 가면 프레임이 멈추므로 돌아왔을 때 큰 dt가 한 번에 들어온다.
 // logic.advance가 0.25초로 자르지만, 아예 멈춰 두는 편이 정직하다.
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) app.paused = true;
+  // 돌아왔을 때 곧바로 싸움이 이어지면 첫 몇 초를 못 보고 맞는다. 손으로 푼다.
+  if (document.hidden) { app.paused = true; if (app.battle) halt(true); }
   else if (!helpSheet.isOpen()) app.paused = false;
   lastFrame = 0;
 });
@@ -2510,6 +3018,36 @@ function openResult(state) {
 
   $('verdict').textContent = won ? t('hl.questDone') : t('hl.questFailed');
   $('verdict').className = `verdict ${won ? 'won' : 'lost'}`;
+
+  const stage = quest.stage ? X.byId(quest.stage) : null;
+  const downs = members.filter((m) => AI.byUid(state, m.id).dead).length;
+  const om = state.omens ? state.omens.stats : { landed: 0, held: 0, answered: 0 };
+  let trail = null;
+  if (stage) {
+    trail = X.record(app.progress.expedition, stage, { won, downs, landed: om.landed, answered: om.answered });
+  }
+  const judged = X.judge({ won, downs, landed: om.landed, answered: om.answered });
+  $('stars').hidden = !stage || !won;
+  $('stars').textContent = '';
+  judged.forEach((got, i) => {
+    const cell = el('div', got ? 'got' : '');
+    cell.append(icon('star', got ? 'on' : ''));
+    cell.append(text('small', null, t(`hl.x.star${i + 1}`)));
+    $('stars').append(cell);
+  });
+  const whole = state.stats.healed + state.stats.overheal;
+  const facts = $('facts');
+  facts.textContent = '';
+  for (const [label, value] of [
+    [t('hl.fact.answered'), `${om.answered} / ${om.landed}`],
+    [t('hl.fact.alive'), `${members.length - downs} / ${members.length}`],
+    [t('hl.fact.over'), `${whole ? Math.round((state.stats.overheal / whole) * 100) : 0}%`],
+  ]) {
+    const cell = el('li');
+    cell.append(text('b', null, value));
+    cell.append(text('small', null, label));
+    facts.append(cell);
+  }
 
   const survived = members.filter((m) => !AI.byUid(state, m.id).dead).length;
   $('verdict-note').textContent = t('hl.resultTime', { t: Math.round(state.t), healed: num(Math.round(state.stats.healed)) })
@@ -2574,6 +3112,7 @@ function openResult(state) {
     gap: quest.level - before.char,
     mod: quest.mod,
   });
+  if (trail && trail.finished) ups.unshift(t('hl.x.finished'));
   if (earned.length) ups.push(t('hl.achNew', { list: earned.map((id) => t(`hl.ach.${id}.name`)).join(', ') }));
   $('levelup').textContent = ups.join(' · ');
   $('levelup').hidden = !ups.length;
@@ -2592,7 +3131,15 @@ function openResult(state) {
   $('roster-panel').hidden = false;
   // 깬 의뢰는 게시판에서 사라진다. 다시 도전을 남겨 두면 같은 의뢰의 보상을
   // 몇 번이고 받을 수 있다.
-  $('retry').hidden = won;
+  $('retry').hidden = won && !stage;
+  $('retry').classList.toggle('primary', !won);
+  // 원정은 이어서 간다. 게시판으로 돌아가 다시 고르게 하면 한 판마다 화면이 하나 더 낀다.
+  const after = stage && won ? X.STAGES[stage.index + 1] : null;
+  $('next-go').hidden = !after;
+  $('next-go').onclick = after ? () => openStage(after) : null;
+  $('to-quests').textContent = stage ? t('hl.x.toTrail') : t('hl.toQuests');
+  $('to-quests').classList.toggle('primary', won && !after);
+  $('result-more').open = false;
 
   if (won) {
     const guild = $('guild-loot');
@@ -2642,6 +3189,7 @@ function openResult(state) {
       else mine.push(item);
     }
     renderGained(mine, sold);
+    $('gain-gold').textContent = t('hl.gainGold', { n: num(deal.hero + sold) });
 
     // 동료 몫은 그 동료가 실제로 가져간다. 이것이 없으면 직업 우선 분배가
     // 결과 화면의 글자로만 남는다. 전투 유닛과 명부는 이름으로 잇는다 —
@@ -2709,7 +3257,8 @@ function openResult(state) {
   let joined = null;
   if (won) {
     app.progress.cleared++;
-    app.progress.questSeed = (Math.random() * 1e9) | 0;
+    // 원정을 깬 것으로 게시판이 바뀌지는 않는다 — 보아 둔 의뢰가 사라진다.
+    if (!stage) app.progress.questSeed = (Math.random() * 1e9) | 0;
     app.progress.shopSeed = (Math.random() * 1e9) | 0;
     joined = Roster.maybeJoin(app.progress.roster, (Math.random() * 1e9) | 0);
     refreshQuests();
@@ -2719,6 +3268,7 @@ function openResult(state) {
   renderRosterReport(roster, joined, purses, bought, trustMoves, left);
   persist();
   show('result', msg(quest.name));
+  window.scrollTo(0, 0);
 }
 
 // 캐릭터별로 준 피해·받은 피해·힐량. 흘린 힐은 힐을 넣은 캐릭터에게만 붙인다 —

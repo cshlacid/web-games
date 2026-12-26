@@ -363,6 +363,8 @@ function throughput(def, stats, skills, level) {
       if (skill.kind === 'heal-dot') mend += (skill.tick * ticks * mates * stats.heal) / cycle;
       else hit += (skill.tick * power * ticks * hits) / cycle;
     }
+    // 보호막은 깎이기 전에 채우는 회복이다. 같은 값으로 센다.
+    if (skill.absorb) mend += (skill.absorb * stats.heal) / cycle;
     if (skill.heal) mend += (skill.heal * stats.heal * mates) / cycle;
     if (skill.mana) gain += skill.mana / cycle;
     cost += (skill.mp || 0) / cycle;
@@ -1053,6 +1055,25 @@ const UNIT_SKILLS = {
   smash: { id: 'smash', icon: 'smash', name: '분쇄 일격', spec: 'chieftain', cd: 18, mp: 0, kind: 'damage',
             pct: 0.45, range: 9, cast: 2.6, minLevel: 1, telegraph: 1,
             desc: '한참 힘을 모았다가 앞의 적을 짓누른다' },
+  // --- 적의 수 (예고) ---
+  // **넷이 저마다 다른 스킬을 부른다.** 예고가 우두머리의 큰 한 방뿐이던 때에는 치유의
+  // 손길 하나만 눌러도 다섯 스킬을 다 쓴 것과 승률이 같았다(Lv 5 78%·78%, Lv 10 45%·45%).
+  // 깎인 것을 채우는 일에는 답이 하나뿐이라, 무엇이 오는지에 따라 답이 갈리게 했다.
+  // 누가 언제 쓰는지는 `omens.js`가 정하고 스킬 목록(`SPEC_SKILLS`)에는 넣지 않는다 — AI가
+  // 쿨마다 쓰면 예고가 겹쳐 쌓이고 판의 박자를 잡을 수 없다.
+  // 피해는 전부 대상 최대 체력의 비율이다. 그래야 탱커에게도 후열에게도 같은 무게로 읽힌다.
+  omenSmash: { id: 'omenSmash', icon: 'omenSmash', name: '일격', spec: 'omen', cd: 0, mp: 0, kind: 'damage',
+            pct: 0.75, range: 200, cast: 3.2, minLevel: 1, telegraph: 1, omen: 'smash',
+            desc: '한 명을 크게 내리친다' },
+  omenShock: { id: 'omenShock', icon: 'omenShock', name: '파동', spec: 'omen', cd: 0, mp: 0, kind: 'damage-area',
+            pct: 0.36, range: 200, radius: 200, cast: 3.4, minLevel: 1, telegraph: 1, omen: 'shock',
+            desc: '파티 전체를 한꺼번에 때린다' },
+  omenBane: { id: 'omenBane', icon: 'omenBane', name: '맹독', spec: 'omen', cd: 0, mp: 0, kind: 'dot',
+            pct: 0.09, interval: 1, duration: 10, range: 200, cast: 2.4, minLevel: 1, telegraph: 1, omen: 'bane',
+            desc: '걷어낼 때까지 한 명을 갉아먹는다' },
+  omenHunt: { id: 'omenHunt', icon: 'omenHunt', name: '표적', spec: 'omen', cd: 0, mp: 0, kind: 'hunt',
+            stat: 'armor', mul: 1.35, duration: 6, range: 200, cast: 2.4, minLevel: 1, telegraph: 1, omen: 'hunt',
+            desc: '적 전부가 한 명에게 몰려든다' },
   rupture: { id: 'rupture', icon: 'rupture', name: '대지 가르기', spec: 'chieftain', cd: 16, mp: 30,
             kind: 'zone', tick: 26, interval: 1, duration: 8, radius: 18, range: 30,
             cast: 1.4, minLevel: 1,
@@ -1122,6 +1143,8 @@ const SKILL_KINDS = {
   'dot':         { name: '지속 피해', css: 'bane' },
   'zone':        { name: '장판', css: 'bane' },
   'heal':        { name: '회복', css: 'mend' },
+  'ward':        { name: '보호막', css: 'boon' },
+  'hunt':        { name: '표적', css: 'pull' },
   'heal-area':   { name: '광역 회복', css: 'mend' },
   'heal-dot':    { name: '지속 회복', css: 'mend' },
   'taunt':       { name: '도발', css: 'pull' },
@@ -1456,20 +1479,33 @@ const PLAYER_SKILLS = {
     mp: 14, cd: 1.4, heal: 130, icon: 'cross',
     desc: '동료 하나의 체력을 한 번에 크게 회복한다.',
   },
+  // **보호막은 깎이기 전에 쓰는 유일한 회복이다.** 나머지가 전부 깎인 뒤에 채우는 것이라
+  // 일격이 온다는 것을 알아도 할 일이 없었다. 처음부터 들고 있어야 첫 일격에 답이 있다.
+  ward: {
+    id: 'ward', job: 'priest', unlock: 1, kind: 'ward', range: 44, cast: 0, name: '보호막', type: '개별 대상', targeting: 'ally',
+    mp: 16, cd: 6, absorb: 230, duration: 8, icon: 'ward',
+    desc: '동료 하나를 감싸 곧 들어올 피해를 대신 받는다.',
+  },
   quick: {
     id: 'quick', job: 'priest', unlock: 1, kind: 'heal', range: 36, cast: 0, name: '신속한 치유', type: '개별 대상', targeting: 'ally',
     mp: 9, cd: 1.2, heal: 62, icon: 'quickHeal',
     desc: '싸고 빠르지만 회복량이 작다.',
   },
   regen: {
-    id: 'regen', job: 'priest', unlock: 2, kind: 'heal-dot', range: 40, cast: 1.0, name: '재생의 축복', type: '도트', targeting: 'ally',
-    mp: 20, cd: 8, tick: 26, interval: 1, duration: 8, icon: 'regen',
+    id: 'regen', job: 'priest', unlock: 3, kind: 'heal-dot', range: 40, cast: 0, name: '재생의 축복', type: '도트', targeting: 'ally',
+    mp: 18, cd: 6, tick: 34, interval: 1, duration: 8, icon: 'regen',
     desc: '동료 하나에게 걸어 두면 시간을 두고 회복된다.',
   },
   ripple: {
-    id: 'ripple', job: 'priest', unlock: 4, kind: 'heal-area', range: 44, cast: 1.5, name: '빛의 파문', type: '범위', targeting: 'area-ally',
-    mp: 30, cd: 7.5, heal: 76, radius: 20, icon: 'ripple',
+    id: 'ripple', job: 'priest', unlock: 2, kind: 'heal-area', range: 44, cast: 1.2, name: '빛의 파문', type: '범위', targeting: 'area-ally',
+    mp: 28, cd: 8, heal: 120, radius: 26, icon: 'ripple',
     desc: '기준점 주변의 아군을 한 번에 회복한다.',
+  },
+  // 맹독의 답. 주교의 정화보다 회복이 작고, 대신 바로 나간다.
+  dispel: {
+    id: 'dispel', job: 'priest', unlock: 4, kind: 'heal', range: 44, cast: 0, name: '해독', type: '개별 대상', targeting: 'ally',
+    mp: 12, cd: 6, heal: 50, cleanse: 1, icon: 'dispel',
+    desc: '독과 약화, 지속 피해를 바로 걷어낸다.',
   },
   sanctuary: {
     id: 'sanctuary', job: 'priest', unlock: 9, kind: 'heal-area', range: 48, cast: 2.0, name: '생명의 성역', type: '장판', targeting: 'area-ally',
@@ -1477,7 +1513,7 @@ const PLAYER_SKILLS = {
     desc: '바닥에 남는 장판. 안에 서 있는 아군이 계속 회복된다.',
   },
   focus: {
-    id: 'focus', job: 'priest', unlock: 3, kind: 'mana', range: 0, cast: 2.0, name: '정신 집중', type: '마나 회복', targeting: 'self',
+    id: 'focus', job: 'priest', unlock: 5, kind: 'mana', range: 0, cast: 2.0, name: '정신 집중', type: '마나 회복', targeting: 'self',
     mp: 0, cd: 28, mana: 70, icon: 'focus',
     desc: '서서 외워 자신의 마나를 되찾는다.',
   },
@@ -1623,7 +1659,7 @@ const PLAYER_SKILLS = {
   purify: shared('purify', {
     job: 'bishop', unlock: 3, range: 40, cast: 0.8, type: '개별 대상', targeting: 'ally',
     mp: 24, cd: 12, heal: 90, cleanse: 1,
-    desc: '회복하면서 걸려 있는 약화와 지속 피해를 걷어낸다. 이것만 할 수 있는 계열이다.',
+    desc: '크게 회복하면서 걸려 있는 독과 약화, 지속 피해를 걷어낸다.',
   }),
   meditate: shared('meditate', {
     job: 'bishop', unlock: 3, range: 0, cast: 2.0, type: '마나 회복', targeting: 'self',
@@ -1817,9 +1853,9 @@ const jobMaxLevel = (jobId) => heroJob(jobId).maxLevel;
 const SKILL = {
   max: 5,
   pointsPerLevel: 1,
-  // 직업 레벨 1에서 받는 점수. 0으로 두면 새로 시작한 사람이 배울 수 있는 스킬이
+  // 직업 레벨 1에서 받는 점수. 사제의 처음 셋(손길·보호막·신속한 치유)이 이 값이다. 0으로 두면 새로 시작한 사람이 배울 수 있는 스킬이
   // 하나도 없는 채로 편성 화면에 서고, "전투 시작"이 왜 꺼져 있는지 알 수 없다.
-  start: 2,
+  start: 3,
   effect: 0.18,   // 레벨당 회복량·피해·마나 회복
   cost: 0.09,     // 레벨당 소비 마나
 };
@@ -1837,7 +1873,7 @@ function skillAt(def, level) {
 
   const grow = 1 + SKILL.effect * (lv - 1);
   const cost = 1 + SKILL.cost * (lv - 1);
-  for (const key of ['heal', 'tick', 'mana', 'damage']) {
+  for (const key of ['heal', 'tick', 'mana', 'damage', 'absorb']) {
     if (def[key]) out[key] = Math.round(def[key] * grow);
   }
   // 강화·약화는 곱이라 그대로 곱하면 1.22가 1.44가 된다. **1에서 떨어진 만큼**을
@@ -1856,6 +1892,7 @@ function skillAt(def, level) {
 function skillEffect(def) {
   if (!def) return null;
   if (def.stat) return { code: 'hl.eff.aura', stat: def.stat, radius: def.radius, mul: def.mul, duration: def.duration, tick: def.tick };
+  if (def.absorb) return { code: 'hl.eff.ward', absorb: def.absorb, duration: def.duration };
   if (def.mana && def.targeting === 'ally') return { code: 'hl.eff.manaAlly', mana: def.mana };
   if (def.mana && def.radius) return { code: 'hl.eff.manaArea', mana: def.mana, radius: def.radius };
   if (def.mana) return { code: 'hl.eff.manaSelf', mana: def.mana };
@@ -2039,6 +2076,21 @@ const ENEMIES = {
             hp: 5376, mp: 136, atk: 69, attackCd: 2.0, range: 8,  speed: 14,
            attrs: { str: 100, agi: 6, int: 20, vit: 320 }, growth: 'enemy',
             armor: 0.62, spec: 'chieftain', always: ['smash', 'rupture'] },
+  // **원정의 우두머리 셋.** 그림은 있는 시안을 크게 그린다(`scale`) — 새 시안 없이 지역마다
+  // 끝을 둘 수 있고, 같은 얼굴이 커진 것이 "그 무리의 우두머리"로 바로 읽힌다.
+  // 수치는 오크 우두머리보다 낮다. 나오는 레벨이 3에서 9 사이라 파티가 그만큼 작다.
+  goblinKing: { id: 'goblinKing', race: 'goblin', rank: 'boss', exp: 90, name: '고블린 두목', job: 'dealer', sprite: 'goblin', scale: 1.6,
+            hp: 3374, mp: 88, atk: 44, attackCd: 1.9, range: 8, speed: 15,
+           attrs: { str: 60, agi: 10, int: 12, vit: 268 }, growth: 'enemy',
+            armor: 0.85, spec: 'warrior', always: ['whirl'] },
+  captain: { id: 'captain', race: 'orc', rank: 'boss', exp: 130, name: '초소대장', job: 'tank', sprite: 'orc', scale: 1.5,
+            hp: 4200, mp: 96, atk: 52, attackCd: 1.9, range: 8, speed: 14,
+           attrs: { str: 74, agi: 8, int: 14, vit: 250 }, growth: 'enemy',
+            armor: 0.7, spec: 'tank', always: ['quake'] },
+  gravelord: { id: 'gravelord', race: 'undead', rank: 'boss', exp: 170, name: '납골당의 주인', job: 'dealer', sprite: 'ghoul', scale: 1.6,
+            hp: 5306, mp: 104, atk: 48, attackCd: 2.0, range: 8, speed: 12,
+           attrs: { str: 70, agi: 10, int: 12, vit: 330 }, growth: 'enemy',
+            armor: 0.86, spec: 'ghoul' },
 };
 
 // **높은 레벨에서는 같은 자리를 다른 적이 채운다.** 계열이 한 번 올라가는 것
@@ -2079,6 +2131,27 @@ const MOD_FROM = 12;
 // 주인공보다 높은 의뢰의 적은 레벨마다 이만큼씩은 세지도록 모자란 몫을 채운다. 낮은
 // 의뢰는 건드리지 않는다 — 쉬운 판을 더 쉽게 할 까닭이 없다.
 const GAP_STEP = { hp: 1.17, atk: 1.15 };
+
+// **예고가 있는 판은 적의 평타와 체력을 덜어 낸다.** 예고를 그대로 얹기만 하면 힐러가 늘
+// 모자라 답을 고를 틈이 없다. 덜어 낸 몫을 예고가 가져가므로 손을 놓으면 더 빨리 지고,
+// 답을 쓰면 더 쉽게 이긴다. 레벨마다 따로 적는 것은 Lv 2~3에서 파티가 적보다 빨리 자라
+// 손을 놓아도 절반 넘게 이기던 자리를 메우기 위해서다.
+const FOE_TUNE = [
+  { at: 1, hp: 1, atk: 0.75 }, { at: 2, hp: 1.1, atk: 0.9 }, { at: 3, hp: 0.9, atk: 0.75 },
+  { at: 5, hp: 0.74, atk: 0.72 }, { at: 8, hp: 0.6, atk: 0.74 }, { at: 12, hp: 0.52, atk: 0.78 },
+];
+function foeTune(level) {
+  const list = FOE_TUNE;
+  if (level <= list[0].at) return { hp: list[0].hp, atk: list[0].atk };
+  for (let i = 1; i < list.length; i++) {
+    if (level > list[i].at) continue;
+    const a = list[i - 1];
+    const k = (level - a.at) / (list[i].at - a.at);
+    return { hp: a.hp + (list[i].hp - a.hp) * k, atk: a.atk + (list[i].atk - a.atk) * k };
+  }
+  const last = list[list.length - 1];
+  return { hp: last.hp, atk: last.atk };
+}
 
 function gapMul(def, questLevel, heroLevel) {
   const gap = questLevel - heroLevel;
@@ -2122,7 +2195,7 @@ const NAMES = {
 // 무엇이 떨어지는지, 그리고 어떤 배경에서 싸우는지다.
 const REGIONS = {
   mine: {
-    id: 'mine', scene: 'mine', name: '폐광',
+    id: 'mine', omens: ['smash'], scene: 'mine', name: '폐광',
     // 이름 조각. 지역마다 몇 개씩 두고 섞어 쓴다.
     prefix: ['버려진', '무너진', '깊은', '어두운'],
     task: ['소탕', '정리', '수색'],
@@ -2132,7 +2205,7 @@ const REGIONS = {
     minLevel: 1,
   },
   outpost: {
-    id: 'outpost', scene: 'outpost', name: '초소',
+    id: 'outpost', omens: ['shock', 'smash'], scene: 'outpost', name: '초소',
     prefix: ['무너진', '국경', '잊힌', '외딴'],
     task: ['탈환', '정찰', '방어'],
     enemies: ['scout', 'shaman', 'orc'],
@@ -2145,7 +2218,7 @@ const REGIONS = {
   // 앞으로 들일 언데드가 여기로 모이면 "이 지역에는 사제를 데려간다"가 한 판의
   // 판단이 된다. 문턱을 5로 둔 것은 그때쯤 명부에 사제 계열이 서기 때문이다.
   crypt: {
-    id: 'crypt', scene: 'crypt', name: '납골당',
+    id: 'crypt', omens: ['bane', 'shock'], scene: 'crypt', name: '납골당',
     prefix: ['오래된', '무너진', '잊힌', '축축한'],
     task: ['정화', '수색', '봉인'],
     enemies: ['zombie'],
@@ -2154,7 +2227,7 @@ const REGIONS = {
     minLevel: 5,
   },
   camp: {
-    id: 'camp', scene: 'camp', name: '야영지',
+    id: 'camp', omens: ['hunt', 'smash', 'bane', 'shock'], scene: 'camp', name: '야영지',
     prefix: ['오크', '전초', '피비린내 나는', '연기 오르는'],
     task: ['습격', '토벌', '기습'],
     enemies: ['orc', 'hexer', 'scout', 'ogre'],
@@ -2369,7 +2442,7 @@ const SKILL_MAX = 5;   // 전투에 등록할 수 있는 주인공 스킬 수
 const api = {
   FIELD, JOBS, SPECS, RACES, raceOf, raceAttrs, RACE_WEAK, weakOf, schoolMul,
   HEAL_HARM, healHarmOf, potionsFor,
-  MANA_REGEN_PER_INT, POWER, combatPower, ENEMY_UP, enemyAt, GAP_STEP, gapMul, QUEST_MODS, MOD_FROM, MELEE_RANGE, roleOf, ATTACK_ORDER, HEAL_ORDER, PULL_ORDER, LEVEL, ATTRS, ATTR, ATTR_GROWTH, attrsAt, derive, STATS, LOWER_IS_BETTER, TIERS, AFFIX_COUNT, AFFIX_BASE, AFFIX_POOL,
+  MANA_REGEN_PER_INT, POWER, combatPower, ENEMY_UP, enemyAt, GAP_STEP, gapMul, foeTune, FOE_TUNE, QUEST_MODS, MOD_FROM, MELEE_RANGE, roleOf, ATTACK_ORDER, HEAL_ORDER, PULL_ORDER, LEVEL, ATTRS, ATTR, ATTR_GROWTH, attrsAt, derive, STATS, LOWER_IS_BETTER, TIERS, AFFIX_COUNT, AFFIX_BASE, AFFIX_POOL,
   tierName, tierFloor, tierRoll, tierCeiling, TIER_POWER, AFFIX_RANGE, SHOP_MAX_TIER,
   RANKS, rankOf,
   SLOTS, GEAR, MATERIALS, REGIONS, NAMES, SPECIAL_POOL, SPECIAL_CHANCE,
