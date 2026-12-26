@@ -107,6 +107,47 @@ test('길을 이어도 달리던 차는 그 자리에 남는다', () => {
   for (const c of sim.cars) { const p = Traffic.pose(sim, c), q = was.get(c.id); assert(Math.hypot(p.x - q.x, p.y - q.y) < 21); }
 });
 
+test('달리는 중에 길을 이어도 남의 건물 문을 막는 차가 없다', () => {
+  let tried = 0;
+  for (const st of Stages) for (let k = 0; k < 40; k++) {
+    let net = Net.build(st, []);
+    const sim = Traffic.create(net, Mission.flowsOf(st, 0), k + 1), pts = [];
+    Traffic.run(sim, 30 + k * 0.37);
+    for (const e of live(net)) for (let i = 2; i < e.line.pts.length; i += 4) pts.push(e.line.pts[i]);
+    let pl = null;
+    for (let j = 0; j < 200 && !(pl && pl.ok); j++) pl = Net.plan(net, [pts[(k * 31 + j * 17) % pts.length], pts[(k * 13 + j * 29) % pts.length]], { over: !!st.over && k % 3 === 0 });
+    if (!pl.ok) continue;
+    tried++;
+    net = Net.build(st, [{ pts: pl.pts, over: pl.over }]);
+    Traffic.swap(sim, net); Traffic.run(sim, 8);
+    for (const c of sim.cars) { const to = c.arc ? null : net.lanes[c.lane].to; assert(to === null || !net.nodes[to].place || to === c.to, `${st.id} ${k}`); }
+  }
+  assert(tried > 300);
+});
+
+test('잇고 지우기를 되풀이해도 차가 끝까지 달려 건물로 들어간다', () => {
+  for (const st of Stages) for (let k = 0; k < 6; k++) {
+    let r = k * 7919 + 1;
+    const rnd = () => { r = (r * 1103515245 + 12345) % 2147483648; return r / 2147483648; };
+    let net = Net.build(st, []);
+    const sim = Traffic.create(net, Mission.flowsOf(st, 0), 7);
+    Traffic.run(sim, 60);
+    for (let act = 0; act < 8; act++) {
+      if (net.strokes.length && rnd() < 0.45) net = Net.build(st, net.strokes.filter((s, i) => i !== Math.floor(rnd() * net.strokes.length)));
+      else {
+        const pts = net.nodes.filter((v) => v.place), pick = () => pts[Math.floor(rnd() * pts.length)];
+        for (const e of live(net)) for (let i = 1; i < e.line.pts.length; i += 2) pts.push(e.line.pts[i]);
+        let pl = null;
+        for (let j = 0; j < 80 && !(pl && pl.ok); j++) pl = Net.plan(net, [pick(), pick()], { over: !!st.over && rnd() < 0.3 });
+        if (pl.ok) net = Net.build(st, net.strokes.concat({ pts: pl.pts, over: pl.over }));
+      }
+      Traffic.swap(sim, net);
+      for (let i = 0; i < 360; i++) Traffic.step(sim);
+      net.lanes.forEach((l, i) => { const c = sim.L[i][0]; if (c && net.nodes[l.to].place) assert(c.v > 0.5 || c.stop < 3, `${st.id} ${k}: 건물 문 앞에서 선 차`); });
+    }
+  }
+});
+
 // 판마다 사람이 떠올릴 만한 풀이. 예산 안이고, 차가 달리 나와도(씨앗 셋) 셋 중 둘 넘게 풀려야 한다.
 const WAYS = {
   first: [['250,420 250,250']], corner: [['40,280 120,200 180,120']], merge: [['70,200 125,245 180,286']], river: [['300,180 300,370']],

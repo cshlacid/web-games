@@ -52,6 +52,7 @@ function swap(sim, net) {
   const old = sim.net, was = sim.cars, speeds = sim.v, oldLanes = old.lanes;
   const at = was.map((c) => ({ p: pose(sim, c), over: c.arc ? null : oldLanes[c.lane].over }));
   mount(sim, net);
+  route(sim);
   sim.cars = [];
   let lost = 0;
   was.forEach((c, i) => {
@@ -59,6 +60,9 @@ function swap(sim, net) {
     let best = null;
     for (const l of net.lanes) {
       if (over !== null && l.over !== over) continue;
+      // 자리만 보고 태우면 교차로를 돌던 차가 남의 건물로 가는 길에 앉는다. 거기서는 되돌아 나올
+      // 수도 없어, 그 한 대가 건물 문을 막고 뒤차를 전부 세웠다.
+      if (sim.cost[c.to][c.kind][l.id] === Infinity) continue;
       const h = G.nearest(l.line, p);
       // 새 교차로가 난 자리에 서 있던 차는 차로가 그만큼 물러나 있어 조금 멀리서 찾는다.
       if (h.d > (c.arc ? 22 : 14)) continue;
@@ -69,6 +73,9 @@ function swap(sim, net) {
     }
     if (!best) { lost++; requeue(sim, c); return; }
     c.lane = best.l.id; c.s = Math.min(best.s, best.l.line.len - 0.5); c.arc = null; c.next = null; c.go = false; c.came = null;
+    // 교차로 번호는 길을 놓을 때마다 새로 매긴다. 옛 번호를 들고 있으면 길을 지워 번호가 줄었을 때
+    // 없는 교차로를 놓아 주려다 터지고, 그 뒤로 모든 차가 그 자리에 선다.
+    c.hold = -1; c.held = null; c.pass = null; c.jam = 0;
     sim.cars.push(c); sim.L[c.lane].push(c);
   });
   for (const list of sim.L) list.sort((a, b) => b.s - a.s);
@@ -248,7 +255,11 @@ function step(sim) {
       sim.v[i] += (v - sim.v[i]) * 0.14;
     });
   }
-  if (sim.replan <= 0) { sim.replan = 1.5; route(sim); }
+  if (sim.replan <= 0) {
+    sim.replan = 1.5; route(sim);
+    // 갈 길이 없어진 차는 집에서 다시 나선다. 한 대라도 길에 남으면 그 줄이 영영 선다.
+    for (const c of sim.cars) if (!c.arc && !c.go && sim.cost[c.to][c.kind][c.lane] === Infinity) { drop(sim, c); requeue(sim, c); }
+  }
   sim.sense -= DT; sim.replan -= DT;
   spawn(sim);
   for (const n of nodes) if (n.arcs.length) grant(sim, n);

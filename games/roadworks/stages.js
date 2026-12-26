@@ -24,7 +24,7 @@ const STAGES = [
     places: [home('a', 40, 280), work('b', 180, 60, 'red'), home('c', 180, 490), work('d', 320, 280, 'blue')],
     roads: [[[40, 280], [320, 280]], [[180, 60], [180, 490]]],
     blocks: [box(40, 90, 60, 60), box(262, 400, 60, 60)],
-    steps: [{ budget: 330, flows: [f('a', 'b', 0.55), f('c', 'b', 0.35), f('b', 'c', 0.35), f('a', 'd', 0.25), f('d', 'a', 0.4)], goals: [{ type: 'jam', max: 4 }] }] },
+    steps: [{ budget: 330, flows: [f('a', 'b', 0.55), f('a', 'd', 0.2), f('c', 'b', 0.15), f('b', 'c', 0.3), f('d', 'a', 0.45), f('d', 'c', 0.15)], goals: [{ type: 'jam', max: 6 }] }] },
 
   { id: 'merge', stars: [300, 200],
     places: [home('a', 36, 200), work('b', 324, 340, 'red'), home('c', 110, 60), work('d', 250, 490, 'blue')],
