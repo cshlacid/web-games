@@ -95,7 +95,7 @@ test('오래 돌려도 적은 늘 빈칸에 있다', () => {
 });
 
 test('비스듬히 밀어도 가던 축을 지킨다', () => {
-  const r = C.reader('hold');
+  const r = C.reader();
   r.start(100, 100);
   for (let i = 1; i <= 40; i++) r.move(100 + i * 3, 100);
   assert.strictEqual(r.dir, 0);
@@ -104,7 +104,7 @@ test('비스듬히 밀어도 가던 축을 지킨다', () => {
 });
 
 test('오래 민 뒤에도 조금만 꺾으면 방향이 바뀐다', () => {
-  const r = C.reader('hold');
+  const r = C.reader();
   r.start(0, 0);
   for (let i = 1; i <= 100; i++) r.move(i * 3, 0);
   let need = 0;
@@ -113,16 +113,13 @@ test('오래 민 뒤에도 조금만 꺾으면 방향이 바뀐다', () => {
   assert.ok(need <= 24, `${need}px`);
 });
 
-test('떼면 멈추는 방식과 밀면 계속 가는 방식', () => {
-  const a = C.reader('hold');
-  a.start(0, 0); a.move(20, 0);
-  assert.strictEqual(a.end(), -1);
-  const b = C.reader('swipe');
-  b.start(0, 0); b.move(20, 0);
-  assert.strictEqual(b.end(), 0);
-  b.start(50, 50);
-  assert.strictEqual(b.dir, 0);
-  assert.strictEqual(b.end(), -1);
+test('떼면 멈추고, 다시 대면 밀기 전까지 가만히 있는다', () => {
+  const r = C.reader();
+  r.start(0, 0); r.move(20, 0);
+  assert.strictEqual(r.dir, 0);
+  assert.strictEqual(r.end(), -1);
+  r.start(50, 50); r.move(53, 50);
+  assert.strictEqual(r.dir, -1);
 });
 
 console.log(`${count}개 통과`);

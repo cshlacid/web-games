@@ -5,17 +5,12 @@
 const L = window.LandLogic;
 const $ = (id) => document.getElementById(id);
 const KEY = 'web-games.landgrab.trial';
-const TIPS = {
-  hold: '화면 아무 데나 대고 미세요. 떼면 멈춥니다. 온 길로 되돌아가면 선이 감깁니다.',
-  swipe: '가고 싶은 쪽으로 톡 미세요. 두드리면 멈춥니다. 온 길로 되돌아가면 선이 감깁니다.',
-};
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
 const saved = (() => {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
 })();
 const settings = {
-  mode: TIPS[saved.mode] ? saved.mode : 'hold',
   speed: L.SPEEDS[saved.speed] ? saved.speed : 'normal',
 };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* 저장이 막혀도 논다 */ } };
@@ -26,7 +21,7 @@ const g = board.getContext('2d');
 const picture = document.createElement('canvas');
 const cover = document.createElement('canvas');
 const thumb = $('thumb');
-const reader = window.LandControl.reader(settings.mode);
+const reader = window.LandControl.reader();
 
 let state;
 let cell = 8;
@@ -271,9 +266,7 @@ function pick(name, change) {
   }));
   show();
 }
-pick('mode', () => { reader.setMode(settings.mode); $('tip').textContent = TIPS[settings.mode]; });
 pick('speed', () => { state.speed = settings.speed; });
-$('tip').textContent = TIPS[settings.mode];
 $('again').addEventListener('click', () => begin(stage));
 $('next').addEventListener('click', () => begin((stage + 1) % L.STAGES.length));
 addEventListener('resize', resize);
