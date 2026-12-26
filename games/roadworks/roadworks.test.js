@@ -215,6 +215,16 @@ test('길만 길어져 잠깐 빈 것은 풀린 것이 아니다', () => {
   for (const way of ['70,200 180,300', '144,200 160,208 180,220']) for (const seed of [7, 21, 99]) assert(!play(st, put(st, [way]), 90, seed).ok, way);
 });
 
+test('그림으로 이어진 길은 차에게도 이어져 있다', () => {
+  for (const st of Stages) {
+    const net = Net.build(st, []);
+    for (const n of net.nodes) for (const e of net.edges) {
+      if (e.dead || n.edges.includes(e.id)) continue;
+      assert(G.nearest(e.line, n).d > 12, `${st.id}: 점 ${n.id}가 길 ${e.id}에 닿기만 하고 이어지지 않았다`);
+    }
+  }
+});
+
 test('풀고 나면 빨리 감기가 끝난다', () => {
   const st = by('first'), net = Net.build(st, put(st, ['250,420 250,250'])), sim = Traffic.create(net, Mission.flowsOf(st, 0), 7), m = Mission.create(st);
   let fast = false;

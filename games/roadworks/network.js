@@ -276,11 +276,11 @@ function crossingAt(net, p, reach) {
 
 // 처음 길은 아무 데도 붙지 않은 끝을 가질 수 있다(맨 첫 길이 그렇다).
 function loose(net, pl) {
-  const ends = [pl.from, pl.to].map((v, i) => {
-    if (v) return v;
-    const p = pl.pts[i ? pl.pts.length - 1 : 0];
-    return nodeVia(addNode(net, p.x, p.y));
-  });
+  const p0 = pl.pts[0], p1 = pl.pts[pl.pts.length - 1];
+  const one = pl.from || nodeVia(addNode(net, p0.x, p0.y));
+  // 고리는 떠난 자리로 돌아온다. 점을 따로 내면 그림으로는 이어져 있는데 차는 그 모퉁이를 돌지 못한다.
+  const ring = hyp(p0.x - p1.x, p0.y - p1.y) < 1;
+  const ends = [one, ring ? one : pl.to || nodeVia(addNode(net, p1.x, p1.y))];
   const ln = G.line(pl.pts), marks = [{ s: 0, via: ends[0] }];
   for (const e of live(net)) for (const c of G.crossings(ln, e.line)) {
     const v = settle(net, e, c.o);
@@ -288,7 +288,7 @@ function loose(net, pl) {
   }
   marks.push({ s: ln.len, via: ends[1] });
   marks.sort((m, n) => m.s - n.s);
-  const seq = marks.filter((m, i) => !i || !same(m.via, marks[i - 1].via));
+  const seq = marks.filter((m, i) => !i || (ring && i === marks.length - 1) || !same(m.via, marks[i - 1].via));
   const pieces = [];
   for (let i = 0; i + 1 < seq.length; i++) {
     const p = G.cut(ln, seq[i].s, seq[i + 1].s);
