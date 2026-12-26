@@ -15,6 +15,7 @@ const PHOTOS = document.body.dataset.photos;
 // 새 적은 처음 나오는 판에서 한 번 알려 준다.
 const TIPS = {
   any: '화면 아무 데나 대고 미세요. 떼면 멈춥니다. 온 길로 되돌아가면 선이 감깁니다.',
+  1: '두 적 사이를 가르면 좁은 쪽이 내 땅이 되고, 거기 갇힌 적은 잡힙니다.',
   2: '노란 적은 땅 가장자리를 돕니다. 땅 위에서도 닿으면 목숨을 잃습니다.',
   3: '붉은 적은 선을 긋는 동안 쫓아옵니다. 짧게 자르세요.',
 };
@@ -36,6 +37,7 @@ let state;
 let cell = 8;
 let size = 1; // 기기 픽셀로 잰 한 칸
 let flash = 0;
+let pops = [];
 let clock = 0;
 let finger = null;
 let seed = Date.now() | 0;
@@ -47,6 +49,7 @@ function begin(n) {
   $('tip').textContent = TIPS[n] || TIPS.any;
   load(n);
   if (L.STAGES[n + 1]) load(n + 1);
+  pops = [];
   state = L.create({ stage: n, seed: seed++, speed: settings.speed });
   reader.cancel();
   finger = null;
@@ -156,6 +159,7 @@ function draw() {
   }
 
   for (const foe of state.foes) blob(foe);
+  for (const pop of pops) burst(pop);
 
   // 맞은 뒤 안전한 동안 깜빡인다.
   g.globalAlpha = state.safe > 0 && state.rest <= 0 && Math.sin(clock * 22) > 0 ? 0.35 : 1;
@@ -184,6 +188,23 @@ const LOOKS = {
   hunter: { skin: '#d22f3a', bumps: 9, depth: 0.2 },
   crawler: { skin: '#f2b21b', bumps: 3, depth: 0.12 },
 };
+
+// 잡힌 적은 흩어지며 사라진다. 그냥 없어지면 왜 하나가 줄었는지 알 수 없다.
+function burst({ x, y, skin, t }) {
+  g.globalAlpha = 1 - t;
+  g.fillStyle = skin;
+  g.strokeStyle = '#fff6e4';
+  g.lineWidth = size * 0.2;
+  for (let k = 0; k < 8; k++) {
+    const a = k * Math.PI / 4;
+    const far = size * (0.6 + 3.2 * Math.sqrt(t));
+    g.beginPath();
+    g.arc(mid(x) + Math.cos(a) * far, mid(y) + Math.sin(a) * far, size * 0.55 * (1 - t * 0.6), 0, 7);
+    g.stroke();
+    g.fill();
+  }
+  g.globalAlpha = 1;
+}
 
 function blob(foe) {
   const x = mid(foe.x);
@@ -242,10 +263,16 @@ function frame(now) {
   if (document.hidden) return;
   clock += dt;
   flash = Math.max(0, flash - dt * 2.5);
+  for (const pop of pops) pop.t += dt * 1.6;
+  pops = pops.filter((pop) => pop.t < 1);
   if (!state.over) {
     if (state.rest <= 0) state.want = reader.dir;
     for (const event of L.step(state, dt)) {
-      if (event.type === 'claim') { soil(); hud(); }
+      if (event.type === 'claim') {
+        soil();
+        hud();
+        for (const foe of event.caught) pops.push({ x: foe.x, y: foe.y, skin: LOOKS[foe.kind].skin, t: 0 });
+      }
       if (event.type === 'hit') { flash = 1; reader.cancel(); finger = null; thumb.hidden = true; hud(); }
       if (event.type === 'won' || event.type === 'lost') finish();
     }

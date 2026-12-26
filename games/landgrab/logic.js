@@ -199,42 +199,56 @@ function moveFoe(state, foe, dt) {
   }
 }
 
-// 적이 닿을 수 없는 빈칸은 전부 내 땅이 된다.
+// 적이 없는 조각은 전부 내 땅이 된다. 적이 갈라져 여러 조각에 있으면 가장 넓은 조각만 남기고,
+// 나머지는 그 안의 적까지 잡는다 — 둘 다 남기면 판을 반으로 갈라도 선 한 줄만 땅이 된다.
 function close(state) {
   const { grid } = state;
-  const foes = state.foes.filter((foe) => foe.kind !== 'crawler');
   for (const i of state.trail) grid[i] = LAND;
   state.trail = [];
   state.origin = null;
 
-  const seen = new Uint8Array(W * H);
-  const stack = [];
-  for (const foe of foes) {
+  const part = new Int16Array(W * H).fill(-1);
+  const sizes = [];
+  const homes = new Map();
+  for (const foe of state.foes) {
+    if (foe.kind === 'crawler') continue;
     const start = nearestOpen(grid, foe);
-    if (start >= 0 && !seen[start]) { seen[start] = 1; stack.push(start); }
+    if (start < 0) continue;
+    if (part[start] < 0) sizes.push(flood(grid, part, start, sizes.length));
+    homes.set(foe, part[start]);
   }
-  while (stack.length) {
-    const i = stack.pop();
-    const x = i % W;
-    const y = (i / W) | 0;
-    for (let d = 0; d < 4; d++) {
-      const j = at(x + DX[d], y + DY[d]);
-      if (grid[j] === OPEN && !seen[j]) { seen[j] = 1; stack.push(j); }
-    }
-  }
-  let open = 0;
-  for (let i = 0; i < grid.length; i++) {
-    if (grid[i] !== OPEN) continue;
-    if (seen[i]) open++; else grid[i] = LAND;
-  }
+  const keep = sizes.indexOf(Math.max(...sizes));
+  for (let i = 0; i < grid.length; i++) if (grid[i] === OPEN && part[i] !== keep) grid[i] = LAND;
+
+  const caught = [];
+  state.foes = state.foes.filter((foe) => {
+    if (!homes.has(foe) || homes.get(foe) === keep) return true;
+    caught.push(foe);
+    return false;
+  });
   const before = state.claimed;
-  state.claimed = state.total - open;
-  for (const foe of foes) {
+  state.claimed = state.total - (sizes[keep] || 0);
+  for (const foe of homes.keys()) {
     const i = nearestOpen(grid, foe);
-    if (i >= 0 && solid(grid, foe.x, foe.y)) { foe.x = i % W; foe.y = (i / W) | 0; }
+    if (i >= 0 && solid(grid, foe.x, foe.y) && !caught.includes(foe)) { foe.x = i % W; foe.y = (i / W) | 0; }
   }
   state.way = border(grid);
-  return state.claimed - before;
+  return { gained: state.claimed - before, caught };
+}
+
+function flood(grid, part, start, id) {
+  const stack = [start];
+  part[start] = id;
+  let size = 0;
+  while (stack.length) {
+    const i = stack.pop();
+    size++;
+    for (let d = 0; d < 4; d++) {
+      const j = at(i % W + DX[d], ((i / W) | 0) + DY[d]);
+      if (grid[j] === OPEN && part[j] < 0) { part[j] = id; stack.push(j); }
+    }
+  }
+  return size;
 }
 
 function nearestOpen(grid, foe) {
@@ -306,8 +320,7 @@ function arrive(state, events) {
     return;
   }
   if (trail.length) {
-    const gained = close(state);
-    events.push({ type: 'claim', gained });
+    events.push({ type: 'claim', ...close(state) });
     if (ratio(state) >= GOAL) {
       state.over = 'won';
       events.push({ type: 'won' });

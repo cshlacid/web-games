@@ -35,6 +35,46 @@ test('테두리에서 테두리로 자르면 적이 없는 쪽이 내 땅이 된
   assert.strictEqual(s.claimed, s.total - (L.W / 2 - 1) * (L.H - 2));
 });
 
+test('두 적 사이를 가르면 좁은 쪽이 땅이 되고 거기 갇힌 적은 잡힌다', () => {
+  const s = still({ stage: 1 });
+  s.foes[1].x = 40;
+  s.foes[1].y = 30;
+  s.player.x = 30;
+  const claim = go(s, 3, L.H).find((e) => e.type === 'claim');
+  assert.strictEqual(claim.caught.length, 1);
+  assert.strictEqual(claim.caught[0].x, 40);
+  assert.strictEqual(s.foes.length, 1);
+  assert.strictEqual(s.grid[L.at(40, 30)], L.LAND);
+  assert.strictEqual(s.grid[L.at(5, 5)], L.OPEN);
+  assert.strictEqual(s.claimed, (L.W - 1 - 30) * (L.H - 2));
+});
+
+test('자르고 나면 빈 땅은 언제나 한 덩어리다', () => {
+  let cuts = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const s = L.create({ stage: seed % 2 ? 5 : 9, seed });
+    s.lives = 99;
+    const roll = L.create({ seed: seed + 100 }).random;
+    for (let n = 0; n < 4000 && !s.over; n++) {
+      if (n % 15 === 0) s.want = Math.floor(roll() * 4);
+      if (!L.step(s, 1 / 30).some((e) => e.type === 'claim') || s.over) continue;
+      cuts++;
+      const left = new Set();
+      s.grid.forEach((v, i) => { if (v === L.OPEN) left.add(i); });
+      assert.strictEqual(left.size, s.total - s.claimed);
+      const stack = [left.values().next().value];
+      left.delete(stack[0]);
+      while (stack.length) {
+        const i = stack.pop();
+        for (const j of [i + 1, i - 1, i + L.W, i - L.W]) if (left.delete(j)) stack.push(j);
+      }
+      assert.strictEqual(left.size, 0);
+      for (const f of s.foes) if (f.kind !== 'crawler') assert.strictEqual(s.grid[L.at(Math.round(f.x), Math.round(f.y))], L.OPEN);
+    }
+  }
+  assert.ok(cuts > 200, `자른 횟수 ${cuts}`);
+});
+
 test('온 길로 되돌아가면 선이 감긴다', () => {
   const s = still();
   go(s, 3, 6);
