@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>땅따먹기 시험판</title>
+<meta name="claude:search" content="땅따먹기 시험판. 화면 아무 데나 대고 밀어 돌멩이를 움직이고, 흙 운동장에 분필 선을 그어 땅을 차지하면 숨은 그림이 드러나는 게임. Qix, Xonix 같은 영역 차지 아케이드 게임의 조작을 폰에서 시험하는 페이지. 조작 방식 두 가지와 빠르기 세 가지를 바꿔 볼 수 있다.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#4a2418">
+<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>땅따먹기</h1>
+  <div class="pick" id="mode" role="group" aria-label="조작 방식">
+    <button type="button" data-v="hold">대고 밀기</button>
+    <button type="button" data-v="swipe">톡 밀기</button>
+  </div>
+  <div class="pick" id="speed" role="group" aria-label="빠르기">
+    <button type="button" data-v="slow">느림</button>
+    <button type="button" data-v="normal">보통</button>
+    <button type="button" data-v="fast">빠름</button>
+  </div>
+</header>
+<main>
+  <div class="field" id="field">
+    <div class="hud">
+      <span id="stage">1판</span>
+      <span class="bar" role="img" id="bar"><i id="fill"></i><b></b></span>
+      <span id="percent">0%</span>
+      <span id="lives" role="img"></span>
+    </div>
+    <canvas id="board" role="img" aria-label="땅따먹기 판"></canvas>
+    <p id="tip"></p>
+    <div id="thumb" hidden><i></i></div>
+  </div>
+  <div class="end" id="end" hidden>
+    <p id="endTitle"></p>
+    <p id="endText"></p>
+    <div><button type="button" id="again">다시</button><button type="button" id="next">다음 판</button></div>
+  </div>
+</main>
+<script src="../../shared/base.js"></script>
+<script src="logic.js"></script>
+<script src="control.js"></script>
+<script src="scene.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
